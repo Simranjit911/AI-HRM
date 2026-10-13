@@ -1,8 +1,19 @@
+"use client"
 import { Button } from "@/components/ui/button"
+import { Calendar } from "@/components/ui/calendar"
+import { useState } from "react"
 
 export default function Page() {
+  const [date, setDate] = useState<Date | undefined>(new Date())
+
   return (
     <div className="flex min-h-svh p-6">
+      <Calendar
+        mode="single"
+        selected={date}
+        onSelect={setDate}
+        className="rounded-lg border"
+      />
       <div className="flex max-w-md min-w-0 flex-col gap-4 text-sm leading-loose">
         <div>
           <h1 className="font-medium">Project ready!</h1>

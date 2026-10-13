@@ -1,0 +1,502 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─────────────── Enums ───────────────
+
+enum Role {
+  SYSTEM_ADMIN
+  MANAGER
+  EMPLOYEE
+}
+
+enum EmploymentStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum LeaveRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum HalfDay {
+  NONE
+  AM
+  PM
+}
+
+enum AttendanceEventType {
+  CHECK_IN
+  CHECK_OUT
+}
+
+enum AttendanceSource {
+  ORIGINAL
+  CORRECTED
+}
+
+enum CorrectionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum DocumentVisibility {
+  ALL_EMPLOYEES
+  MANAGERS_ADMINS
+  RESTRICTED
+}
+
+enum DocumentIndexingStatus {
+  NOT_INDEXED
+  PENDING
+  INDEXED
+  FAILED
+}
+
+enum AuditOrigin {
+  UI
+  AI
+}
+
+enum NotificationType {
+  LEAVE_APPLIED
+  LEAVE_DECISION
+  CORRECTION_DECISION
+  DOCUMENT_UPDATED
+  ANNOUNCEMENT
+  ADMIN_ACTION
+  AI_ACTION
+}
+
+enum AnnouncementAudience {
+  ALL_EMPLOYEES
+  DEPARTMENT
+}
+
+enum ChatRole {
+  USER
+  ASSISTANT
+  SYSTEM
+  TOOL
+}
+
+enum ToolStatus {
+  SUCCESS
+  FAILED
+  DENIED
+}
+
+// ─────────────── Auth & People ───────────────
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  passwordHash  String
+  name          String
+  role          Role      @default(EMPLOYEE)
+  isActive      Boolean   @default(true)
+  emailVerified DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  employee             Employee?
+  emailTokens          EmailVerificationToken[]
+  passwordResetTokens  PasswordResetToken[]
+  notifications        Notification[]                @relation("NotificationRecipient")
+  actedNotifications   Notification[]                @relation("NotificationActor")
+  announcements        Announcement[]
+  announcementReads    AnnouncementRead[]
+  ownedDocuments       Document[]
+  documentGrants       DocumentPermission[]
+  uploadedVersions     DocumentVersion[]
+  auditLogs            AuditLog[]
+  conversations        Conversation[]
+  toolExecutions       ToolExecution[]
+  leaveReviews         LeaveRequest[]                @relation("LeaveReviewer")
+  correctionsResolved  AttendanceCorrectionRequest[] @relation("CorrectionResolver")
+  correctionsRequested AttendanceCorrectionRequest[] @relation("CorrectionRequestedBy")
+}
+
+model Employee {
+  id            String           @id @default(cuid())
+  userId        String           @unique
+  user          User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  employeeCode  String           @unique
+  departmentId  String?
+  department    Department?      @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  designation   String?
+  managerId     String?
+  manager       Employee?        @relation("ReportingLine", fields: [managerId], references: [id], onDelete: SetNull)
+  directReports Employee[]       @relation("ReportingLine")
+  joinedAt      DateTime?
+  dateOfBirth   DateTime?        @db.Date
+  phone         String?
+  status        EmploymentStatus @default(ACTIVE)
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  leaveBalances     LeaveBalance[]
+  leaveRequests     LeaveRequest[]
+  attendanceRecords AttendanceRecord[]
+  attendanceEvents  AttendanceEvent[]
+
+  @@index([departmentId])
+  @@index([managerId])
+}
+
+model Department {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  employees     Employee[]
+  announcements Announcement[]
+}
+
+model EmailVerificationToken {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  tokenHash String    @unique
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
+// ─────────────── Leave ───────────────
+
+model LeaveType {
+  id                 String   @id @default(cuid())
+  name               String   @unique
+  defaultDaysPerYear Decimal  @db.Decimal(5, 1)
+  halfDaySupported   Boolean  @default(false)
+  requiresNote       Boolean  @default(false)
+  isActive           Boolean  @default(true)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  balances LeaveBalance[]
+  requests LeaveRequest[]
+}
+
+model LeaveBalance {
+  id           String    @id @default(cuid())
+  employeeId   String
+  employee     Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  leaveTypeId  String
+  leaveType    LeaveType @relation(fields: [leaveTypeId], references: [id], onDelete: Restrict)
+  year         Int
+  entitledDays Decimal   @db.Decimal(5, 1)
+  usedDays     Decimal   @default(0) @db.Decimal(6, 1)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@unique([employeeId, leaveTypeId, year])
+}
+
+model LeaveRequest {
+  id                   String             @id @default(cuid())
+  employeeId           String
+  employee             Employee           @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  leaveTypeId          String
+  leaveType            LeaveType          @relation(fields: [leaveTypeId], references: [id], onDelete: Restrict)
+  startDate            DateTime           @db.Date
+  endDate              DateTime           @db.Date
+  halfDay              HalfDay            @default(NONE)
+  days                 Decimal            @db.Decimal(5, 1) // frozen at creation
+  reason               String?
+  attachmentDocumentId String?
+  attachmentDocument   Document?          @relation("LeaveAttachment", fields: [attachmentDocumentId], references: [id], onDelete: SetNull)
+  status               LeaveRequestStatus @default(PENDING)
+  reviewedById         String?
+  reviewedBy           User?              @relation("LeaveReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  reviewedAt           DateTime?
+  reviewComment        String?
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+
+  @@index([employeeId, status])
+  @@index([startDate, endDate])
+}
+
+// ─────────────── Attendance ───────────────
+
+model WorkSchedule {
+  id           String   @id @default(cuid())
+  name         String
+  startTime    String // "09:00" in ORG_TIMEZONE
+  endTime      String
+  graceMinutes Int      @default(10)
+  breakMinutes Int      @default(0)
+  workingDays  Int[] // ISO days, 1=Mon … 7=Sun
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Holiday {
+  id                String   @id @default(cuid())
+  name              String
+  date              DateTime @unique @db.Date
+  isRecurringYearly Boolean  @default(false)
+  createdAt         DateTime @default(now())
+}
+
+model AttendanceRecord {
+  id                    String             @id @default(cuid())
+  employeeId            String
+  employee              Employee           @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  date                  DateTime           @db.Date
+  checkInAt             DateTime?
+  checkOutAt            DateTime?
+  workedMinutes         Int                @default(0)
+  breakMinutes          Int                @default(0)
+  isLate                Boolean            @default(false)
+  isEarlyDeparture      Boolean            @default(false)
+  missingCheckout       Boolean            @default(false)
+  source                AttendanceSource   @default(ORIGINAL)
+  correctedFromRecordId String?
+  correctedFrom         AttendanceRecord?  @relation("AttendanceCorrections", fields: [correctedFromRecordId], references: [id], onDelete: SetNull)
+  correctedVersions     AttendanceRecord[] @relation("AttendanceCorrections")
+  createdAt             DateTime           @default(now())
+  updatedAt             DateTime           @updatedAt
+
+  corrections AttendanceCorrectionRequest[]
+  events      AttendanceEvent[]
+  // NOTE: the one-ORIGINAL-per-employee/day rule is a PARTIAL unique index,
+  // added as raw SQL in the migration (see setup step). Do not replace it
+  // with @@unique([employeeId, date]) — that would make corrections impossible.
+
+  @@index([employeeId, date])
+}
+
+model AttendanceEvent {
+  id         String              @id @default(cuid())
+  employeeId String
+  employee   Employee            @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  type       AttendanceEventType
+  occurredAt DateTime // server clock only — never client
+  recordId   String?
+  record     AttendanceRecord?   @relation(fields: [recordId], references: [id], onDelete: SetNull)
+  createdAt  DateTime            @default(now())
+
+  @@index([employeeId, occurredAt])
+}
+
+model AttendanceCorrectionRequest {
+  id                 String           @id @default(cuid())
+  attendanceRecordId String
+  attendanceRecord   AttendanceRecord @relation(fields: [attendanceRecordId], references: [id], onDelete: Cascade)
+  requestedById      String
+  requestedBy        User             @relation("CorrectionRequestedBy", fields: [requestedById], references: [id], onDelete: Cascade)
+  requestedCheckIn   DateTime?
+  requestedCheckOut  DateTime?
+  reason             String
+  status             CorrectionStatus @default(PENDING)
+  resolvedById       String?
+  resolvedBy         User?            @relation("CorrectionResolver", fields: [resolvedById], references: [id], onDelete: SetNull)
+  resolvedAt         DateTime?
+  resolutionComment  String?
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  @@index([status])
+}
+
+// ─────────────── Documents ───────────────
+
+model Document {
+  id               String                 @id @default(cuid())
+  title            String
+  description      String?
+  category         String
+  tags             String[]
+  visibility       DocumentVisibility     @default(ALL_EMPLOYEES)
+  ownerUserId      String
+  owner            User                   @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
+  currentVersionId String? // deliberately NO @relation — enforced in service transactions
+  indexingStatus   DocumentIndexingStatus @default(NOT_INDEXED) // Phase 3 RAG
+  indexedVersionId String?
+  indexedAt        DateTime?
+  isActive         Boolean                @default(true) // soft delete
+  createdAt        DateTime               @default(now())
+  updatedAt        DateTime               @updatedAt
+
+  versions         DocumentVersion[]
+  permissions      DocumentPermission[]
+  leaveAttachments LeaveRequest[]       @relation("LeaveAttachment")
+
+  @@index([category])
+  @@index([ownerUserId])
+}
+
+model DocumentVersion {
+  id            String   @id @default(cuid())
+  documentId    String
+  document      Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  versionNumber Int
+  storageKey    String // private S3 key — never a public URL
+  fileName      String
+  mimeType      String
+  sizeBytes     Int
+  checksum      String // sha256
+  uploadedById  String
+  uploadedBy    User     @relation(fields: [uploadedById], references: [id], onDelete: Restrict)
+  createdAt     DateTime @default(now())
+
+  @@unique([documentId, versionNumber])
+}
+
+model DocumentPermission {
+  id         String   @id @default(cuid())
+  documentId String
+  document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@unique([documentId, userId])
+}
+
+// ─────────────── Announcements ───────────────
+
+model Announcement {
+  id           String               @id @default(cuid())
+  title        String
+  body         String
+  audience     AnnouncementAudience @default(ALL_EMPLOYEES)
+  departmentId String?
+  department   Department?          @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  publishedAt  DateTime             @default(now())
+  expiresAt    DateTime?
+  isActive     Boolean              @default(true)
+  createdById  String
+  createdBy    User                 @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  reads        AnnouncementRead[]
+
+  @@index([publishedAt])
+}
+
+model AnnouncementRead {
+  id             String       @id @default(cuid())
+  announcementId String
+  announcement   Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  readAt         DateTime     @default(now())
+
+  @@unique([announcementId, userId])
+}
+
+// ─────────────── Notifications ───────────────
+
+model Notification {
+  id              String           @id @default(cuid())
+  recipientUserId String
+  recipient       User             @relation("NotificationRecipient", fields: [recipientUserId], references: [id], onDelete: Cascade)
+  type            NotificationType
+  title           String
+  body            String
+  linkUrl         String?
+  isRead          Boolean          @default(false)
+  readAt          DateTime?
+  actorUserId     String?
+  actor           User?            @relation("NotificationActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+  resourceType    String?
+  resourceId      String?
+  dedupeKey       String?          @unique // retry-safe: duplicate sends become no-ops
+  createdAt       DateTime         @default(now())
+
+  @@index([recipientUserId, isRead, createdAt])
+}
+
+// ─────────────── Audit ───────────────
+
+model AuditLog {
+  id           String      @id @default(cuid())
+  actorUserId  String?
+  actor        User?       @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+  action       String // "leave.approve", "employee.role_change", …
+  resourceType String
+  resourceId   String
+  changes      Json? // { field: { from, to } }
+  origin       AuditOrigin @default(UI)
+  createdAt    DateTime    @default(now())
+
+  @@index([actorUserId, createdAt])
+  @@index([resourceType, resourceId])
+}
+
+// ─────────────── AI (Phase 3 — created now, wired later) ───────────────
+
+model Conversation {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  messages   ChatMessage[]
+  executions ToolExecution[]
+
+  @@index([userId, updatedAt])
+}
+
+model ChatMessage {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  role           ChatRole
+  content        String
+  toolCallId     String?
+  toolName       String?
+  sources        Json? // citations: [{ documentId, title, page }]
+  createdAt      DateTime     @default(now())
+
+  executions ToolExecution[]
+
+  @@index([conversationId, createdAt])
+}
+
+model ToolExecution {
+  id             String        @id @default(cuid())
+  conversationId String?
+  conversation   Conversation? @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+  messageId      String?
+  message        ChatMessage?  @relation(fields: [messageId], references: [id], onDelete: SetNull)
+  userId         String
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  toolName       String
+  input          Json
+  output         Json?
+  status         ToolStatus
+  errorMessage   String?
+  durationMs     Int?
+  createdAt      DateTime      @default(now())
+
+  @@index([userId, createdAt])
+}
