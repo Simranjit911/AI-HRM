@@ -1,5 +1,8 @@
+import path from "path"
 import dotenv from "dotenv"
-dotenv.config()
+
+// Resolve .env from project root regardless of where the command is executed
+dotenv.config({ path: path.resolve(import.meta.dirname, "../.env") })
 
 import { PrismaPg } from "@prisma/adapter-pg"
 import { PrismaClient } from "@prisma/client"
@@ -19,6 +22,9 @@ async function main() {
       Array<{ connected: number }>
     >`SELECT 1 as connected`
     console.log("Database connection successful via Prisma!", result)
+
+    const inviteCount = await prisma.invite.count()
+    console.log("Invite table query successful, count:", inviteCount)
   } catch (error) {
     console.error("Database connection failed:", error)
   } finally {

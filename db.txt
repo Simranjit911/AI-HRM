@@ -1,0 +1,5 @@
+Action	Command	What it does
+Create new migration	bun run db:migrate	Runs prisma migrate dev --create-only
+Apply pending migrations	bunx prisma migrate deploy	Executes unapplied SQL scripts against Neon
+Regenerate types	bun run db:generate	Runs prisma generate
+Inspect DB UI	bun run db:studio	Opens Prisma Studio in browser

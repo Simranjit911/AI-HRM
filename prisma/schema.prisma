@@ -123,6 +123,7 @@ model User {
   leaveReviews         LeaveRequest[]                @relation("LeaveReviewer")
   correctionsResolved  AttendanceCorrectionRequest[] @relation("CorrectionResolver")
   correctionsRequested AttendanceCorrectionRequest[] @relation("CorrectionRequestedBy")
+  invitesSent          Invite[]                      @relation("InvitedByUser")
 }
 
 model Employee {
@@ -161,6 +162,7 @@ model Department {
 
   employees     Employee[]
   announcements Announcement[]
+  invites       Invite[]
 }
 
 model EmailVerificationToken {
@@ -184,6 +186,23 @@ model PasswordResetToken {
   createdAt DateTime  @default(now())
 
   @@index([userId])
+}
+
+model Invite {
+  id           String      @id @default(cuid())
+  email        String
+  name         String
+  role         Role
+  departmentId String?
+  department   Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  tokenHash    String      @unique
+  invitedById  String
+  invitedBy    User        @relation("InvitedByUser", fields: [invitedById], references: [id], onDelete: Cascade)
+  expiresAt    DateTime
+  acceptedAt   DateTime?
+  createdAt    DateTime    @default(now())
+
+  @@index([email])
 }
 
 // ─────────────── Leave ───────────────
