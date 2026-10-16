@@ -5,6 +5,7 @@ import { listDepartments } from "@/lib/services/department-service";
 import { listEmployees } from "@/lib/services/employee-service";
 import {
   getLeaveSummary,
+  getTeamLeaveCalendar,
   listLeaveRequests,
 } from "@/lib/services/leave-service";
 import {
@@ -18,8 +19,28 @@ import { EmployeeDashboard } from "@/components/dashboard/employee-dashboard";
 import { ManagerDashboard } from "@/components/dashboard/manager-dashboard";
 import { AdminDashboard } from "@/components/dashboard/admin-dashboard";
 
-export default async function DashboardPage() {
+interface DashboardPageProps {
+  searchParams: Promise<{
+    calMonth?: string;
+    calYear?: string;
+  }>;
+}
+
+export default async function DashboardPage(props: DashboardPageProps) {
   const user = await requireAuth();
+  const searchParams = await props.searchParams;
+
+  const now = new Date();
+  const parsedMonth = parseInt(searchParams.calMonth || "", 10);
+  const parsedYear = parseInt(searchParams.calYear || "", 10);
+  const calMonth =
+    Number.isFinite(parsedMonth) && parsedMonth >= 1 && parsedMonth <= 12
+      ? parsedMonth
+      : now.getMonth() + 1;
+  const calYear =
+    Number.isFinite(parsedYear) && parsedYear >= 2000 && parsedYear <= 2100
+      ? parsedYear
+      : now.getFullYear();
 
   if (user.role === Role.SYSTEM_ADMIN) {
     const todayOrg = getOrgDateTime();
@@ -30,7 +51,7 @@ export default async function DashboardPage() {
       departments,
       totalPendingLeaves,
       todayRecords,
-      totalDocuments,
+      calEvents,
     ] = await Promise.all([
       prisma.employee.count(),
       prisma.employee.count({ where: { status: EmploymentStatus.ACTIVE } }),
@@ -40,7 +61,7 @@ export default async function DashboardPage() {
         where: { date: todayOrg.dateOnly },
         select: { checkInAt: true, isLate: true },
       }),
-      prisma.document.count({ where: { isActive: true } }),
+      getTeamLeaveCalendar(user, calMonth, calYear),
     ]);
 
     const present = todayRecords.filter((r) => r.checkInAt !== null).length;
@@ -54,21 +75,28 @@ export default async function DashboardPage() {
         departments={departments as any}
         totalPendingLeaves={totalPendingLeaves}
         todayAttendance={{ present, late }}
-        totalDocuments={totalDocuments}
+        calMonth={calMonth}
+        calYear={calYear}
+        calEvents={calEvents as any}
       />
     );
   }
 
   if (user.role === Role.MANAGER) {
-    const [teamData, pendingApprovalsData, todayTeamAttendance] =
-      await Promise.all([
-        listEmployees(user, { pageSize: 100 }),
-        listLeaveRequests(user, {
-          status: LeaveRequestStatus.PENDING,
-          pageSize: 10,
-        }),
-        getTeamAttendance(user),
-      ]);
+    const [
+      teamData,
+      pendingApprovalsData,
+      todayTeamAttendance,
+      calEvents,
+    ] = await Promise.all([
+      listEmployees(user, { pageSize: 100 }),
+      listLeaveRequests(user, {
+        status: LeaveRequestStatus.PENDING,
+        pageSize: 10,
+      }),
+      getTeamAttendance(user),
+      getTeamLeaveCalendar(user, calMonth, calYear),
+    ]);
 
     const activeCount = teamData.items.filter(
       (e) => e.status === EmploymentStatus.ACTIVE
@@ -81,6 +109,9 @@ export default async function DashboardPage() {
         activeHeadcount={activeCount}
         pendingApprovals={pendingApprovalsData.items as any}
         todayTeamAttendance={todayTeamAttendance as any}
+        calMonth={calMonth}
+        calYear={calYear}
+        calEvents={calEvents as any}
       />
     );
   }

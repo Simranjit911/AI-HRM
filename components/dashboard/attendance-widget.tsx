@@ -2,9 +2,17 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Spinner } from "@/components/ui/spinner";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { Clock, LogIn, LogOut, CheckCircle2, AlertTriangle } from "lucide-react";
 import { checkInAction, checkOutAction } from "@/app/(dashboard)/attendance/actions";
 
@@ -52,37 +60,34 @@ export function AttendanceWidget({
   };
 
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <div className="space-y-1">
-          <CardTitle className="text-sm font-semibold flex items-center gap-2">
-            <Clock className="h-4 w-4 text-primary" />
+    <Card className="h-full">
+      <CardHeader className="flex flex-row items-start justify-between pb-2">
+        <div>
+          <CardTitle className="flex items-center gap-2 text-base font-semibold">
+            <Clock className="size-4 text-primary" />
             Today&apos;s Attendance
           </CardTitle>
           <CardDescription className="text-xs">
-            Server-verified clock in & clock out
+            Server-verified clock in &amp; clock out
           </CardDescription>
         </div>
         {isCompleted ? (
-          <Badge variant="outline" className="border-emerald-500/30 text-emerald-600 bg-emerald-500/10 text-xs">
-            Completed
-          </Badge>
+          <StatusBadge tone="success">Completed</StatusBadge>
         ) : isCheckedIn ? (
-          <Badge variant="secondary" className="gap-1 text-xs">
-            <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+          <StatusBadge tone="success" className="gap-1.5">
+            <span className="size-1.5 animate-pulse rounded-full bg-emerald-500" />
             Active Shift
-          </Badge>
+          </StatusBadge>
         ) : (
-          <Badge variant="outline" className="text-xs text-muted-foreground">
-            Not Checked In
-          </Badge>
+          <StatusBadge tone="neutral">Not Checked In</StatusBadge>
         )}
       </CardHeader>
-      <CardContent className="space-y-4 pt-2">
-        <div className="grid grid-cols-2 gap-3 text-xs">
-          <div className="rounded-lg bg-muted/40 p-2.5 border">
-            <span className="text-muted-foreground block text-[11px]">Check-in Time</span>
-            <span className="font-semibold text-sm text-foreground">
+
+      <CardContent className="flex flex-col gap-4 pt-2">
+        <div className="grid grid-cols-2 gap-3">
+          <div className="rounded-lg border border-border/60 bg-muted/20 p-2.5">
+            <span className="block text-xs text-muted-foreground">Check-in</span>
+            <span className="text-sm font-semibold tabular-nums text-foreground">
               {todayRecord?.checkInAt
                 ? new Date(todayRecord.checkInAt).toLocaleTimeString([], {
                     hour: "2-digit",
@@ -90,16 +95,16 @@ export function AttendanceWidget({
                   })
                 : "—"}
             </span>
-            {todayRecord?.isLate && (
-              <span className="text-[10px] text-amber-500 flex items-center gap-0.5 mt-0.5">
-                <AlertTriangle className="h-2.5 w-2.5" /> Late Arrival
+            {todayRecord?.isLate ? (
+              <span className="mt-0.5 flex items-center gap-1 text-[11px] font-medium text-amber-600 dark:text-amber-400">
+                <AlertTriangle className="size-3" /> Late Arrival
               </span>
-            )}
+            ) : null}
           </div>
 
-          <div className="rounded-lg bg-muted/40 p-2.5 border">
-            <span className="text-muted-foreground block text-[11px]">Check-out Time</span>
-            <span className="font-semibold text-sm text-foreground">
+          <div className="rounded-lg border border-border/60 bg-muted/20 p-2.5">
+            <span className="block text-xs text-muted-foreground">Check-out</span>
+            <span className="text-sm font-semibold tabular-nums text-foreground">
               {todayRecord?.checkOutAt
                 ? new Date(todayRecord.checkOutAt).toLocaleTimeString([], {
                     hour: "2-digit",
@@ -107,46 +112,54 @@ export function AttendanceWidget({
                   })
                 : "—"}
             </span>
-            {todayRecord?.isEarlyDeparture && (
-              <span className="text-[10px] text-amber-500 flex items-center gap-0.5 mt-0.5">
-                <AlertTriangle className="h-2.5 w-2.5" /> Early Departure
+            {todayRecord?.isEarlyDeparture ? (
+              <span className="mt-0.5 flex items-center gap-1 text-[11px] font-medium text-amber-600 dark:text-amber-400">
+                <AlertTriangle className="size-3" /> Early Departure
               </span>
-            )}
+            ) : null}
           </div>
         </div>
 
-        {/* Action Buttons */}
-        <div>
-          {!isCheckedIn && !isCompleted && (
-            <Button
-              onClick={handleCheckIn}
-              disabled={loading}
-              className="w-full gap-2 bg-emerald-600 hover:bg-emerald-700 text-white"
-            >
-              <LogIn className="h-4 w-4" />
-              {loading ? "Recording..." : "Check In Now"}
-            </Button>
-          )}
+        {!isCheckedIn && !isCompleted ? (
+          <Button
+            onClick={handleCheckIn}
+            disabled={loading}
+            variant="success"
+            className="w-full"
+          >
+            {loading ? (
+              <Spinner data-icon="inline-start" />
+            ) : (
+              <LogIn data-icon="inline-start" />
+            )}
+            {loading ? "Recording..." : "Check In Now"}
+          </Button>
+        ) : null}
 
-          {isCheckedIn && (
-            <Button
-              onClick={handleCheckOut}
-              disabled={loading}
-              variant="destructive"
-              className="w-full gap-2"
-            >
-              <LogOut className="h-4 w-4" />
-              {loading ? "Recording..." : "Check Out"}
-            </Button>
-          )}
+        {isCheckedIn ? (
+          <Button
+            onClick={handleCheckOut}
+            disabled={loading}
+            variant="destructive"
+            className="w-full"
+          >
+            {loading ? (
+              <Spinner data-icon="inline-start" />
+            ) : (
+              <LogOut data-icon="inline-start" />
+            )}
+            {loading ? "Recording..." : "Check Out"}
+          </Button>
+        ) : null}
 
-          {isCompleted && (
-            <div className="rounded-lg bg-emerald-500/10 border border-emerald-500/20 p-2.5 text-center text-xs text-emerald-600 font-medium flex items-center justify-center gap-1.5">
-              <CheckCircle2 className="h-4 w-4" />
+        {isCompleted ? (
+          <Alert variant="success">
+            <CheckCircle2 />
+            <AlertDescription className="font-medium">
               Day completed • {(todayRecord.workedMinutes / 60).toFixed(1)} hrs worked
-            </div>
-          )}
-        </div>
+            </AlertDescription>
+          </Alert>
+        ) : null}
       </CardContent>
     </Card>
   );

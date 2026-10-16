@@ -71,7 +71,7 @@ export function ScheduleClient({ schedule }: { schedule: ScheduleItem | null }) 
   };
 
   return (
-    <div className="space-y-6 max-w-2xl">
+    <div className="flex max-w-2xl flex-col gap-6">
       <PageHeader
         title="Active Work Schedule"
         description="Define standard organization working hours, grace periods, and weekly operating days."
@@ -80,8 +80,8 @@ export function ScheduleClient({ schedule }: { schedule: ScheduleItem | null }) 
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base font-semibold flex items-center gap-2">
-            <Clock className="h-4 w-4 text-primary" />
+          <CardTitle className="flex items-center gap-2 text-base font-semibold">
+            <Clock className="size-4 text-primary" />
             Working Hours & Lateness Grace
           </CardTitle>
           <CardDescription>
@@ -89,8 +89,8 @@ export function ScheduleClient({ schedule }: { schedule: ScheduleItem | null }) 
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-5">
-            <div className="space-y-2">
+          <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+            <div className="flex flex-col gap-2">
               <Label htmlFor="schedule-name">Schedule Title</Label>
               <Input
                 id="schedule-name"
@@ -101,7 +101,7 @@ export function ScheduleClient({ schedule }: { schedule: ScheduleItem | null }) 
             </div>
 
             <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
+              <div className="flex flex-col gap-2">
                 <Label htmlFor="startTime">Shift Start Time</Label>
                 <Input
                   id="startTime"
@@ -112,7 +112,7 @@ export function ScheduleClient({ schedule }: { schedule: ScheduleItem | null }) 
                 />
               </div>
 
-              <div className="space-y-2">
+              <div className="flex flex-col gap-2">
                 <Label htmlFor="endTime">Shift End Time</Label>
                 <Input
                   id="endTime"
@@ -125,7 +125,7 @@ export function ScheduleClient({ schedule }: { schedule: ScheduleItem | null }) 
             </div>
 
             <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
+              <div className="flex flex-col gap-2">
                 <Label htmlFor="graceMinutes">Lateness Grace Period (Minutes)</Label>
                 <Input
                   id="graceMinutes"
@@ -136,12 +136,12 @@ export function ScheduleClient({ schedule }: { schedule: ScheduleItem | null }) 
                   onChange={(e) => setGraceMinutes(parseInt(e.target.value || "0", 10))}
                   required
                 />
-                <span className="text-[11px] text-muted-foreground block">
+                <span className="block text-xs text-muted-foreground">
                   Arrivals after start + grace will be tagged as Late.
                 </span>
               </div>
 
-              <div className="space-y-2">
+              <div className="flex flex-col gap-2">
                 <Label htmlFor="breakMinutes">Default Break (Minutes)</Label>
                 <Input
                   id="breakMinutes"
@@ -152,13 +152,13 @@ export function ScheduleClient({ schedule }: { schedule: ScheduleItem | null }) 
                   onChange={(e) => setBreakMinutes(parseInt(e.target.value || "0", 10))}
                   required
                 />
-                <span className="text-[11px] text-muted-foreground block">
+                <span className="block text-xs text-muted-foreground">
                   Deducted from elapsed check-in to check-out duration.
                 </span>
               </div>
             </div>
 
-            <div className="space-y-2">
+            <div className="flex flex-col gap-2">
               <Label>Working Operating Days</Label>
               <div className="flex gap-2">
                 {dayOptions.map((opt) => {
@@ -168,10 +168,11 @@ export function ScheduleClient({ schedule }: { schedule: ScheduleItem | null }) 
                       key={opt.value}
                       type="button"
                       onClick={() => toggleDay(opt.value)}
-                      className={`h-9 w-11 rounded-md text-xs font-semibold border transition-colors ${
+                      aria-pressed={isSelected}
+                      className={`h-8 w-11 rounded-md border text-xs font-semibold transition-colors ${
                         isSelected
-                          ? "bg-primary text-primary-foreground border-primary"
-                          : "bg-muted/40 text-muted-foreground border-border hover:bg-muted"
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "border-border/60 bg-muted/20 text-muted-foreground hover:bg-muted"
                       }`}
                     >
                       {opt.label}
@@ -181,8 +182,8 @@ export function ScheduleClient({ schedule }: { schedule: ScheduleItem | null }) 
               </div>
             </div>
 
-            <Button type="submit" disabled={isSubmitting} className="gap-2">
-              <Save className="h-4 w-4" />
+            <Button type="submit" disabled={isSubmitting} className="w-fit">
+              <Save data-icon="inline-start" />
               {isSubmitting ? "Saving..." : "Save Schedule Settings"}
             </Button>
           </form>

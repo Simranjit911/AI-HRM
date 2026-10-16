@@ -110,20 +110,32 @@ export const NAV_ITEMS: Record<Role, NavItem[]> = {
 };
 
 /**
- * Resolves the single best-matching nav item for the current pathname.
+ * Resolves the active nav group + item for the current pathname.
  * Uses longest-prefix matching so sibling routes like /leave and
  * /leave/calendar never both highlight at once.
  */
-export function findActiveNavItem(role: Role, pathname: string): NavItem | undefined {
-  const items = NAV_ITEMS[role] || [];
-  let bestMatch: NavItem | undefined;
+export function findActiveNav(
+  role: Role,
+  pathname: string
+): { groupLabel: string; item: NavItem } | undefined {
+  const groups = NAV_GROUPS[role] || [];
+  let bestMatch: { groupLabel: string; item: NavItem } | undefined;
 
-  for (const item of items) {
-    const isMatch = pathname === item.href || pathname.startsWith(`${item.href}/`);
-    if (isMatch && (!bestMatch || item.href.length > bestMatch.href.length)) {
-      bestMatch = item;
+  for (const group of groups) {
+    for (const item of group.items) {
+      const isMatch = pathname === item.href || pathname.startsWith(`${item.href}/`);
+      if (
+        isMatch &&
+        (!bestMatch || item.href.length > bestMatch.item.href.length)
+      ) {
+        bestMatch = { groupLabel: group.label, item };
+      }
     }
   }
 
   return bestMatch;
+}
+
+export function findActiveNavItem(role: Role, pathname: string): NavItem | undefined {
+  return findActiveNav(role, pathname)?.item;
 }

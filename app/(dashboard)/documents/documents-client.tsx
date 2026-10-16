@@ -10,6 +10,31 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from "@/components/ui/input-group";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -35,8 +60,6 @@ import {
   Lock,
   Globe,
   Users,
-  Shield,
-  FileCheck,
 } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import {
@@ -156,21 +179,30 @@ export function DocumentsClient({
     switch (v) {
       case DocumentVisibility.ALL_EMPLOYEES:
         return (
-          <span title="Visible to All Employees">
-            <Globe className="h-3 w-3 text-emerald-500" />
-          </span>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Globe className="size-3.5 text-emerald-500" />
+            </TooltipTrigger>
+            <TooltipContent>Visible to all employees</TooltipContent>
+          </Tooltip>
         );
       case DocumentVisibility.MANAGERS_ADMINS:
         return (
-          <span title="Visible to Managers & Admins">
-            <Users className="h-3 w-3 text-blue-500" />
-          </span>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Users className="size-3.5 text-blue-500" />
+            </TooltipTrigger>
+            <TooltipContent>Visible to managers & admins</TooltipContent>
+          </Tooltip>
         );
       case DocumentVisibility.RESTRICTED:
         return (
-          <span title="Restricted Access">
-            <Lock className="h-3 w-3 text-amber-500" />
-          </span>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Lock className="size-3.5 text-amber-500" />
+            </TooltipTrigger>
+            <TooltipContent>Restricted access</TooltipContent>
+          </Tooltip>
         );
     }
   };
@@ -179,57 +211,63 @@ export function DocumentsClient({
     return currentUser.role === Role.SYSTEM_ADMIN || doc.ownerUserId === currentUser.id;
   };
 
+  const canUpload =
+    currentUser.role === Role.SYSTEM_ADMIN || currentUser.role === Role.MANAGER;
+
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-6">
       <PageHeader
         title="Document Management"
         description="Access official company policies, templates, contracts, and HR materials securely."
         pageKey="documents"
       >
-        {(currentUser.role === Role.SYSTEM_ADMIN || currentUser.role === Role.MANAGER) && (
-          <Button onClick={() => setUploadOpen(true)} className="gap-2 h-8 text-xs">
-            <Upload className="h-4 w-4" />
+        {canUpload && (
+          <Button onClick={() => setUploadOpen(true)}>
+            <Upload data-icon="inline-start" />
             Upload Document
           </Button>
         )}
       </PageHeader>
 
       {/* Search and Filters */}
-      <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
-        <div className="relative flex-1 max-w-md">
-          <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-          <Input
+      <div className="flex flex-col items-stretch justify-between gap-3 sm:flex-row sm:items-center">
+        <InputGroup className="max-w-md flex-1">
+          <InputGroupAddon>
+            <Search />
+          </InputGroupAddon>
+          <InputGroupInput
             placeholder="Search documents by title, tags..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-8 text-sm"
           />
-        </div>
+        </InputGroup>
 
-        <div className="flex items-center gap-2">
-          <select
-            className="h-9 rounded-md border border-input bg-background px-3 text-xs"
-            value={selectedCategory}
-            onChange={(e) => setSelectedCategory(e.target.value)}
-          >
-            <option value="">All Categories ({documents.length})</option>
+        <Select
+          value={selectedCategory || "all"}
+          onValueChange={(value) => setSelectedCategory(value === "all" ? "" : value)}
+        >
+          <SelectTrigger className="w-52">
+            <SelectValue placeholder="All Categories" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Categories ({documents.length})</SelectItem>
             {categories.map((cat) => (
-              <option key={cat} value={cat}>
+              <SelectItem key={cat} value={cat}>
                 {cat}
-              </option>
+              </SelectItem>
             ))}
-          </select>
-        </div>
+          </SelectContent>
+        </Select>
       </div>
 
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between">
-            <CardTitle className="text-base font-semibold flex items-center gap-2">
-              <FileText className="h-4 w-4 text-primary" />
+            <CardTitle className="flex items-center gap-2 text-base font-semibold">
+              <FileText className="size-4 text-primary" />
               Repository Documents ({filteredDocs.length})
             </CardTitle>
-            <Badge variant="outline" className="text-xs font-normal">
+            <Badge variant="outline" className="font-normal">
               Encrypted Private Storage
             </Badge>
           </div>
@@ -239,13 +277,25 @@ export function DocumentsClient({
         </CardHeader>
         <CardContent>
           {filteredDocs.length === 0 ? (
-            <div className="flex flex-col items-center justify-center p-10 text-center border rounded-lg border-dashed">
-              <FileText className="h-10 w-10 text-muted-foreground/40 mb-3" />
-              <h3 className="text-sm font-semibold text-foreground">No documents found</h3>
-              <p className="text-xs text-muted-foreground max-w-sm mt-1">
-                Upload your first policy, guidelines, or employee handbook document.
-              </p>
-            </div>
+            <Empty className="border border-dashed">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <FileText />
+                </EmptyMedia>
+                <EmptyTitle>No documents found</EmptyTitle>
+                <EmptyDescription>
+                  Upload your first policy, guidelines, or employee handbook document.
+                </EmptyDescription>
+              </EmptyHeader>
+              {canUpload && (
+                <EmptyContent>
+                  <Button size="sm" onClick={() => setUploadOpen(true)}>
+                    <Upload data-icon="inline-start" />
+                    Upload Document
+                  </Button>
+                </EmptyContent>
+              )}
+            </Empty>
           ) : (
             <div className="rounded-md border">
               <Table>
@@ -274,11 +324,11 @@ export function DocumentsClient({
                               </span>
                             )}
                             {doc.tags.length > 0 && (
-                              <div className="flex gap-1 mt-1 flex-wrap">
+                              <div className="mt-1 flex flex-wrap gap-1">
                                 {doc.tags.map((t) => (
                                   <span
                                     key={t}
-                                    className="text-[10px] bg-muted px-1.5 py-0.2 rounded text-muted-foreground"
+                                    className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground"
                                   >
                                     #{t}
                                   </span>
@@ -299,50 +349,59 @@ export function DocumentsClient({
                           {latest ? formatFileSize(latest.sizeBytes) : "—"}
                         </TableCell>
                         <TableCell>
-                          <div className="flex items-center gap-1.5 text-xs">
+                          <div className="flex items-center gap-1.5">
                             {getVisibilityIcon(doc.visibility)}
-                            <span className="text-[11px] text-muted-foreground capitalize">
+                            <span className="text-muted-foreground capitalize">
                               {doc.visibility.replace("_", " ").toLowerCase()}
                             </span>
                           </div>
                         </TableCell>
-                        <TableCell className="text-xs text-muted-foreground">
+                        <TableCell className="text-muted-foreground">
                           {doc.owner.name}
                         </TableCell>
                         <TableCell className="text-right">
                           <div className="flex items-center justify-end gap-1">
-                            <Button asChild size="sm" variant="ghost" className="h-7 text-xs gap-1">
+                            <Button asChild variant="ghost" size="sm">
                               <a
                                 href={`/api/documents/${doc.id}/download`}
                                 download
                                 target="_blank"
                                 rel="noreferrer"
                               >
-                                <Download className="h-3.5 w-3.5" />
+                                <Download data-icon="inline-start" />
                                 Download
                               </a>
                             </Button>
 
                             {canManage(doc) && (
                               <>
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  className="h-7 text-xs"
-                                  onClick={() => setReplaceTarget(doc)}
-                                  title="Upload new version"
-                                >
-                                  <RefreshCw className="h-3.5 w-3.5" />
-                                </Button>
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  className="h-7 text-xs text-destructive hover:bg-destructive/10"
-                                  onClick={() => setDeleteTarget(doc)}
-                                  title="Delete document"
-                                >
-                                  <Trash2 className="h-3.5 w-3.5" />
-                                </Button>
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <Button
+                                      variant="ghost"
+                                      size="icon-sm"
+                                      onClick={() => setReplaceTarget(doc)}
+                                      aria-label="Upload new version"
+                                    >
+                                      <RefreshCw />
+                                    </Button>
+                                  </TooltipTrigger>
+                                  <TooltipContent>Upload new version</TooltipContent>
+                                </Tooltip>
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <Button
+                                      variant="ghost"
+                                      size="icon-sm"
+                                      className="text-destructive hover:text-destructive"
+                                      onClick={() => setDeleteTarget(doc)}
+                                      aria-label="Delete document"
+                                    >
+                                      <Trash2 />
+                                    </Button>
+                                  </TooltipTrigger>
+                                  <TooltipContent>Delete document</TooltipContent>
+                                </Tooltip>
                               </>
                             )}
                           </div>
@@ -368,8 +427,8 @@ export function DocumentsClient({
               </DialogDescription>
             </DialogHeader>
 
-            <div className="space-y-4 py-4">
-              <div className="space-y-2">
+            <div className="flex flex-col gap-4 py-4">
+              <div className="flex flex-col gap-2">
                 <Label htmlFor="upload-file">File</Label>
                 <Input
                   id="upload-file"
@@ -380,7 +439,7 @@ export function DocumentsClient({
                 />
               </div>
 
-              <div className="space-y-2">
+              <div className="flex flex-col gap-2">
                 <Label htmlFor="upload-title">Document Title</Label>
                 <Input
                   id="upload-title"
@@ -390,7 +449,7 @@ export function DocumentsClient({
                 />
               </div>
 
-              <div className="space-y-2">
+              <div className="flex flex-col gap-2">
                 <Label htmlFor="upload-cat">Category</Label>
                 <Input
                   id="upload-cat"
@@ -401,27 +460,30 @@ export function DocumentsClient({
                 />
               </div>
 
-              <div className="space-y-2">
+              <div className="flex flex-col gap-2">
                 <Label htmlFor="upload-vis">Visibility</Label>
-                <select
-                  id="upload-vis"
+                <Select
                   name="visibility"
-                  className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm"
                   defaultValue={DocumentVisibility.ALL_EMPLOYEES}
                 >
-                  <option value={DocumentVisibility.ALL_EMPLOYEES}>
-                    All Employees (Entire Organization)
-                  </option>
-                  <option value={DocumentVisibility.MANAGERS_ADMINS}>
-                    Managers and Administrators Only
-                  </option>
-                  <option value={DocumentVisibility.RESTRICTED}>
-                    Restricted (Explicit Grants Only)
-                  </option>
-                </select>
+                  <SelectTrigger id="upload-vis" className="w-full">
+                    <SelectValue placeholder="Select visibility" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={DocumentVisibility.ALL_EMPLOYEES}>
+                      All Employees (Entire Organization)
+                    </SelectItem>
+                    <SelectItem value={DocumentVisibility.MANAGERS_ADMINS}>
+                      Managers and Administrators Only
+                    </SelectItem>
+                    <SelectItem value={DocumentVisibility.RESTRICTED}>
+                      Restricted (Explicit Grants Only)
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
 
-              <div className="space-y-2">
+              <div className="flex flex-col gap-2">
                 <Label htmlFor="upload-tags">Tags (Comma-separated)</Label>
                 <Input
                   id="upload-tags"
@@ -430,7 +492,7 @@ export function DocumentsClient({
                 />
               </div>
 
-              <div className="space-y-2">
+              <div className="flex flex-col gap-2">
                 <Label htmlFor="upload-desc">Description (Optional)</Label>
                 <Textarea
                   id="upload-desc"
@@ -471,8 +533,8 @@ export function DocumentsClient({
                 </DialogDescription>
               </DialogHeader>
 
-              <div className="space-y-4 py-4">
-                <div className="space-y-2">
+              <div className="flex flex-col gap-4 py-4">
+                <div className="flex flex-col gap-2">
                   <Label htmlFor="replace-file">Select Updated File</Label>
                   <Input
                     id="replace-file"

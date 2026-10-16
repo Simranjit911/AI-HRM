@@ -9,9 +9,20 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from "@/components/ui/input-group";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { AttendanceStatusBadge } from "@/components/ui/status-badge";
 import {
   Table,
   TableBody,
@@ -20,16 +31,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  Clock,
-  Search,
-  CheckCircle2,
-  AlertTriangle,
-  UserX,
-  Calendar,
-  LogOut,
-  RefreshCw,
-} from "lucide-react";
+import { Clock, Search, RefreshCw } from "lucide-react";
 import { Cell, Pie, PieChart } from "recharts";
 import {
   ChartConfig,
@@ -132,58 +134,10 @@ export function AdminAttendanceMonitor() {
     return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   };
 
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case "PRESENT":
-        return (
-          <Badge className="bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 text-[11px] gap-1">
-            <CheckCircle2 className="h-3 w-3" />
-            Present (On Time)
-          </Badge>
-        );
-      case "LATE":
-        return (
-          <Badge className="bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/20 text-[11px] gap-1">
-            <AlertTriangle className="h-3 w-3" />
-            Late Arrival
-          </Badge>
-        );
-      case "CHECKED_OUT":
-        return (
-          <Badge variant="outline" className="bg-teal-500/10 text-teal-600 dark:text-teal-400 border-teal-500/20 text-[11px] gap-1">
-            <LogOut className="h-3 w-3" />
-            Checked Out
-          </Badge>
-        );
-      case "MISSING_CHECKOUT":
-        return (
-          <Badge className="bg-destructive/15 text-destructive border-destructive/20 text-[11px] gap-1">
-            <AlertTriangle className="h-3 w-3" />
-            Missing Checkout
-          </Badge>
-        );
-      case "ON_LEAVE":
-        return (
-          <Badge className="bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20 text-[11px] gap-1">
-            <Calendar className="h-3 w-3" />
-            On Leave
-          </Badge>
-        );
-      case "NOT_CHECKED_IN":
-      default:
-        return (
-          <Badge variant="outline" className="text-muted-foreground border-border/80 text-[11px] gap-1">
-            <UserX className="h-3 w-3" />
-            Not Checked In
-          </Badge>
-        );
-    }
-  };
-
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-6">
       {/* Attendance Analytics & Charts Card */}
-      <Card className="border shadow-xs">
+      <Card>
         <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-3 gap-2">
           <div>
             <CardTitle className="text-base font-semibold flex items-center gap-2">
@@ -199,43 +153,46 @@ export function AdminAttendanceMonitor() {
             size="sm"
             disabled={adminAttendanceLoading}
             onClick={() => fetchAdminAttendance()}
-            className="h-8 gap-1.5 text-xs self-start sm:self-auto"
+            className="self-start sm:self-auto"
           >
-            <RefreshCw className={`h-3 w-3 ${adminAttendanceLoading ? "animate-spin text-primary" : ""}`} />
-            <span>Update Live</span>
+            <RefreshCw
+              data-icon="inline-start"
+              className={adminAttendanceLoading ? "animate-spin text-primary" : undefined}
+            />
+            <span>{adminAttendanceLoading ? "Updating..." : "Update Live"}</span>
           </Button>
         </CardHeader>
 
         <CardContent className="space-y-6">
           {/* Key Metric Numbers */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div className="rounded-xl border border-border/50 bg-muted/20 p-3">
-              <span className="text-xs text-muted-foreground font-medium">Attendance Rate</span>
-              <div className="text-xl font-bold text-foreground mt-1">{stats.attendanceRate}%</div>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="rounded-lg border border-border/60 bg-muted/20 p-3">
+              <span className="text-xs font-medium text-muted-foreground">Attendance Rate</span>
+              <div className="mt-1 text-xl font-semibold tabular-nums text-foreground">{stats.attendanceRate}%</div>
               <span className="text-[11px] text-muted-foreground">
                 {stats.presentTotal} / {stats.totalEmployees} employees active
               </span>
             </div>
 
-            <div className="rounded-xl border border-border/50 bg-muted/20 p-3">
-              <span className="text-xs text-muted-foreground font-medium">On-Time Rate</span>
-              <div className="text-xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">{stats.onTimeRate}%</div>
+            <div className="rounded-lg border border-border/60 bg-muted/20 p-3">
+              <span className="text-xs font-medium text-muted-foreground">On-Time Rate</span>
+              <div className="mt-1 text-xl font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">{stats.onTimeRate}%</div>
               <span className="text-[11px] text-muted-foreground">
                 {stats.onTimeCount} on-time arrivals
               </span>
             </div>
 
-            <div className="rounded-xl border border-border/50 bg-muted/20 p-3">
-              <span className="text-xs text-muted-foreground font-medium">Late Arrivals</span>
-              <div className="text-xl font-bold text-amber-600 dark:text-amber-400 mt-1">{stats.lateCount}</div>
+            <div className="rounded-lg border border-border/60 bg-muted/20 p-3">
+              <span className="text-xs font-medium text-muted-foreground">Late Arrivals</span>
+              <div className="mt-1 text-xl font-semibold tabular-nums text-amber-600 dark:text-amber-400">{stats.lateCount}</div>
               <span className="text-[11px] text-muted-foreground">
                 Exceeded grace period
               </span>
             </div>
 
-            <div className="rounded-xl border border-border/50 bg-muted/20 p-3">
-              <span className="text-xs text-muted-foreground font-medium">On Approved Leave</span>
-              <div className="text-xl font-bold text-blue-600 dark:text-blue-400 mt-1">{stats.onLeaveCount}</div>
+            <div className="rounded-lg border border-border/60 bg-muted/20 p-3">
+              <span className="text-xs font-medium text-muted-foreground">On Approved Leave</span>
+              <div className="mt-1 text-xl font-semibold tabular-nums text-blue-600 dark:text-blue-400">{stats.onLeaveCount}</div>
               <span className="text-[11px] text-muted-foreground">
                 Official absence
               </span>
@@ -314,7 +271,7 @@ export function AdminAttendanceMonitor() {
       </Card>
 
       {/* Employee Checking Times & Attendance Table */}
-      <Card className="border shadow-xs">
+      <Card>
         <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-3 gap-3">
           <div>
             <CardTitle className="text-base font-semibold flex items-center gap-2">
@@ -326,43 +283,46 @@ export function AdminAttendanceMonitor() {
             </CardDescription>
           </div>
 
-          <div className="flex items-center gap-2 flex-wrap">
-            <div className="relative w-56">
-              <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
-              <Input
+          <div className="flex flex-wrap items-center gap-2">
+            <InputGroup className="w-56">
+              <InputGroupAddon>
+                <Search />
+              </InputGroupAddon>
+              <InputGroupInput
                 placeholder="Search employee..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="pl-8 h-8 text-xs bg-muted/20"
               />
-            </div>
+            </InputGroup>
 
-            <select
-              value={filterStatus}
-              onChange={(e) => setFilterStatus(e.target.value)}
-              className="h-8 rounded-lg border border-input bg-background px-2.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-            >
-              <option value="ALL">All Statuses ({records.length})</option>
-              <option value="PRESENT">Present (On Time)</option>
-              <option value="LATE">Late Arrival</option>
-              <option value="CHECKED_OUT">Checked Out</option>
-              <option value="ON_LEAVE">On Leave</option>
-              <option value="NOT_CHECKED_IN">Not Checked In</option>
-            </select>
+            <Select value={filterStatus} onValueChange={setFilterStatus}>
+              <SelectTrigger className="w-44">
+                <SelectValue placeholder="Filter status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ALL">All Statuses ({records.length})</SelectItem>
+                <SelectItem value="PRESENT">Present (On Time)</SelectItem>
+                <SelectItem value="LATE">Late Arrival</SelectItem>
+                <SelectItem value="CHECKED_OUT">Checked Out</SelectItem>
+                <SelectItem value="MISSING_CHECKOUT">Missing Checkout</SelectItem>
+                <SelectItem value="ON_LEAVE">On Leave</SelectItem>
+                <SelectItem value="NOT_CHECKED_IN">Not Checked In</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
         </CardHeader>
 
         <CardContent>
-          <div className="rounded-lg border border-border/60 overflow-hidden">
+          <div className="overflow-hidden rounded-md border">
             <Table>
               <TableHeader>
-                <TableRow className="bg-muted/40">
-                  <TableHead className="text-xs font-semibold">Employee</TableHead>
-                  <TableHead className="text-xs font-semibold">Department</TableHead>
-                  <TableHead className="text-xs font-semibold">Check-In Time</TableHead>
-                  <TableHead className="text-xs font-semibold">Check-Out Time</TableHead>
-                  <TableHead className="text-xs font-semibold">Worked Duration</TableHead>
-                  <TableHead className="text-xs font-semibold">Status</TableHead>
+                <TableRow>
+                  <TableHead>Employee</TableHead>
+                  <TableHead>Department</TableHead>
+                  <TableHead>Check-In Time</TableHead>
+                  <TableHead>Check-Out Time</TableHead>
+                  <TableHead>Worked Duration</TableHead>
+                  <TableHead>Status</TableHead>
                 </TableRow>
               </TableHeader>
 
@@ -427,7 +387,7 @@ export function AdminAttendanceMonitor() {
                       </TableCell>
 
                       <TableCell>
-                        {getStatusBadge(r.status)}
+                        <AttendanceStatusBadge status={r.status} />
                       </TableCell>
                     </TableRow>
                   ))

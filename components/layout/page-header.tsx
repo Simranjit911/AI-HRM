@@ -1,7 +1,8 @@
 "use client";
 
 import React from "react";
-import { RefreshCw, AlertCircle } from "lucide-react";
+import { RefreshCw } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useApp } from "@/context/app-context";
 import { cn } from "@/lib/utils";
@@ -40,9 +41,9 @@ export function PageHeader({
   };
 
   return (
-    <div className={cn("space-y-3", className)}>
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div className="space-y-1">
+    <div className={cn("flex flex-col gap-3", className)}>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-1">
           <div className="flex items-center gap-2.5">
             <h1 className="text-2xl font-bold tracking-tight text-foreground">{title}</h1>
             {badge}
@@ -52,7 +53,7 @@ export function PageHeader({
           )}
         </div>
 
-        <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
           <Button
             type="button"
             variant="outline"
@@ -60,11 +61,11 @@ export function PageHeader({
             disabled={isRefreshing}
             onClick={handleRefresh}
             title="Refresh data from server"
-            className="h-8 gap-1.5 text-xs font-medium hover:bg-muted/50 border-border/80"
           >
             <RefreshCw
+              data-icon="inline-start"
               className={cn(
-                "h-3.5 w-3.5 transition-transform",
+                "transition-transform",
                 isRefreshing ? "animate-spin text-primary" : "text-muted-foreground"
               )}
             />
@@ -76,21 +77,20 @@ export function PageHeader({
       </div>
 
       {errorMessage && (
-        <div className="flex items-center justify-between gap-2 rounded-lg border border-destructive/20 bg-destructive/10 px-3 py-2 text-xs text-destructive">
-          <div className="flex items-center gap-2">
-            <AlertCircle className="h-4 w-4 shrink-0" />
+        <Alert variant="destructive">
+          <AlertDescription className="flex items-center justify-between gap-2">
             <span>{errorMessage}</span>
-          </div>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={handleRefresh}
-            className="h-6 text-xs text-destructive hover:bg-destructive/20"
-          >
-            Retry
-          </Button>
-        </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleRefresh}
+              className="shrink-0 border-destructive/30 text-destructive"
+            >
+              Retry
+            </Button>
+          </AlertDescription>
+        </Alert>
       )}
     </div>
   );

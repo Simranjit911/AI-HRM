@@ -26,10 +26,14 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import {
   Clock,
-  Calendar,
-  AlertTriangle,
-  CheckCircle2,
   FileEdit,
   History,
   Timer,
@@ -122,7 +126,7 @@ export function AttendanceClient({
   const isSuperAdmin = role === Role.SYSTEM_ADMIN;
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-6">
       <PageHeader
         title="Attendance & Time Tracking"
         description="View daily check-in logs, track cumulative work hours, and manage organization or personal attendance."
@@ -130,11 +134,7 @@ export function AttendanceClient({
         pageKey="attendance"
       />
 
-      {isSuperAdmin && (
-        <div className="space-y-2">
-          <AdminAttendanceMonitor />
-        </div>
-      )}
+      {isSuperAdmin && <AdminAttendanceMonitor />}
 
       <div className="grid gap-6 md:grid-cols-3">
         {/* Today's Widget */}
@@ -144,10 +144,10 @@ export function AttendanceClient({
 
         {/* Monthly Summary */}
         <div className="md:col-span-2">
-          <Card className="h-full flex flex-col justify-between">
+          <Card className="flex h-full flex-col justify-between">
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-semibold flex items-center gap-2">
-                <Timer className="h-4 w-4 text-primary" />
+              <CardTitle className="flex items-center gap-2 text-sm font-semibold">
+                <Timer className="size-4 text-primary" />
                 Monthly Summary Metrics
               </CardTitle>
               <CardDescription className="text-xs">
@@ -155,25 +155,25 @@ export function AttendanceClient({
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
-                <div className="rounded-lg bg-muted/30 p-3 border">
-                  <span className="text-[11px] text-muted-foreground block">Hours Worked</span>
+              <div className="grid grid-cols-2 gap-3 text-center sm:grid-cols-4">
+                <div className="rounded-lg border border-border/60 bg-muted/20 p-3">
+                  <span className="block text-xs text-muted-foreground">Hours Worked</span>
                   <span className="text-xl font-bold text-foreground">
                     {summary.totalWorkedHours} hrs
                   </span>
                 </div>
-                <div className="rounded-lg bg-muted/30 p-3 border">
-                  <span className="text-[11px] text-muted-foreground block">Days Present</span>
+                <div className="rounded-lg border border-border/60 bg-muted/20 p-3">
+                  <span className="block text-xs text-muted-foreground">Days Present</span>
                   <span className="text-xl font-bold text-foreground">{summary.totalDays}</span>
                 </div>
-                <div className="rounded-lg bg-muted/30 p-3 border">
-                  <span className="text-[11px] text-muted-foreground block">Late Arrivals</span>
-                  <span className={`text-xl font-bold ${summary.lateCount > 0 ? "text-amber-500" : "text-foreground"}`}>
+                <div className="rounded-lg border border-border/60 bg-muted/20 p-3">
+                  <span className="block text-xs text-muted-foreground">Late Arrivals</span>
+                  <span className={`text-xl font-bold ${summary.lateCount > 0 ? "text-amber-600 dark:text-amber-400" : "text-foreground"}`}>
                     {summary.lateCount}
                   </span>
                 </div>
-                <div className="rounded-lg bg-muted/30 p-3 border">
-                  <span className="text-[11px] text-muted-foreground block">Missing Checkouts</span>
+                <div className="rounded-lg border border-border/60 bg-muted/20 p-3">
+                  <span className="block text-xs text-muted-foreground">Missing Checkouts</span>
                   <span className={`text-xl font-bold ${summary.missingCheckoutCount > 0 ? "text-destructive" : "text-foreground"}`}>
                     {summary.missingCheckoutCount}
                   </span>
@@ -187,21 +187,25 @@ export function AttendanceClient({
       {/* Attendance History Table */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-base font-semibold flex items-center gap-2">
-            <History className="h-4 w-4 text-primary" />
+          <CardTitle className="flex items-center gap-2 text-base font-semibold">
+            <History className="size-4 text-primary" />
             Attendance History Log
           </CardTitle>
           <CardDescription>Comprehensive record of all recorded shifts and verified corrections</CardDescription>
         </CardHeader>
         <CardContent>
           {records.length === 0 ? (
-            <div className="flex flex-col items-center justify-center p-8 text-center border rounded-lg border-dashed">
-              <Clock className="h-10 w-10 text-muted-foreground/40 mb-3" />
-              <h3 className="text-sm font-semibold text-foreground">No attendance records found</h3>
-              <p className="text-xs text-muted-foreground max-w-sm mt-1">
-                Use the Check In button above to log your first work shift for today.
-              </p>
-            </div>
+            <Empty className="border border-dashed">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <Clock />
+                </EmptyMedia>
+                <EmptyTitle>No attendance records found</EmptyTitle>
+                <EmptyDescription>
+                  Use the Check In button above to log your first work shift for today.
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
           ) : (
             <div className="rounded-md border">
               <Table>
@@ -258,48 +262,33 @@ export function AttendanceClient({
                           {(rec.workedMinutes / 60).toFixed(1)} hrs
                         </TableCell>
                         <TableCell>
-                          <div className="flex items-center gap-1 flex-wrap">
-                            {rec.isLate && (
-                              <Badge variant="outline" className="border-amber-500/30 text-amber-500 bg-amber-500/10 text-[10px]">
-                                Late
-                              </Badge>
-                            )}
-                            {rec.isEarlyDeparture && (
-                              <Badge variant="outline" className="border-amber-500/30 text-amber-500 bg-amber-500/10 text-[10px]">
-                                Early Exit
-                              </Badge>
-                            )}
-                            {rec.missingCheckout && (
-                              <Badge variant="destructive" className="text-[10px]">
-                                No Checkout
-                              </Badge>
-                            )}
+                          <div className="flex flex-wrap items-center gap-1">
+                            {rec.isLate && <Badge variant="warning">Late</Badge>}
+                            {rec.isEarlyDeparture && <Badge variant="warning">Early Exit</Badge>}
+                            {rec.missingCheckout && <Badge variant="destructive">No Checkout</Badge>}
                             {!rec.isLate && !rec.isEarlyDeparture && !rec.missingCheckout && (
-                              <span className="text-[11px] text-muted-foreground">Standard</span>
+                              <span className="text-xs text-muted-foreground">Standard</span>
                             )}
                           </div>
                         </TableCell>
                         <TableCell>
                           <Badge
                             variant={rec.source === AttendanceSource.CORRECTED ? "secondary" : "outline"}
-                            className="text-[10px] font-normal"
+                            className="font-normal"
                           >
                             {rec.source}
                           </Badge>
                         </TableCell>
                         <TableCell className="text-right">
                           {hasPendingCorrection ? (
-                            <Badge variant="secondary" className="text-[10px]">
-                              Reviewing
-                            </Badge>
+                            <Badge variant="secondary">Reviewing</Badge>
                           ) : (
                             <Button
                               variant="ghost"
                               size="sm"
-                              className="h-7 text-xs gap-1"
                               onClick={() => handleOpenCorrection(rec)}
                             >
-                              <FileEdit className="h-3 w-3" />
+                              <FileEdit data-icon="inline-start" />
                               Correct
                             </Button>
                           )}
@@ -328,8 +317,8 @@ export function AttendanceClient({
                 </DialogDescription>
               </DialogHeader>
 
-              <div className="space-y-4 py-4">
-                <div className="space-y-2">
+              <div className="flex flex-col gap-4 py-4">
+                <div className="flex flex-col gap-2">
                   <Label htmlFor="requestedIn">Requested Check-in Time</Label>
                   <Input
                     id="requestedIn"
@@ -339,7 +328,7 @@ export function AttendanceClient({
                   />
                 </div>
 
-                <div className="space-y-2">
+                <div className="flex flex-col gap-2">
                   <Label htmlFor="requestedOut">Requested Check-out Time</Label>
                   <Input
                     id="requestedOut"
@@ -349,7 +338,7 @@ export function AttendanceClient({
                   />
                 </div>
 
-                <div className="space-y-2">
+                <div className="flex flex-col gap-2">
                   <Label htmlFor="corr-reason">Reason for Correction</Label>
                   <Textarea
                     id="corr-reason"

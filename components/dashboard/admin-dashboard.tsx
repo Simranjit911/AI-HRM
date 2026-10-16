@@ -1,9 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import {
   Users,
   Building2,
@@ -14,10 +19,16 @@ import {
   ShieldCheck,
   FileText,
   CalendarDays,
-  Sparkles,
+  CalendarClock,
+  type LucideIcon,
 } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
+import { StatCard } from "./stat-card";
 import { AdminAttendanceMonitor } from "./admin-attendance-monitor";
+import {
+  TeamCalendarCard,
+  type TeamLeaveEvent,
+} from "./team-leave-calendar";
 import { Bar, BarChart, XAxis, YAxis } from "recharts";
 import {
   ChartConfig,
@@ -32,6 +43,18 @@ const departmentChartConfig = {
     color: "var(--chart-2)",
   },
 } satisfies ChartConfig;
+
+const ADMIN_SHORTCUTS: Array<{ href: string; label: string; icon: LucideIcon }> = [
+  { href: "/admin/employees", label: "Employees", icon: Users },
+  { href: "/admin/departments", label: "Departments", icon: Building2 },
+  { href: "/admin/invites", label: "Invites & Access", icon: UserPlus },
+  { href: "/approvals", label: "Approvals", icon: Calendar },
+  { href: "/leave/calendar", label: "Team Calendar", icon: CalendarDays },
+  { href: "/admin/leave-types", label: "Leave Types", icon: FileText },
+  { href: "/admin/schedule", label: "Work Schedule", icon: CalendarClock },
+  { href: "/admin/holidays", label: "Holidays", icon: Calendar },
+  { href: "/documents", label: "Documents", icon: FileText },
+];
 
 interface AdminDashboardProps {
   user: {
@@ -50,7 +73,9 @@ interface AdminDashboardProps {
     present: number;
     late: number;
   };
-  totalDocuments: number;
+  calMonth: number;
+  calYear: number;
+  calEvents: TeamLeaveEvent[];
 }
 
 export function AdminDashboard({
@@ -60,93 +85,78 @@ export function AdminDashboard({
   departments,
   totalPendingLeaves,
   todayAttendance,
-  totalDocuments,
+  calMonth,
+  calYear,
+  calEvents,
 }: AdminDashboardProps) {
   return (
     <div className="flex flex-col gap-6">
-      {/* Welcome Bar */}
       <PageHeader
         title="System Administrator Dashboard"
-        description="Organization-wide health, personnel oversight, and administration control center."
+        description={
+          <>
+            Welcome back,{" "}
+            <span className="font-semibold text-foreground">{user.name}</span>.
+            Organization-wide health, personnel oversight, and administration.
+          </>
+        }
         pageKey="dashboard"
       />
 
-      {/* Primary Metrics Grid */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card className="border-border/70 shadow-xs">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Employees</CardTitle>
-            <Users className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{totalEmployees}</div>
-            <p className="text-xs text-muted-foreground mt-1">
-              {activeEmployees} active accounts
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card className="border-border/70 shadow-xs">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Departments</CardTitle>
-            <Building2 className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{departments.length}</div>
-            <p className="text-xs text-muted-foreground mt-1">Functional operating units</p>
-          </CardContent>
-        </Card>
-
-        <Card className="border-border/70 shadow-xs">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Org Pending Leaves</CardTitle>
-            <Calendar className="h-4 w-4 text-amber-500" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-amber-500">{totalPendingLeaves}</div>
-            <p className="text-xs text-muted-foreground mt-1">Awaiting decision</p>
-          </CardContent>
-        </Card>
-
-        <Card className="border-border/70 shadow-xs">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Today&apos;s Check-ins</CardTitle>
-            <Clock className="h-4 w-4 text-emerald-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-emerald-600">{todayAttendance.present}</div>
-            <p className="text-xs text-muted-foreground mt-1">
-              {todayAttendance.late} marked late
-            </p>
-          </CardContent>
-        </Card>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard
+          title="Total Employees"
+          value={totalEmployees}
+          hint={`${activeEmployees} active accounts`}
+          icon={Users}
+        />
+        <StatCard
+          title="Departments"
+          value={departments.length}
+          hint="Functional operating units"
+          icon={Building2}
+        />
+        <StatCard
+          title="Pending Leaves"
+          value={totalPendingLeaves}
+          hint="Awaiting a decision"
+          icon={Calendar}
+          tone="warning"
+          coloredValue
+        />
+        <StatCard
+          title="Check-ins Today"
+          value={todayAttendance.present}
+          hint={`${todayAttendance.late} marked late`}
+          icon={Clock}
+          tone="success"
+          coloredValue
+        />
       </div>
 
-      {/* Real-time Employee Attendance & Punctuality Analytics */}
       <AdminAttendanceMonitor />
 
-      <div className="grid gap-6 md:grid-cols-3">
-        {/* Department Breakdown */}
-        <Card className="border-border/70 shadow-xs md:col-span-2">
+      <div className="grid gap-6 lg:grid-cols-3">
+        <Card className="lg:col-span-2">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <div>
-              <CardTitle className="text-sm font-semibold flex items-center gap-2">
-                <Building2 className="h-4 w-4 text-primary" />
+              <CardTitle className="flex items-center gap-2 text-base font-semibold">
+                <Building2 className="size-4 text-primary" />
                 Department Distribution
               </CardTitle>
               <CardDescription className="text-xs">
                 Personnel allocation by functional division
               </CardDescription>
             </div>
-            <Button asChild variant="ghost" size="sm" className="h-7 text-xs gap-1">
+            <Button asChild variant="ghost" size="sm">
               <Link href="/admin/departments">
-                Manage <ArrowRight className="h-3 w-3" />
+                Manage <ArrowRight data-icon="inline-end" />
               </Link>
             </Button>
           </CardHeader>
           <CardContent>
             {departments.length === 0 ? (
-              <p className="text-xs text-muted-foreground py-6 text-center">
+              <p className="py-6 text-center text-xs text-muted-foreground">
                 No departments defined yet.
               </p>
             ) : (
@@ -187,90 +197,40 @@ export function AdminDashboard({
           </CardContent>
         </Card>
 
-        {/* Administration Quick Shortcuts */}
-        <Card className="border-border/70 shadow-xs">
+        <Card>
           <CardHeader>
-            <CardTitle className="text-sm font-semibold flex items-center gap-2">
-              <ShieldCheck className="h-4 w-4 text-primary" />
-              Admin Controls
+            <CardTitle className="flex items-center gap-2 text-base font-semibold">
+              <ShieldCheck className="size-4 text-primary" />
+              Admin Shortcuts
             </CardTitle>
-            <CardDescription className="text-xs">Direct access to administrative hub</CardDescription>
+            <CardDescription className="text-xs">
+              Direct access to the administrative hub
+            </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-2">
-            <Button asChild variant="outline" size="sm" className="w-full justify-between h-8 text-xs">
-              <Link href="/admin/employees">
-                <span className="flex items-center gap-2">
-                  <Users className="h-3.5 w-3.5 text-primary" /> Employees Directory
-                </span>
-                <ArrowRight className="h-3 w-3 text-muted-foreground" />
+          <CardContent className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+            {ADMIN_SHORTCUTS.map((shortcut) => (
+              <Link
+                key={shortcut.href + shortcut.label}
+                href={shortcut.href}
+                className="flex items-center gap-2 rounded-lg border border-border/60 bg-muted/20 px-2.5 py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
+              >
+                <shortcut.icon className="size-3.5 shrink-0 text-primary" />
+                <span className="truncate">{shortcut.label}</span>
               </Link>
-            </Button>
-
-            <Button asChild variant="outline" size="sm" className="w-full justify-between h-8 text-xs">
-              <Link href="/admin/invites">
-                <span className="flex items-center gap-2">
-                  <UserPlus className="h-3.5 w-3.5 text-primary" /> Invite Access
-                </span>
-                <ArrowRight className="h-3 w-3 text-muted-foreground" />
-              </Link>
-            </Button>
-
-            <Button asChild variant="outline" size="sm" className="w-full justify-between h-8 text-xs">
-              <Link href="/approvals">
-                <span className="flex items-center gap-2">
-                  <Calendar className="h-3.5 w-3.5 text-primary" /> Approval Queue
-                </span>
-                <ArrowRight className="h-3 w-3 text-muted-foreground" />
-              </Link>
-            </Button>
-
-            <Button asChild variant="outline" size="sm" className="w-full justify-between h-8 text-xs">
-              <Link href="/leave/calendar">
-                <span className="flex items-center gap-2">
-                  <CalendarDays className="h-3.5 w-3.5 text-primary" /> Team Leave Calendar
-                </span>
-                <ArrowRight className="h-3 w-3 text-muted-foreground" />
-              </Link>
-            </Button>
-
-            <Button asChild variant="outline" size="sm" className="w-full justify-between h-8 text-xs">
-              <Link href="/admin/leave-types">
-                <span className="flex items-center gap-2">
-                  <CalendarDays className="h-3.5 w-3.5 text-primary" /> Leave Entitlements
-                </span>
-                <ArrowRight className="h-3 w-3 text-muted-foreground" />
-              </Link>
-            </Button>
-
-            <Button asChild variant="outline" size="sm" className="w-full justify-between h-8 text-xs">
-              <Link href="/admin/schedule">
-                <span className="flex items-center gap-2">
-                  <Clock className="h-3.5 w-3.5 text-primary" /> Operating Hours
-                </span>
-                <ArrowRight className="h-3 w-3 text-muted-foreground" />
-              </Link>
-            </Button>
-
-            <Button asChild variant="outline" size="sm" className="w-full justify-between h-8 text-xs">
-              <Link href="/admin/holidays">
-                <span className="flex items-center gap-2">
-                  <Calendar className="h-3.5 w-3.5 text-primary" /> Organization Holidays
-                </span>
-                <ArrowRight className="h-3 w-3 text-muted-foreground" />
-              </Link>
-            </Button>
-
-            <Button asChild variant="outline" size="sm" className="w-full justify-between h-8 text-xs">
-              <Link href="/documents">
-                <span className="flex items-center gap-2">
-                  <FileText className="h-3.5 w-3.5 text-primary" /> Document Repository
-                </span>
-                <ArrowRight className="h-3 w-3 text-muted-foreground" />
-              </Link>
-            </Button>
+            ))}
           </CardContent>
         </Card>
       </div>
+
+      <TeamCalendarCard
+        events={calEvents}
+        month={calMonth}
+        year={calYear}
+        monthParam="calMonth"
+        yearParam="calYear"
+        heading="Team Leave Calendar"
+        description="Approved time-off across the organization"
+      />
     </div>
   );
 }

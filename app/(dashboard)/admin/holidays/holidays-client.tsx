@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
+import { DatePicker } from "@/components/ui/date-picker";
 import {
   Dialog,
   DialogContent,
@@ -16,6 +18,14 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import {
   Table,
   TableBody,
   TableCell,
@@ -23,7 +33,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Calendar, Plus, Trash2, Repeat, CheckCircle2 } from "lucide-react";
+import { Calendar, Plus, Trash2, Repeat } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { createHolidayAction, deleteHolidayAction } from "./actions";
 
@@ -34,20 +44,31 @@ interface HolidayItem {
   isRecurringYearly: boolean;
 }
 
+function toDateString(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
 export function HolidaysClient({ holidays }: { holidays: HolidayItem[] }) {
   const [createOpen, setCreateOpen] = useState(false);
   const [name, setName] = useState("");
-  const [date, setDate] = useState("");
+  const [date, setDate] = useState<Date | undefined>(undefined);
   const [isRecurring, setIsRecurring] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<HolidayItem | null>(null);
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!date) {
+      toast.error("Please select a holiday date");
+      return;
+    }
     setIsSubmitting(true);
     const formData = new FormData();
     formData.set("name", name);
-    formData.set("date", date);
+    formData.set("date", toDateString(date));
     formData.set("isRecurringYearly", String(isRecurring));
 
     const res = await createHolidayAction(undefined, formData);
@@ -59,15 +80,16 @@ export function HolidaysClient({ holidays }: { holidays: HolidayItem[] }) {
       toast.success(res.message);
       setCreateOpen(false);
       setName("");
-      setDate("");
+      setDate(undefined);
       setIsRecurring(false);
     }
   };
 
-  const handleDelete = async (id: string) => {
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
     setIsSubmitting(true);
     const formData = new FormData();
-    formData.set("id", id);
+    formData.set("id", deleteTarget.id);
     const res = await deleteHolidayAction(formData);
     setIsSubmitting(false);
 
@@ -75,27 +97,27 @@ export function HolidaysClient({ holidays }: { holidays: HolidayItem[] }) {
       toast.error(res.error);
     } else {
       toast.success(res.message);
-      setDeleteId(null);
+      setDeleteTarget(null);
     }
   };
 
   return (
-    <div className="space-y-6 max-w-4xl">
+    <div className="flex max-w-4xl flex-col gap-6">
       <PageHeader
         title="Organization Holidays"
         description="Configure statutory holidays, public closures, and annual non-working dates."
         pageKey="holidays"
       >
-        <Button onClick={() => setCreateOpen(true)} className="gap-2 h-8 text-xs">
-          <Plus className="h-4 w-4" />
+        <Button size="lg" onClick={() => setCreateOpen(true)}>
+          <Plus data-icon="inline-start" />
           Add Holiday
         </Button>
       </PageHeader>
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base font-semibold flex items-center gap-2">
-            <Calendar className="h-4 w-4 text-primary" />
+          <CardTitle className="flex items-center gap-2 text-base font-semibold">
+            <Calendar className="size-4 text-primary" />
             Configured Holidays ({holidays.length})
           </CardTitle>
           <CardDescription>
@@ -104,17 +126,24 @@ export function HolidaysClient({ holidays }: { holidays: HolidayItem[] }) {
         </CardHeader>
         <CardContent>
           {holidays.length === 0 ? (
-            <div className="flex flex-col items-center justify-center p-8 text-center border rounded-lg border-dashed">
-              <Calendar className="h-10 w-10 text-muted-foreground/40 mb-3" />
-              <h3 className="text-sm font-semibold text-foreground">No holidays defined</h3>
-              <p className="text-xs text-muted-foreground max-w-sm mt-1 mb-4">
-                Add organization public holidays to automatically exclude them from PTO deductions.
-              </p>
-              <Button size="sm" onClick={() => setCreateOpen(true)}>
-                <Plus className="h-3.5 w-3.5 mr-1.5" />
-                Add Holiday
-              </Button>
-            </div>
+            <Empty className="border border-dashed">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <Calendar />
+                </EmptyMedia>
+                <EmptyTitle>No holidays defined</EmptyTitle>
+                <EmptyDescription>
+                  Add organization public holidays to automatically exclude them from PTO
+                  deductions.
+                </EmptyDescription>
+              </EmptyHeader>
+              <EmptyContent>
+                <Button size="sm" onClick={() => setCreateOpen(true)}>
+                  <Plus data-icon="inline-start" />
+                  Add Holiday
+                </Button>
+              </EmptyContent>
+            </Empty>
           ) : (
             <div className="rounded-md border">
               <Table>
@@ -129,10 +158,8 @@ export function HolidaysClient({ holidays }: { holidays: HolidayItem[] }) {
                 <TableBody>
                   {holidays.map((h) => (
                     <TableRow key={h.id}>
-                      <TableCell className="font-medium text-foreground">
-                        {h.name}
-                      </TableCell>
-                      <TableCell className="text-xs">
+                      <TableCell className="font-medium text-foreground">{h.name}</TableCell>
+                      <TableCell>
                         {new Date(h.date).toLocaleDateString([], {
                           month: "long",
                           day: "numeric",
@@ -141,23 +168,24 @@ export function HolidaysClient({ holidays }: { holidays: HolidayItem[] }) {
                       </TableCell>
                       <TableCell>
                         {h.isRecurringYearly ? (
-                          <Badge variant="secondary" className="gap-1 text-[11px]">
-                            <Repeat className="h-3 w-3" />
+                          <Badge variant="info" className="gap-1">
+                            <Repeat className="size-3" />
                             Annual Recurring
                           </Badge>
                         ) : (
-                          <span className="text-xs text-muted-foreground">One-time</span>
+                          <span className="text-muted-foreground">One-time</span>
                         )}
                       </TableCell>
                       <TableCell className="text-right">
                         <Button
                           variant="ghost"
-                          size="sm"
-                          className="text-destructive hover:bg-destructive/10 h-7"
-                          onClick={() => handleDelete(h.id)}
+                          size="icon-sm"
+                          className="text-destructive hover:text-destructive"
+                          onClick={() => setDeleteTarget(h)}
                           disabled={isSubmitting}
+                          aria-label="Delete holiday"
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
+                          <Trash2 />
                         </Button>
                       </TableCell>
                     </TableRow>
@@ -180,8 +208,8 @@ export function HolidaysClient({ holidays }: { holidays: HolidayItem[] }) {
               </DialogDescription>
             </DialogHeader>
 
-            <div className="space-y-4 py-4">
-              <div className="space-y-2">
+            <div className="flex flex-col gap-4 py-4">
+              <div className="flex flex-col gap-2">
                 <Label htmlFor="h-name">Holiday Name</Label>
                 <Input
                   id="h-name"
@@ -192,27 +220,19 @@ export function HolidaysClient({ holidays }: { holidays: HolidayItem[] }) {
                 />
               </div>
 
-              <div className="space-y-2">
+              <div className="flex flex-col gap-2">
                 <Label htmlFor="h-date">Holiday Date</Label>
-                <Input
-                  id="h-date"
-                  type="date"
-                  value={date}
-                  onChange={(e) => setDate(e.target.value)}
-                  required
-                />
+                <DatePicker id="h-date" value={date ?? null} onChange={setDate} />
               </div>
 
               <div className="flex items-center gap-2 pt-2">
-                <input
-                  type="checkbox"
+                <Checkbox
                   id="h-recurring"
                   checked={isRecurring}
-                  onChange={(e) => setIsRecurring(e.target.checked)}
-                  className="rounded border-input text-primary"
+                  onCheckedChange={(checked) => setIsRecurring(checked === true)}
                 />
-                <Label htmlFor="h-recurring" className="text-xs cursor-pointer">
-                  Recurring Yearly (Repeats automatically each year on this month/day)
+                <Label htmlFor="h-recurring" className="cursor-pointer text-xs">
+                  Recurring yearly (repeats automatically each year on this month/day)
                 </Label>
               </div>
             </div>
@@ -231,6 +251,40 @@ export function HolidaysClient({ holidays }: { holidays: HolidayItem[] }) {
               </Button>
             </DialogFooter>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>
+        <DialogContent>
+          {deleteTarget && (
+            <>
+              <DialogHeader>
+                <DialogTitle>Delete Holiday</DialogTitle>
+                <DialogDescription>
+                  Are you sure you want to delete{" "}
+                  <strong>{deleteTarget.name}</strong>? Leave requests that previously
+                  excluded this date are not affected.
+                </DialogDescription>
+              </DialogHeader>
+              <DialogFooter>
+                <Button
+                  variant="outline"
+                  onClick={() => setDeleteTarget(null)}
+                  disabled={isSubmitting}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  variant="destructive"
+                  onClick={handleDelete}
+                  disabled={isSubmitting}
+                >
+                  {isSubmitting ? "Deleting..." : "Delete Holiday"}
+                </Button>
+              </DialogFooter>
+            </>
+          )}
         </DialogContent>
       </Dialog>
     </div>

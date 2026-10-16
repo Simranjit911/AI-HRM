@@ -6,8 +6,16 @@ import { toast } from "sonner";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import {
   Dialog,
   DialogContent,
@@ -24,15 +32,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  CheckCircle2,
-  XCircle,
-  Clock,
-  Calendar,
-  CheckCheck,
-  AlertCircle,
-  Users,
-} from "lucide-react";
+import { CheckCircle2, XCircle, Clock, CheckCheck } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { decideLeaveAction, decideManyLeaveAction } from "@/app/(dashboard)/leave/actions";
 
@@ -118,34 +118,33 @@ export function ApprovalsClient({ requests }: { requests: PendingRequestItem[] }
   };
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-6">
       <PageHeader
         title="Approval Queue"
         description="Review and resolve pending team leave applications with atomic balance enforcement."
         pageKey="approvals"
       >
         {selectedIds.size > 0 && (
-          <div className="flex items-center gap-2 bg-muted/60 p-1.5 rounded-lg border">
-            <span className="text-xs font-semibold px-2">
+          <div className="flex items-center gap-2 rounded-lg border border-border/60 bg-muted/20 p-1.5">
+            <span className="px-2 text-xs font-semibold">
               {selectedIds.size} selected
             </span>
             <Button
               size="sm"
-              className="bg-emerald-600 hover:bg-emerald-700 text-white h-7 gap-1 text-xs"
+              variant="success"
               disabled={isSubmitting}
               onClick={() => handleBulkDecision(LeaveRequestStatus.APPROVED)}
             >
-              <CheckCircle2 className="h-3.5 w-3.5" />
+              <CheckCircle2 data-icon="inline-start" />
               Approve All
             </Button>
             <Button
               size="sm"
               variant="destructive"
-              className="h-7 gap-1 text-xs"
               disabled={isSubmitting}
               onClick={() => handleBulkDecision(LeaveRequestStatus.REJECTED)}
             >
-              <XCircle className="h-3.5 w-3.5" />
+              <XCircle data-icon="inline-start" />
               Reject All
             </Button>
           </div>
@@ -155,11 +154,11 @@ export function ApprovalsClient({ requests }: { requests: PendingRequestItem[] }
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between">
-            <CardTitle className="text-base font-semibold flex items-center gap-2">
-              <Clock className="h-4 w-4 text-amber-500" />
+            <CardTitle className="flex items-center gap-2 text-base font-semibold">
+              <Clock className="size-4 text-amber-500" />
               Pending Leave Applications ({requests.length})
             </CardTitle>
-            <Badge variant="outline" className="text-xs font-normal">
+            <Badge variant="outline" className="font-normal">
               Awaiting Action
             </Badge>
           </div>
@@ -169,24 +168,33 @@ export function ApprovalsClient({ requests }: { requests: PendingRequestItem[] }
         </CardHeader>
         <CardContent>
           {requests.length === 0 ? (
-            <div className="flex flex-col items-center justify-center p-12 text-center border rounded-lg border-dashed">
-              <CheckCheck className="h-10 w-10 text-emerald-500 mb-3" />
-              <h3 className="text-sm font-semibold text-foreground">All caught up!</h3>
-              <p className="text-xs text-muted-foreground max-w-sm mt-1">
-                There are no pending leave requests awaiting your review at this time.
-              </p>
-            </div>
+            <Empty className="border border-dashed">
+              <EmptyHeader>
+                <EmptyMedia variant="icon" className="text-emerald-600 dark:text-emerald-400">
+                  <CheckCheck />
+                </EmptyMedia>
+                <EmptyTitle>All caught up!</EmptyTitle>
+                <EmptyDescription>
+                  There are no pending leave requests awaiting your review at this time.
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
           ) : (
             <div className="rounded-md border">
               <Table>
                 <TableHeader>
                   <TableRow>
                     <TableHead className="w-12">
-                      <input
-                        type="checkbox"
-                        checked={selectedIds.size === requests.length && requests.length > 0}
-                        onChange={toggleAll}
-                        className="rounded border-input text-primary"
+                      <Checkbox
+                        checked={
+                          selectedIds.size === requests.length && requests.length > 0
+                            ? true
+                            : selectedIds.size > 0
+                            ? "indeterminate"
+                            : false
+                        }
+                        onCheckedChange={toggleAll}
+                        aria-label="Select all requests"
                       />
                     </TableHead>
                     <TableHead>Employee</TableHead>
@@ -207,11 +215,10 @@ export function ApprovalsClient({ requests }: { requests: PendingRequestItem[] }
                     return (
                       <TableRow key={req.id} className={isSelected ? "bg-muted/40" : ""}>
                         <TableCell>
-                          <input
-                            type="checkbox"
+                          <Checkbox
                             checked={isSelected}
-                            onChange={() => toggleSelect(req.id)}
-                            className="rounded border-input text-primary"
+                            onCheckedChange={() => toggleSelect(req.id)}
+                            aria-label={`Select request for ${req.employee.user.name}`}
                           />
                         </TableCell>
                         <TableCell>
@@ -241,7 +248,7 @@ export function ApprovalsClient({ requests }: { requests: PendingRequestItem[] }
                           <div className="flex items-center justify-end gap-1.5">
                             <Button
                               size="sm"
-                              className="bg-emerald-600 hover:bg-emerald-700 text-white h-7 text-xs px-2.5 gap-1"
+                              variant="success"
                               onClick={() =>
                                 setDecisionModal({
                                   request: req,
@@ -249,13 +256,13 @@ export function ApprovalsClient({ requests }: { requests: PendingRequestItem[] }
                                 })
                               }
                             >
-                              <CheckCircle2 className="h-3 w-3" />
+                              <CheckCircle2 data-icon="inline-start" />
                               Approve
                             </Button>
                             <Button
                               size="sm"
                               variant="outline"
-                              className="text-destructive border-destructive/30 hover:bg-destructive/10 h-7 text-xs px-2.5 gap-1"
+                              className="text-destructive hover:text-destructive"
                               onClick={() =>
                                 setDecisionModal({
                                   request: req,
@@ -263,7 +270,7 @@ export function ApprovalsClient({ requests }: { requests: PendingRequestItem[] }
                                 })
                               }
                             >
-                              <XCircle className="h-3 w-3" />
+                              <XCircle data-icon="inline-start" />
                               Reject
                             </Button>
                           </div>
@@ -295,8 +302,8 @@ export function ApprovalsClient({ requests }: { requests: PendingRequestItem[] }
                 </DialogDescription>
               </DialogHeader>
 
-              <div className="space-y-4 py-4">
-                <div className="space-y-2">
+              <div className="flex flex-col gap-4 py-4">
+                <div className="flex flex-col gap-2">
                   <Label htmlFor="review-comment">Reviewer Comment (Optional)</Label>
                   <Textarea
                     id="review-comment"
@@ -317,10 +324,10 @@ export function ApprovalsClient({ requests }: { requests: PendingRequestItem[] }
                   Cancel
                 </Button>
                 <Button
-                  className={
+                  variant={
                     decisionModal.decision === LeaveRequestStatus.APPROVED
-                      ? "bg-emerald-600 hover:bg-emerald-700 text-white"
-                      : "bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                      ? "success"
+                      : "destructive"
                   }
                   onClick={handleDecisionSubmit}
                   disabled={isSubmitting}

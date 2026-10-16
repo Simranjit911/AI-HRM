@@ -1,10 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { LeaveRequestStatus } from "@prisma/client";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import {
   Users,
   Calendar,
@@ -13,9 +24,20 @@ import {
   UserPlus,
   CheckCircle2,
   CalendarDays,
-  AlertCircle,
+  type LucideIcon,
 } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
+import { StatCard } from "./stat-card";
+import {
+  TeamCalendarCard,
+  type TeamLeaveEvent,
+} from "./team-leave-calendar";
+
+const TEAM_SHORTCUTS: Array<{ href: string; label: string; icon: LucideIcon }> = [
+  { href: "/my-team", label: "View Direct Reports", icon: Users },
+  { href: "/leave/calendar", label: "Monthly Team Calendar", icon: CalendarDays },
+  { href: "/admin/invites", label: "Invite Team Member", icon: UserPlus },
+];
 
 interface ManagerDashboardProps {
   user: {
@@ -43,6 +65,16 @@ interface ManagerDashboardProps {
       user: { name: string; email: string };
     };
   }>;
+  calMonth: number;
+  calYear: number;
+  calEvents: TeamLeaveEvent[];
+}
+
+function formatRange(start: Date, end: Date): string {
+  const options: Intl.DateTimeFormatOptions = { month: "short", day: "numeric" };
+  return `${new Date(start).toLocaleDateString(undefined, options)} – ${new Date(
+    end
+  ).toLocaleDateString(undefined, options)}`;
 }
 
 export function ManagerDashboard({
@@ -51,112 +83,109 @@ export function ManagerDashboard({
   activeHeadcount,
   pendingApprovals,
   todayTeamAttendance,
+  calMonth,
+  calYear,
+  calEvents,
 }: ManagerDashboardProps) {
   const presentCount = todayTeamAttendance.filter((a) => a.checkInAt !== null).length;
   const lateCount = todayTeamAttendance.filter((a) => a.isLate).length;
 
   return (
-    <div className="space-y-6">
-      {/* Welcome Bar */}
+    <div className="flex flex-col gap-6">
       <PageHeader
         title="Manager Dashboard"
         description={
           <>
-            Welcome back, <span className="font-semibold text-foreground">{user.name}</span>. Here is your team overview.
+            Welcome back,{" "}
+            <span className="font-semibold text-foreground">{user.name}</span>.
+            Here is your team overview.
           </>
         }
         pageKey="dashboard"
       />
 
-      {/* KPI Cards */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Team Headcount</CardTitle>
-            <Users className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{teamHeadcount}</div>
-            <p className="text-xs text-muted-foreground mt-1">
-              {activeHeadcount} active members
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Pending Approvals</CardTitle>
-            <Calendar className="h-4 w-4 text-amber-500" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-amber-500">{pendingApprovals.length}</div>
-            <p className="text-xs text-muted-foreground mt-1">Awaiting your approval</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Present Today</CardTitle>
-            <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-emerald-600">{presentCount}</div>
-            <p className="text-xs text-muted-foreground mt-1">
-              Checked in for today&apos;s shift
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Lateness Today</CardTitle>
-            <Clock className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{lateCount}</div>
-            <p className="text-xs text-muted-foreground mt-1">Late arrivals tagged</p>
-          </CardContent>
-        </Card>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard
+          title="Team Headcount"
+          value={teamHeadcount}
+          hint={`${activeHeadcount} active members`}
+          icon={Users}
+        />
+        <StatCard
+          title="Pending Approvals"
+          value={pendingApprovals.length}
+          hint="Awaiting your decision"
+          icon={Calendar}
+          tone="warning"
+          coloredValue
+        />
+        <StatCard
+          title="Present Today"
+          value={presentCount}
+          hint="Checked in for today's shift"
+          icon={CheckCircle2}
+          tone="success"
+          coloredValue
+        />
+        <StatCard
+          title="Lateness Today"
+          value={lateCount}
+          hint="Late arrivals tagged"
+          icon={Clock}
+          tone={lateCount > 0 ? "warning" : "default"}
+          coloredValue={lateCount > 0}
+        />
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2">
-        {/* Pending Approvals Queue */}
-        <Card>
+      <div className="grid gap-6 lg:grid-cols-3">
+        <Card className="lg:col-span-2">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <div>
-              <CardTitle className="text-sm font-semibold flex items-center gap-2">
-                <Calendar className="h-4 w-4 text-primary" />
+              <CardTitle className="flex items-center gap-2 text-base font-semibold">
+                <Calendar className="size-4 text-primary" />
                 Pending Team Approvals ({pendingApprovals.length})
               </CardTitle>
-              <CardDescription className="text-xs">Applications requiring your decision</CardDescription>
+              <CardDescription className="text-xs">
+                Applications requiring your decision
+              </CardDescription>
             </div>
-            <Button asChild variant="ghost" size="sm" className="h-7 text-xs gap-1">
+            <Button asChild variant="ghost" size="sm">
               <Link href="/approvals">
-                Open Queue <ArrowRight className="h-3 w-3" />
+                Open Queue <ArrowRight data-icon="inline-end" />
               </Link>
             </Button>
           </CardHeader>
           <CardContent>
             {pendingApprovals.length === 0 ? (
-              <p className="text-xs text-muted-foreground py-6 text-center">
-                All team requests have been reviewed.
-              </p>
+              <Empty className="border border-dashed border-border/60 py-8">
+                <EmptyHeader>
+                  <EmptyMedia variant="icon">
+                    <CheckCircle2 />
+                  </EmptyMedia>
+                  <EmptyTitle>All caught up</EmptyTitle>
+                  <EmptyDescription>
+                    All team requests have been reviewed.
+                  </EmptyDescription>
+                </EmptyHeader>
+              </Empty>
             ) : (
-              <div className="space-y-2">
+              <div className="flex flex-col gap-2">
                 {pendingApprovals.slice(0, 4).map((req) => (
                   <div
                     key={req.id}
-                    className="flex items-center justify-between p-2.5 rounded-lg border text-xs"
+                    className="flex items-center justify-between gap-3 rounded-lg border border-border/60 bg-muted/20 p-3"
                   >
-                    <div>
-                      <span className="font-semibold text-foreground">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium">
                         {req.employee.user.name}
-                      </span>
-                      <span className="text-muted-foreground block text-[11px]">
+                      </p>
+                      <p className="text-xs text-muted-foreground">
                         {req.leaveType.name} • {Number(req.days).toFixed(1)} day(s)
-                      </span>
+                        {" • "}
+                        {formatRange(req.startDate, req.endDate)}
+                      </p>
                     </div>
-                    <Button asChild size="sm" variant="outline" className="h-7 text-xs">
+                    <Button asChild size="sm" variant="outline">
                       <Link href="/approvals">Review</Link>
                     </Button>
                   </div>
@@ -166,42 +195,43 @@ export function ManagerDashboard({
           </CardContent>
         </Card>
 
-        {/* Team Shortcuts & Quick Navigation */}
         <Card>
           <CardHeader>
-            <CardTitle className="text-sm font-semibold">Team Management Actions</CardTitle>
-            <CardDescription className="text-xs">Quick shortcuts to team workflows</CardDescription>
+            <CardTitle className="flex items-center gap-2 text-base font-semibold">
+              <Users className="size-4 text-primary" />
+              Team Shortcuts
+            </CardTitle>
+            <CardDescription className="text-xs">
+              Quick access to team workflows
+            </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-3">
-            <Button asChild variant="outline" className="w-full justify-between">
-              <Link href="/my-team">
-                <span className="flex items-center gap-2 text-xs">
-                  <Users className="h-4 w-4 text-primary" /> View Direct Reports Directory
+          <CardContent className="grid gap-2">
+            {TEAM_SHORTCUTS.map((shortcut) => (
+              <Link
+                key={shortcut.href}
+                href={shortcut.href}
+                className="flex items-center justify-between gap-2 rounded-lg border border-border/60 bg-muted/20 px-3 py-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
+              >
+                <span className="flex min-w-0 items-center gap-2">
+                  <shortcut.icon className="size-3.5 shrink-0 text-primary" />
+                  <span className="truncate">{shortcut.label}</span>
                 </span>
-                <ArrowRight className="h-3.5 w-3.5 text-muted-foreground" />
+                <ArrowRight className="size-3 shrink-0" />
               </Link>
-            </Button>
-
-            <Button asChild variant="outline" className="w-full justify-between">
-              <Link href="/leave/calendar">
-                <span className="flex items-center gap-2 text-xs">
-                  <CalendarDays className="h-4 w-4 text-primary" /> Monthly Team Leave Calendar
-                </span>
-                <ArrowRight className="h-3.5 w-3.5 text-muted-foreground" />
-              </Link>
-            </Button>
-
-            <Button asChild variant="outline" className="w-full justify-between">
-              <Link href="/admin/invites">
-                <span className="flex items-center gap-2 text-xs">
-                  <UserPlus className="h-4 w-4 text-primary" /> Invite New Team Member
-                </span>
-                <ArrowRight className="h-3.5 w-3.5 text-muted-foreground" />
-              </Link>
-            </Button>
+            ))}
           </CardContent>
         </Card>
       </div>
+
+      <TeamCalendarCard
+        events={calEvents}
+        month={calMonth}
+        year={calYear}
+        monthParam="calMonth"
+        yearParam="calYear"
+        heading="Team Leave Calendar"
+        description="Approved time-off for you and your direct reports"
+      />
     </div>
   );
 }

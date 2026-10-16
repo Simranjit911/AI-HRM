@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { DocumentVisibility, Role } from "@prisma/client";
+import { DocumentVisibility } from "@prisma/client";
 import { assertAuth } from "@/lib/auth/session";
 import {
   uploadDocument,

@@ -23,8 +23,22 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Building2, Plus, Pencil, Trash2, Users } from "lucide-react";
+import { Building2, CircleAlert, Plus, Pencil, Trash2, Users } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import {
   createDepartmentAction,
@@ -101,22 +115,22 @@ export function DepartmentClient({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-6">
       <PageHeader
         title="Department Management"
         description="Configure organization units, functional teams, and organizational divisions."
         pageKey="departments"
       >
-        <Button onClick={() => setCreateOpen(true)} className="gap-2 h-8 text-xs">
-          <Plus className="h-4 w-4" />
+        <Button size="lg" onClick={() => setCreateOpen(true)}>
+          <Plus data-icon="inline-start" />
           Add Department
         </Button>
       </PageHeader>
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base font-semibold flex items-center gap-2">
-            <Building2 className="h-4 w-4 text-primary" />
+          <CardTitle className="flex items-center gap-2 text-base font-semibold">
+            <Building2 className="size-4 text-primary" />
             Departments ({departments.length})
           </CardTitle>
           <CardDescription>
@@ -125,17 +139,23 @@ export function DepartmentClient({
         </CardHeader>
         <CardContent>
           {departments.length === 0 ? (
-            <div className="flex flex-col items-center justify-center p-8 text-center border rounded-lg border-dashed">
-              <Building2 className="h-10 w-10 text-muted-foreground/40 mb-3" />
-              <h3 className="text-sm font-semibold text-foreground">No departments yet</h3>
-              <p className="text-xs text-muted-foreground max-w-sm mt-1 mb-4">
-                Create your first department to begin grouping employees into functional teams.
-              </p>
-              <Button size="sm" onClick={() => setCreateOpen(true)}>
-                <Plus className="h-3.5 w-3.5 mr-1.5" />
-                Create Department
-              </Button>
-            </div>
+            <Empty className="border border-dashed">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <Building2 />
+                </EmptyMedia>
+                <EmptyTitle>No departments yet</EmptyTitle>
+                <EmptyDescription>
+                  Create your first department to begin grouping employees into functional teams.
+                </EmptyDescription>
+              </EmptyHeader>
+              <EmptyContent>
+                <Button size="sm" onClick={() => setCreateOpen(true)}>
+                  <Plus data-icon="inline-start" />
+                  Create Department
+                </Button>
+              </EmptyContent>
+            </Empty>
           ) : (
             <div className="rounded-md border">
               <Table>
@@ -158,29 +178,39 @@ export function DepartmentClient({
                       </TableCell>
                       <TableCell>
                         <Badge variant="outline" className="gap-1 font-normal">
-                          <Users className="h-3 w-3 text-muted-foreground" />
+                          <Users className="size-3 text-muted-foreground" />
                           {dept._count.employees}
                         </Badge>
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-1">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => setEditDept(dept)}
-                            title="Edit department"
-                          >
-                            <Pencil className="h-3.5 w-3.5" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="text-destructive hover:text-destructive hover:bg-destructive/10"
-                            onClick={() => setDeleteDept(dept)}
-                            title="Delete department"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </Button>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="icon-sm"
+                                onClick={() => setEditDept(dept)}
+                                aria-label="Edit department"
+                              >
+                                <Pencil />
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>Edit department</TooltipContent>
+                          </Tooltip>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="icon-sm"
+                                className="text-destructive hover:text-destructive"
+                                onClick={() => setDeleteDept(dept)}
+                                aria-label="Delete department"
+                              >
+                                <Trash2 />
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>Delete department</TooltipContent>
+                          </Tooltip>
                         </div>
                       </TableCell>
                     </TableRow>
@@ -301,10 +331,14 @@ export function DepartmentClient({
               </DialogHeader>
 
               {deleteDept._count.employees > 0 ? (
-                <div className="my-4 rounded-md bg-destructive/10 p-3 text-sm text-destructive">
-                  ⚠️ This department has <strong>{deleteDept._count.employees}</strong> employee(s) assigned.
-                  You must reassign or remove employees before this department can be deleted.
-                </div>
+                <Alert variant="destructive" className="my-4">
+                  <CircleAlert />
+                  <AlertDescription>
+                    This department has <strong>{deleteDept._count.employees}</strong>{" "}
+                    employee(s) assigned. You must reassign or remove employees before this
+                    department can be deleted.
+                  </AlertDescription>
+                </Alert>
               ) : (
                 <p className="my-4 text-sm text-muted-foreground">
                   This action cannot be undone. Any references will be cleared.

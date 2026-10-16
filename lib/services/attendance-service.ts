@@ -10,7 +10,6 @@ import { prisma } from "@/lib/prisma";
 import { env } from "@/lib/env";
 import { recordAudit } from "./audit-service";
 import { notify } from "./notification-service";
-import { canAccessEmployee } from "@/lib/authorization/access";
 
 export interface AttendanceActor {
   id: string;

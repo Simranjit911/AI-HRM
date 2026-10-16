@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { HalfDay, LeaveRequestStatus, Role } from "@prisma/client";
+import { HalfDay, Role } from "@prisma/client";
 import { assertAuth, assertRole } from "@/lib/auth/session";
 import {
   createLeaveRequest,

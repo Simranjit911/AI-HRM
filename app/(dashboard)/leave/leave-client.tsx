@@ -5,10 +5,20 @@ import { HalfDay, LeaveRequestStatus } from "@prisma/client";
 import { toast } from "sonner";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { DatePicker } from "@/components/ui/date-picker";
+import { LeaveStatusBadge } from "@/components/ui/status-badge";
+import { StatCard } from "@/components/dashboard/stat-card";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import {
   Dialog,
   DialogContent,
@@ -26,17 +36,24 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { PageHeader } from "@/components/layout/page-header";
-import {
-  CalendarDays,
-  Plus,
-  Clock,
-  Calendar,
-} from "lucide-react";
+import { CalendarDays, Plus, Clock, Calendar } from "lucide-react";
 import {
   createLeaveAction,
   cancelLeaveAction,
   previewLeaveDaysAction,
 } from "./actions";
+
+function toDateString(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function parseDateString(value: string): Date {
+  const [year, month, day] = value.split("-").map(Number);
+  return new Date(year, month - 1, day);
+}
 
 interface LeaveBalanceItem {
   id: string;
@@ -153,38 +170,16 @@ export function LeaveClient({
     }
   };
 
-  const getStatusBadge = (status: LeaveRequestStatus) => {
-    switch (status) {
-      case LeaveRequestStatus.APPROVED:
-        return (
-          <Badge variant="outline" className="border-emerald-500/30 text-emerald-600 bg-emerald-500/10">
-            Approved
-          </Badge>
-        );
-      case LeaveRequestStatus.PENDING:
-        return (
-          <Badge variant="secondary" className="gap-1">
-            <Clock className="h-3 w-3" />
-            Pending
-          </Badge>
-        );
-      case LeaveRequestStatus.REJECTED:
-        return <Badge variant="destructive">Rejected</Badge>;
-      case LeaveRequestStatus.CANCELLED:
-        return <Badge variant="outline" className="text-muted-foreground">Cancelled</Badge>;
-    }
-  };
-
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-6">
       <PageHeader
         title="Leave & PTO Management"
         description="Track your leave entitlements, view request statuses, and submit time-off applications."
         badge="Leave & PTO"
         pageKey="leave"
       >
-        <Button onClick={() => setApplyOpen(true)} className="gap-2">
-          <Plus className="h-4 w-4" />
+        <Button onClick={() => setApplyOpen(true)}>
+          <Plus data-icon="inline-start" />
           Apply for Leave
         </Button>
       </PageHeader>
@@ -192,30 +187,23 @@ export function LeaveClient({
       {/* Balance Cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {balances.map((b) => (
-          <Card key={b.id}>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">{b.leaveTypeName}</CardTitle>
-              <CalendarDays className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{b.remainingDays.toFixed(1)}</div>
-              <p className="text-xs text-muted-foreground mt-1">
-                Days remaining • {b.usedDays.toFixed(1)} used of {b.entitledDays.toFixed(1)}
-              </p>
-            </CardContent>
-          </Card>
+          <StatCard
+            key={b.id}
+            title={b.leaveTypeName}
+            value={b.remainingDays.toFixed(1)}
+            hint={`${b.usedDays.toFixed(1)} used of ${b.entitledDays.toFixed(1)}`}
+            icon={CalendarDays}
+          />
         ))}
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Pending Approvals</CardTitle>
-            <Clock className="h-4 w-4 text-amber-500" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-amber-500">{totalPendingDays.toFixed(1)}</div>
-            <p className="text-xs text-muted-foreground mt-1">Days currently awaiting review</p>
-          </CardContent>
-        </Card>
+        <StatCard
+          title="Pending Approvals"
+          value={totalPendingDays.toFixed(1)}
+          hint="Days currently awaiting review"
+          icon={Clock}
+          tone="warning"
+          coloredValue
+        />
       </div>
 
       {/* Requests History */}
@@ -226,17 +214,23 @@ export function LeaveClient({
         </CardHeader>
         <CardContent>
           {requests.length === 0 ? (
-            <div className="flex flex-col items-center justify-center p-8 text-center border rounded-lg border-dashed">
-              <CalendarDays className="h-10 w-10 text-muted-foreground/40 mb-3" />
-              <h3 className="text-sm font-semibold text-foreground">No leave applications yet</h3>
-              <p className="text-xs text-muted-foreground max-w-sm mt-1 mb-4">
-                Submit an application to request vacation, sick days, or time off.
-              </p>
-              <Button size="sm" onClick={() => setApplyOpen(true)}>
-                <Plus className="h-3.5 w-3.5 mr-1.5" />
-                Apply for Leave
-              </Button>
-            </div>
+            <Empty className="border border-dashed">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <CalendarDays />
+                </EmptyMedia>
+                <EmptyTitle>No leave applications yet</EmptyTitle>
+                <EmptyDescription>
+                  Submit an application to request vacation, sick days, or time off.
+                </EmptyDescription>
+              </EmptyHeader>
+              <EmptyContent>
+                <Button size="sm" onClick={() => setApplyOpen(true)}>
+                  <Plus data-icon="inline-start" />
+                  Apply for Leave
+                </Button>
+              </EmptyContent>
+            </Empty>
           ) : (
             <div className="rounded-md border">
               <Table>
@@ -278,7 +272,9 @@ export function LeaveClient({
                         <TableCell className="text-xs text-muted-foreground max-w-xs truncate">
                           {req.reason || "—"}
                         </TableCell>
-                        <TableCell>{getStatusBadge(req.status)}</TableCell>
+                        <TableCell>
+                          <LeaveStatusBadge status={req.status} />
+                        </TableCell>
                         <TableCell className="text-xs text-muted-foreground">
                           {req.reviewedBy ? (
                             <div>
@@ -298,7 +294,7 @@ export function LeaveClient({
                             <Button
                               variant="ghost"
                               size="sm"
-                              className="text-destructive hover:bg-destructive/10 text-xs h-7"
+                              className="text-destructive hover:text-destructive"
                               onClick={() => setCancelTarget(req)}
                             >
                               Cancel
@@ -326,89 +322,87 @@ export function LeaveClient({
               </DialogDescription>
             </DialogHeader>
 
-            <div className="space-y-4 py-4">
-              <div className="space-y-2">
+            <div className="flex flex-col gap-4 py-4">
+              <div className="flex flex-col gap-2">
                 <Label htmlFor="leaveTypeId">Leave Type</Label>
-                <select
-                  id="leaveTypeId"
-                  value={selectedType}
-                  onChange={(e) => setSelectedType(e.target.value)}
-                  className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm"
-                  required
-                >
-                  {leaveTypes.map((lt) => (
-                    <option key={lt.id} value={lt.id}>
-                      {lt.name}
-                    </option>
-                  ))}
-                </select>
+                <Select value={selectedType} onValueChange={setSelectedType}>
+                  <SelectTrigger id="leaveTypeId" className="w-full">
+                    <SelectValue placeholder="Select leave type" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {leaveTypes.map((lt) => (
+                      <SelectItem key={lt.id} value={lt.id}>
+                        {lt.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-2">
+                <div className="flex flex-col gap-2">
                   <Label htmlFor="startDate">Start Date</Label>
-                  <Input
+                  <DatePicker
                     id="startDate"
-                    type="date"
-                    value={startDate}
-                    onChange={(e) => {
-                      setStartDate(e.target.value);
-                      if (!endDate || endDate < e.target.value) {
-                        setEndDate(e.target.value);
+                    value={startDate ? parseDateString(startDate) : null}
+                    onChange={(date) => {
+                      const value = date ? toDateString(date) : "";
+                      setStartDate(value);
+                      if (value && (!endDate || endDate < value)) {
+                        setEndDate(value);
                       }
                     }}
-                    required
                   />
                 </div>
-                <div className="space-y-2">
+                <div className="flex flex-col gap-2">
                   <Label htmlFor="endDate">End Date</Label>
-                  <Input
+                  <DatePicker
                     id="endDate"
-                    type="date"
-                    value={endDate}
-                    min={startDate}
-                    onChange={(e) => setEndDate(e.target.value)}
-                    required
+                    value={endDate ? parseDateString(endDate) : null}
+                    onChange={(date) => setEndDate(date ? toDateString(date) : "")}
                   />
                 </div>
               </div>
 
               {selectedTypeObj?.halfDaySupported && (
-                <div className="space-y-2">
+                <div className="flex flex-col gap-2">
                   <Label htmlFor="halfDay">Half Day Option</Label>
-                  <select
-                    id="halfDay"
+                  <Select
                     value={halfDay}
-                    onChange={(e) => {
-                      const val = e.target.value as HalfDay;
-                      setHalfDay(val);
-                      if (val !== HalfDay.NONE && startDate) {
+                    onValueChange={(val) => {
+                      const typed = val as HalfDay;
+                      setHalfDay(typed);
+                      if (typed !== HalfDay.NONE && startDate) {
                         setEndDate(startDate); // Force single day
                       }
                     }}
-                    className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm"
                   >
-                    <option value={HalfDay.NONE}>Full Day</option>
-                    <option value={HalfDay.AM}>Half Day — Morning (AM)</option>
-                    <option value={HalfDay.PM}>Half Day — Afternoon (PM)</option>
-                  </select>
+                    <SelectTrigger id="halfDay" className="w-full">
+                      <SelectValue placeholder="Full Day" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={HalfDay.NONE}>Full Day</SelectItem>
+                      <SelectItem value={HalfDay.AM}>Half Day — Morning (AM)</SelectItem>
+                      <SelectItem value={HalfDay.PM}>Half Day — Afternoon (PM)</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
               )}
 
               {/* Live Preview Box */}
               {activePreviewDays !== null && (
-                <div className="rounded-lg bg-muted/50 p-3 text-xs flex items-center justify-between border">
-                  <span className="text-muted-foreground flex items-center gap-1.5">
-                    <Calendar className="h-3.5 w-3.5" />
+                <div className="flex items-center justify-between rounded-lg border border-border/60 bg-muted/20 p-3 text-xs">
+                  <span className="flex items-center gap-1.5 text-muted-foreground">
+                    <Calendar className="size-3.5" />
                     Calculated Working Days:
                   </span>
-                  <span className="font-bold text-foreground text-sm">
+                  <span className="text-sm font-bold text-foreground">
                     {activePreviewDays.toFixed(1)} day(s)
                   </span>
                 </div>
               )}
 
-              <div className="space-y-2">
+              <div className="flex flex-col gap-2">
                 <Label htmlFor="reason">
                   Reason / Note {selectedTypeObj?.requiresNote && <span className="text-destructive">*</span>}
                 </Label>

@@ -14,8 +14,25 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from "@/components/ui/input-group";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { EmploymentStatusBadge } from "@/components/ui/status-badge";
 import {
   Dialog,
   DialogContent,
@@ -27,15 +44,12 @@ import {
 import { Label } from "@/components/ui/label";
 import {
   Search,
-  Filter,
-  ArrowUpDown,
   UserCheck,
   UserX,
   Shield,
   Eye,
   ChevronLeft,
   ChevronRight,
-  UserCog,
 } from "lucide-react";
 import {
   assignRoleAction,
@@ -94,7 +108,6 @@ export function EmployeesTable({
   employees,
   total,
   page,
-  pageSize,
   totalPages,
   departments,
   currentUserId,
@@ -187,20 +200,23 @@ export function EmployeesTable({
     }
   };
 
+  const ALL = "all";
+
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-4">
       {/* Search and Filters Toolbar */}
-      <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
-        <form onSubmit={handleSearchSubmit} className="flex gap-2 flex-1 max-w-md">
-          <div className="relative flex-1">
-            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-            <Input
+      <div className="flex flex-col items-stretch justify-between gap-3 sm:flex-row sm:items-center">
+        <form onSubmit={handleSearchSubmit} className="flex max-w-md flex-1 gap-2">
+          <InputGroup className="flex-1">
+            <InputGroupAddon>
+              <Search />
+            </InputGroupAddon>
+            <InputGroupInput
               placeholder="Search by name, email, code..."
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              className="pl-8 text-sm"
             />
-          </div>
+          </InputGroup>
           <Button type="submit" variant="secondary" size="sm">
             Search
           </Button>
@@ -219,44 +235,52 @@ export function EmployeesTable({
           )}
         </form>
 
-        <div className="flex items-center gap-2 flex-wrap">
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Filter className="h-3.5 w-3.5" />
-            <span>Department:</span>
-          </div>
-          <select
-            className="h-8 rounded-md border border-input bg-background px-2 text-xs"
-            value={searchParams.get("department") || ""}
-            onChange={(e) => updateParam("department", e.target.value || null)}
+        <div className="flex flex-wrap items-center gap-2">
+          <Select
+            value={searchParams.get("department") || ALL}
+            onValueChange={(value) => updateParam("department", value === ALL ? null : value)}
           >
-            <option value="">All Departments</option>
-            {departments.map((dept) => (
-              <option key={dept.id} value={dept.id}>
-                {dept.name}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger className="w-44">
+              <SelectValue placeholder="All Departments" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL}>All Departments</SelectItem>
+              {departments.map((dept) => (
+                <SelectItem key={dept.id} value={dept.id}>
+                  {dept.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
 
-          <select
-            className="h-8 rounded-md border border-input bg-background px-2 text-xs"
-            value={searchParams.get("status") || ""}
-            onChange={(e) => updateParam("status", e.target.value || null)}
+          <Select
+            value={searchParams.get("status") || ALL}
+            onValueChange={(value) => updateParam("status", value === ALL ? null : value)}
           >
-            <option value="">All Statuses</option>
-            <option value={EmploymentStatus.ACTIVE}>Active</option>
-            <option value={EmploymentStatus.INACTIVE}>Inactive</option>
-          </select>
+            <SelectTrigger className="w-36">
+              <SelectValue placeholder="All Statuses" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL}>All Statuses</SelectItem>
+              <SelectItem value={EmploymentStatus.ACTIVE}>Active</SelectItem>
+              <SelectItem value={EmploymentStatus.INACTIVE}>Inactive</SelectItem>
+            </SelectContent>
+          </Select>
 
-          <select
-            className="h-8 rounded-md border border-input bg-background px-2 text-xs"
+          <Select
             value={searchParams.get("sortBy") || "createdAt"}
-            onChange={(e) => updateParam("sortBy", e.target.value)}
+            onValueChange={(value) => updateParam("sortBy", value)}
           >
-            <option value="createdAt">Sort: Recent</option>
-            <option value="name">Sort: Name</option>
-            <option value="employeeCode">Sort: Code</option>
-            <option value="joinedAt">Sort: Joined Date</option>
-          </select>
+            <SelectTrigger className="w-44">
+              <SelectValue placeholder="Sort" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="createdAt">Sort: Recent</SelectItem>
+              <SelectItem value="name">Sort: Name</SelectItem>
+              <SelectItem value="employeeCode">Sort: Code</SelectItem>
+              <SelectItem value="joinedAt">Sort: Joined Date</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
       </div>
 
@@ -336,65 +360,74 @@ export function EmployeesTable({
                       </Badge>
                     </TableCell>
                     <TableCell>
-                      <Badge
-                        variant={emp.status === EmploymentStatus.ACTIVE ? "outline" : "destructive"}
-                        className={
-                          emp.status === EmploymentStatus.ACTIVE
-                            ? "border-emerald-500/30 text-emerald-600 bg-emerald-500/10 text-[10px]"
-                            : "text-[10px]"
-                        }
-                      >
-                        {emp.status}
-                      </Badge>
+                      <EmploymentStatusBadge status={emp.status} />
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex items-center justify-end gap-1">
-                        <Button asChild variant="ghost" size="sm" title="View & Edit Details">
-                          <Link href={`/admin/employees/${emp.id}`}>
-                            <Eye className="h-3.5 w-3.5 mr-1" />
-                            View
-                          </Link>
-                        </Button>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button asChild variant="ghost" size="icon-sm" aria-label="View and edit details">
+                              <Link href={`/admin/employees/${emp.id}`}>
+                                <Eye />
+                              </Link>
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>View & edit details</TooltipContent>
+                        </Tooltip>
 
                         {!isAdmin && !isSelf && (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => {
-                              setRoleModalUser(emp);
-                              setSelectedRole(
-                                emp.user.role === Role.MANAGER ? Role.EMPLOYEE : Role.MANAGER
-                              );
-                            }}
-                            title="Change Role"
-                          >
-                            <Shield className="h-3.5 w-3.5" />
-                          </Button>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="icon-sm"
+                                onClick={() => {
+                                  setRoleModalUser(emp);
+                                  setSelectedRole(
+                                    emp.user.role === Role.MANAGER ? Role.EMPLOYEE : Role.MANAGER
+                                  );
+                                }}
+                                aria-label="Change role"
+                              >
+                                <Shield />
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>Change role</TooltipContent>
+                          </Tooltip>
                         )}
 
-                        {!isSelf && (
-                          emp.status === EmploymentStatus.ACTIVE ? (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="text-destructive hover:bg-destructive/10"
-                              onClick={() => setDeactivateTarget(emp)}
-                              title="Deactivate Employee"
-                            >
-                              <UserX className="h-3.5 w-3.5" />
-                            </Button>
+                        {!isSelf &&
+                          (emp.status === EmploymentStatus.ACTIVE ? (
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Button
+                                  variant="ghost"
+                                  size="icon-sm"
+                                  className="text-destructive hover:text-destructive"
+                                  onClick={() => setDeactivateTarget(emp)}
+                                  aria-label="Deactivate employee"
+                                >
+                                  <UserX />
+                                </Button>
+                              </TooltipTrigger>
+                              <TooltipContent>Deactivate employee</TooltipContent>
+                            </Tooltip>
                           ) : (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="text-emerald-600 hover:bg-emerald-500/10"
-                              onClick={() => setActivateTarget(emp)}
-                              title="Activate Employee"
-                            >
-                              <UserCheck className="h-3.5 w-3.5" />
-                            </Button>
-                          )
-                        )}
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Button
+                                  variant="ghost"
+                                  size="icon-sm"
+                                  className="text-emerald-600 hover:text-emerald-600 dark:text-emerald-400"
+                                  onClick={() => setActivateTarget(emp)}
+                                  aria-label="Activate employee"
+                                >
+                                  <UserCheck />
+                                </Button>
+                              </TooltipTrigger>
+                              <TooltipContent>Activate employee</TooltipContent>
+                            </Tooltip>
+                          ))}
                       </div>
                     </TableCell>
                   </TableRow>
@@ -416,9 +449,8 @@ export function EmployeesTable({
             size="sm"
             disabled={page <= 1 || isPending}
             onClick={() => updateParam("page", String(page - 1))}
-            className="h-8 gap-1"
           >
-            <ChevronLeft className="h-3.5 w-3.5" />
+            <ChevronLeft data-icon="inline-start" />
             Previous
           </Button>
           <span className="px-2">
@@ -429,10 +461,9 @@ export function EmployeesTable({
             size="sm"
             disabled={page >= totalPages || isPending}
             onClick={() => updateParam("page", String(page + 1))}
-            className="h-8 gap-1"
           >
             Next
-            <ChevronRight className="h-3.5 w-3.5" />
+            <ChevronRight data-icon="inline-end" />
           </Button>
         </div>
       </div>
@@ -449,22 +480,25 @@ export function EmployeesTable({
                 </DialogDescription>
               </DialogHeader>
 
-              <div className="space-y-4 py-4">
-                <div className="space-y-2">
+              <div className="flex flex-col gap-4 py-4">
+                <div className="flex flex-col gap-2">
                   <Label>Current Role</Label>
                   <p className="text-sm font-semibold">{roleModalUser.user.role}</p>
                 </div>
-                <div className="space-y-2">
+                <div className="flex flex-col gap-2">
                   <Label htmlFor="target-role">New Role</Label>
-                  <select
-                    id="target-role"
-                    className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm"
+                  <Select
                     value={selectedRole}
-                    onChange={(e) => setSelectedRole(e.target.value as Role)}
+                    onValueChange={(value) => setSelectedRole(value as Role)}
                   >
-                    <option value={Role.EMPLOYEE}>EMPLOYEE (Standard)</option>
-                    <option value={Role.MANAGER}>MANAGER (Team Lead & Approvals)</option>
-                  </select>
+                    <SelectTrigger id="target-role" className="w-full">
+                      <SelectValue placeholder="Select role" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={Role.EMPLOYEE}>EMPLOYEE (Standard)</SelectItem>
+                      <SelectItem value={Role.MANAGER}>MANAGER (Team Lead & Approvals)</SelectItem>
+                    </SelectContent>
+                  </Select>
                   <p className="text-xs text-muted-foreground">
                     Note: SYSTEM_ADMIN transitions are restricted from self-service UI for system integrity.
                   </p>
@@ -547,7 +581,7 @@ export function EmployeesTable({
                   Cancel
                 </Button>
                 <Button
-                  className="bg-emerald-600 hover:bg-emerald-700 text-white"
+                  variant="success"
                   onClick={handleActivate}
                   disabled={actionLoading}
                 >

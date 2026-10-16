@@ -8,6 +8,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { DatePicker } from "@/components/ui/date-picker";
+import { EmploymentStatusBadge } from "@/components/ui/status-badge";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Dialog,
@@ -116,6 +125,9 @@ export function EmployeeDetailsClient({
   const [selectedRole, setSelectedRole] = useState<Role>(
     employee.user.role === Role.MANAGER ? Role.EMPLOYEE : Role.MANAGER
   );
+  const [dateOfBirth, setDateOfBirth] = useState<Date | undefined>(
+    employee.dateOfBirth ? new Date(employee.dateOfBirth) : undefined
+  );
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleUpdateProfile = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -123,6 +135,9 @@ export function EmployeeDetailsClient({
     setIsSubmitting(true);
     const formData = new FormData(e.currentTarget);
     formData.set("employeeId", employee.id);
+    if (formData.get("departmentId") === "none") {
+      formData.set("departmentId", "");
+    }
 
     const res = await updateEmployeeAdminAction(undefined, formData);
     setIsSubmitting(false);
@@ -140,6 +155,9 @@ export function EmployeeDetailsClient({
     setIsSubmitting(true);
     const formData = new FormData(e.currentTarget);
     formData.set("employeeId", employee.id);
+    if (formData.get("managerEmployeeId") === "none") {
+      formData.set("managerEmployeeId", "");
+    }
 
     const res = await setManagerAction(undefined, formData);
     setIsSubmitting(false);
@@ -190,13 +208,13 @@ export function EmployeeDetailsClient({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-6">
       {/* Top Breadcrumb & Action bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
           <Button asChild variant="outline" size="sm">
             <Link href="/admin/employees">
-              <ArrowLeft className="h-4 w-4 mr-1.5" />
+              <ArrowLeft data-icon="inline-start" />
               Employees
             </Link>
           </Button>
@@ -209,8 +227,15 @@ export function EmployeeDetailsClient({
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={() => setEditProfileOpen(true)}>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setDateOfBirth(employee.dateOfBirth ? new Date(employee.dateOfBirth) : undefined);
+              setEditProfileOpen(true);
+            }}
+          >
             Edit Profile
           </Button>
           <Button variant="outline" size="sm" onClick={() => setManagerOpen(true)}>
@@ -230,12 +255,12 @@ export function EmployeeDetailsClient({
             >
               {employee.status === EmploymentStatus.ACTIVE ? (
                 <>
-                  <UserX className="h-3.5 w-3.5 mr-1.5" />
+                  <UserX data-icon="inline-start" />
                   Deactivate
                 </>
               ) : (
                 <>
-                  <UserCheck className="h-3.5 w-3.5 mr-1.5" />
+                  <UserCheck data-icon="inline-start" />
                   Activate
                 </>
               )}
@@ -249,103 +274,92 @@ export function EmployeeDetailsClient({
         <Card className="md:col-span-2">
           <CardHeader>
             <div className="flex items-center justify-between">
-              <CardTitle className="text-base font-semibold flex items-center gap-2">
-                <User className="h-4 w-4 text-primary" />
+              <CardTitle className="flex items-center gap-2 text-base font-semibold">
+                <User className="size-4 text-primary" />
                 Employee Profile Details
               </CardTitle>
-              <Badge
-                variant={employee.status === EmploymentStatus.ACTIVE ? "outline" : "destructive"}
-                className={
-                  employee.status === EmploymentStatus.ACTIVE
-                    ? "border-emerald-500/30 text-emerald-600 bg-emerald-500/10"
-                    : ""
-                }
-              >
-                {employee.status}
-              </Badge>
+              <EmploymentStatusBadge status={employee.status} />
             </div>
             <CardDescription>Official employment information and credentials</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4 text-sm">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-1">
-                <span className="text-xs text-muted-foreground flex items-center gap-1">
-                  <Mail className="h-3.5 w-3.5" /> Work Email
-                </span>
-                <p className="font-medium text-foreground">{employee.user.email}</p>
-              </div>
+          <CardContent className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
+            <div className="flex flex-col gap-1">
+              <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                <Mail className="size-3.5" /> Work Email
+              </span>
+              <p className="font-medium text-foreground">{employee.user.email}</p>
+            </div>
 
-              <div className="space-y-1">
-                <span className="text-xs text-muted-foreground flex items-center gap-1">
-                  <Phone className="h-3.5 w-3.5" /> Contact Phone
-                </span>
-                <p className="font-medium text-foreground">{employee.phone || "—"}</p>
-              </div>
+            <div className="flex flex-col gap-1">
+              <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                <Phone className="size-3.5" /> Contact Phone
+              </span>
+              <p className="font-medium text-foreground">{employee.phone || "—"}</p>
+            </div>
 
-              <div className="space-y-1">
-                <span className="text-xs text-muted-foreground flex items-center gap-1">
-                  <Building2 className="h-3.5 w-3.5" /> Department
-                </span>
-                <p className="font-medium text-foreground">
-                  {employee.department ? employee.department.name : "Unassigned"}
-                </p>
-              </div>
+            <div className="flex flex-col gap-1">
+              <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                <Building2 className="size-3.5" /> Department
+              </span>
+              <p className="font-medium text-foreground">
+                {employee.department ? employee.department.name : "Unassigned"}
+              </p>
+            </div>
 
-              <div className="space-y-1">
-                <span className="text-xs text-muted-foreground">Designation</span>
-                <p className="font-medium text-foreground">{employee.designation || "—"}</p>
-              </div>
+            <div className="flex flex-col gap-1">
+              <span className="text-xs text-muted-foreground">Designation</span>
+              <p className="font-medium text-foreground">{employee.designation || "—"}</p>
+            </div>
 
-              <div className="space-y-1">
-                <span className="text-xs text-muted-foreground flex items-center gap-1">
-                  <Shield className="h-3.5 w-3.5" /> System Role
-                </span>
-                <Badge variant="outline" className="font-medium">
-                  {employee.user.role}
-                </Badge>
-              </div>
+            <div className="flex flex-col gap-1">
+              <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                <Shield className="size-3.5" /> System Role
+              </span>
+              <Badge variant="outline" className="w-fit font-medium">
+                {employee.user.role}
+              </Badge>
+            </div>
 
-              <div className="space-y-1">
-                <span className="text-xs text-muted-foreground flex items-center gap-1">
-                  <Calendar className="h-3.5 w-3.5" /> Date of Birth
-                </span>
-                <p className="font-medium text-foreground">
-                  {employee.dateOfBirth
-                    ? new Date(employee.dateOfBirth).toLocaleDateString()
-                    : "—"}
-                </p>
-              </div>
+            <div className="flex flex-col gap-1">
+              <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                <Calendar className="size-3.5" /> Date of Birth
+              </span>
+              <p className="font-medium text-foreground">
+                {employee.dateOfBirth
+                  ? new Date(employee.dateOfBirth).toLocaleDateString()
+                  : "—"}
+              </p>
             </div>
           </CardContent>
         </Card>
 
         {/* Manager & Organization Column */}
-        <div className="space-y-6">
+        <div className="flex flex-col gap-6">
           <Card>
             <CardHeader>
-              <CardTitle className="text-sm font-semibold flex items-center gap-2">
-                <Users className="h-4 w-4 text-primary" />
+              <CardTitle className="flex items-center gap-2 text-sm font-semibold">
+                <Users className="size-4 text-primary" />
                 Reporting Line
               </CardTitle>
             </CardHeader>
             <CardContent>
               {employee.manager ? (
-                <div className="rounded-lg border p-3 space-y-1">
-                  <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                <div className="flex flex-col gap-1 rounded-lg border border-border/60 bg-muted/20 p-3">
+                  <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                     Reports To
                   </div>
-                  <div className="font-medium text-sm text-foreground">
+                  <div className="text-sm font-medium text-foreground">
                     {employee.manager.user.name}
                   </div>
                   <div className="text-xs text-muted-foreground">
                     {employee.manager.user.email}
                   </div>
-                  <Badge variant="secondary" className="text-[10px] mt-1">
+                  <Badge variant="secondary" className="mt-1 w-fit">
                     {employee.manager.user.role}
                   </Badge>
                 </div>
               ) : (
-                <div className="text-xs text-muted-foreground p-3 border border-dashed rounded-lg text-center">
+                <div className="rounded-lg border border-dashed p-3 text-center text-xs text-muted-foreground">
                   No reporting manager assigned.
                 </div>
               )}
@@ -354,30 +368,28 @@ export function EmployeeDetailsClient({
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-sm font-semibold flex items-center gap-2">
-                <Users className="h-4 w-4 text-primary" />
+              <CardTitle className="flex items-center gap-2 text-sm font-semibold">
+                <Users className="size-4 text-primary" />
                 Direct Reports ({employee.directReports.length})
               </CardTitle>
             </CardHeader>
             <CardContent>
               {employee.directReports.length === 0 ? (
-                <div className="text-xs text-muted-foreground p-3 border border-dashed rounded-lg text-center">
+                <div className="rounded-lg border border-dashed p-3 text-center text-xs text-muted-foreground">
                   No direct reports.
                 </div>
               ) : (
-                <div className="space-y-2">
+                <div className="flex flex-col gap-2">
                   {employee.directReports.map((report) => (
                     <div
                       key={report.id}
-                      className="flex items-center justify-between p-2 rounded-md border text-xs"
+                      className="flex items-center justify-between rounded-md border p-2 text-xs"
                     >
                       <div>
                         <div className="font-medium text-foreground">{report.user.name}</div>
                         <div className="text-muted-foreground">{report.designation || report.employeeCode}</div>
                       </div>
-                      <Badge variant="outline" className="text-[10px]">
-                        {report.user.role}
-                      </Badge>
+                      <Badge variant="outline">{report.user.role}</Badge>
                     </div>
                   ))}
                 </div>
@@ -398,8 +410,8 @@ export function EmployeeDetailsClient({
               </DialogDescription>
             </DialogHeader>
 
-            <div className="space-y-4 py-4">
-              <div className="space-y-2">
+            <div className="flex flex-col gap-4 py-4">
+              <div className="flex flex-col gap-2">
                 <Label htmlFor="designation">Designation / Title</Label>
                 <Input
                   id="designation"
@@ -409,24 +421,27 @@ export function EmployeeDetailsClient({
                 />
               </div>
 
-              <div className="space-y-2">
+              <div className="flex flex-col gap-2">
                 <Label htmlFor="departmentId">Department</Label>
-                <select
-                  id="departmentId"
+                <Select
                   name="departmentId"
-                  className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm"
-                  defaultValue={employee.department?.id || ""}
+                  defaultValue={employee.department?.id || "none"}
                 >
-                  <option value="">No Department Assigned</option>
-                  {departments.map((dept) => (
-                    <option key={dept.id} value={dept.id}>
-                      {dept.name}
-                    </option>
-                  ))}
-                </select>
+                  <SelectTrigger id="departmentId" className="w-full">
+                    <SelectValue placeholder="No Department Assigned" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">No Department Assigned</SelectItem>
+                    {departments.map((dept) => (
+                      <SelectItem key={dept.id} value={dept.id}>
+                        {dept.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
 
-              <div className="space-y-2">
+              <div className="flex flex-col gap-2">
                 <Label htmlFor="phone">Contact Phone</Label>
                 <Input
                   id="phone"
@@ -436,17 +451,13 @@ export function EmployeeDetailsClient({
                 />
               </div>
 
-              <div className="space-y-2">
+              <div className="flex flex-col gap-2">
                 <Label htmlFor="dateOfBirth">Date of Birth</Label>
-                <Input
+                <DatePicker
                   id="dateOfBirth"
                   name="dateOfBirth"
-                  type="date"
-                  defaultValue={
-                    employee.dateOfBirth
-                      ? new Date(employee.dateOfBirth).toISOString().split("T")[0]
-                      : ""
-                  }
+                  value={dateOfBirth ?? null}
+                  onChange={setDateOfBirth}
                 />
               </div>
             </div>
@@ -479,24 +490,27 @@ export function EmployeeDetailsClient({
               </DialogDescription>
             </DialogHeader>
 
-            <div className="space-y-4 py-4">
-              <div className="space-y-2">
+            <div className="flex flex-col gap-4 py-4">
+              <div className="flex flex-col gap-2">
                 <Label htmlFor="managerEmployeeId">Manager</Label>
-                <select
-                  id="managerEmployeeId"
+                <Select
                   name="managerEmployeeId"
-                  className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm"
-                  defaultValue={employee.manager?.id || ""}
+                  defaultValue={employee.manager?.id || "none"}
                 >
-                  <option value="">No Manager (Unassigned)</option>
-                  {potentialManagers
-                    .filter((m) => m.id !== employee.id)
-                    .map((m) => (
-                      <option key={m.id} value={m.id}>
-                        {m.name} ({m.role})
-                      </option>
-                    ))}
-                </select>
+                  <SelectTrigger id="managerEmployeeId" className="w-full">
+                    <SelectValue placeholder="No Manager (Unassigned)" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">No Manager (Unassigned)</SelectItem>
+                    {potentialManagers
+                      .filter((m) => m.id !== employee.id)
+                      .map((m) => (
+                        <SelectItem key={m.id} value={m.id}>
+                          {m.name} ({m.role})
+                        </SelectItem>
+                      ))}
+                  </SelectContent>
+                </Select>
               </div>
             </div>
 
@@ -528,23 +542,26 @@ export function EmployeeDetailsClient({
               </DialogDescription>
             </DialogHeader>
 
-            <div className="space-y-4 py-4">
-              <div className="space-y-2">
+            <div className="flex flex-col gap-4 py-4">
+              <div className="flex flex-col gap-2">
                 <Label>Current Role</Label>
                 <p className="text-sm font-semibold">{employee.user.role}</p>
               </div>
 
-              <div className="space-y-2">
+              <div className="flex flex-col gap-2">
                 <Label htmlFor="new-role">New Role</Label>
-                <select
-                  id="new-role"
-                  className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm"
+                <Select
                   value={selectedRole}
-                  onChange={(e) => setSelectedRole(e.target.value as Role)}
+                  onValueChange={(value) => setSelectedRole(value as Role)}
                 >
-                  <option value={Role.EMPLOYEE}>EMPLOYEE (Standard)</option>
-                  <option value={Role.MANAGER}>MANAGER (Team Lead & Approvals)</option>
-                </select>
+                  <SelectTrigger id="new-role" className="w-full">
+                    <SelectValue placeholder="Select role" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={Role.EMPLOYEE}>EMPLOYEE (Standard)</SelectItem>
+                    <SelectItem value={Role.MANAGER}>MANAGER (Team Lead & Approvals)</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
             </div>
 

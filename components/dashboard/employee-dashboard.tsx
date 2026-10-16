@@ -1,20 +1,34 @@
 "use client";
 
 import Link from "next/link";
-import { HalfDay, LeaveRequestStatus, NotificationType } from "@prisma/client";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { LeaveRequestStatus, NotificationType } from "@prisma/client";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { StatusBadge, LeaveStatusBadge } from "@/components/ui/status-badge";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import {
   CalendarDays,
-  Clock,
   Megaphone,
   Bell,
   ArrowRight,
-  FileText,
   Calendar,
+  CalendarCheck2,
 } from "lucide-react";
 import { AttendanceWidget } from "./attendance-widget";
+import { StatCard } from "./stat-card";
 import { PageHeader } from "@/components/layout/page-header";
 import { markAnnouncementReadAction } from "@/app/(dashboard)/notifications/actions";
 
@@ -63,6 +77,13 @@ interface EmployeeDashboardProps {
   }>;
 }
 
+function formatRange(start: Date, end: Date): string {
+  const options: Intl.DateTimeFormatOptions = { month: "short", day: "numeric" };
+  return `${new Date(start).toLocaleDateString(undefined, options)} – ${new Date(
+    end
+  ).toLocaleDateString(undefined, options)}`;
+}
+
 export function EmployeeDashboard({
   user,
   todayRecord,
@@ -76,94 +97,84 @@ export function EmployeeDashboard({
   };
 
   return (
-    <div className="space-y-6">
-      {/* Welcome Bar */}
+    <div className="flex flex-col gap-6">
       <PageHeader
         title="Employee Dashboard"
         description={
           <>
-            Welcome back, <span className="font-semibold text-foreground">{user.name}</span>. Here is your daily overview.
+            Welcome back,{" "}
+            <span className="font-semibold text-foreground">{user.name}</span>.
+            Here is your daily overview.
           </>
         }
         pageKey="dashboard"
       />
 
-      <div className="grid gap-6 md:grid-cols-3">
-        {/* Check-In / Check-Out Widget */}
-        <div className="md:col-span-1">
-          <AttendanceWidget todayRecord={todayRecord} />
-        </div>
+      <div className="grid gap-6 lg:grid-cols-3">
+        <AttendanceWidget todayRecord={todayRecord} />
 
-        {/* Leave Balances Cards */}
-        <div className="md:col-span-2 grid gap-3 sm:grid-cols-3">
-          {leaveSummary.balances.slice(0, 3).map((b) => (
-            <Card key={b.id} className="flex flex-col justify-between">
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-xs font-medium truncate">{b.leaveTypeName}</CardTitle>
-                <CalendarDays className="h-3.5 w-3.5 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">{b.remainingDays.toFixed(1)}</div>
-                <p className="text-[11px] text-muted-foreground mt-1">
-                  Days remaining ({b.usedDays.toFixed(1)} used)
-                </p>
-              </CardContent>
-            </Card>
+        <div className="grid gap-4 sm:grid-cols-3 lg:col-span-2">
+          {leaveSummary.balances.slice(0, 3).map((balance) => (
+            <StatCard
+              key={balance.id}
+              title={balance.leaveTypeName}
+              value={balance.remainingDays.toFixed(1)}
+              hint={`${balance.usedDays.toFixed(1)} used of ${balance.entitledDays.toFixed(1)}`}
+              icon={CalendarCheck2}
+              className="h-full"
+            />
           ))}
         </div>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2">
-        {/* Recent Leave Requests */}
+      <div className="grid gap-6 lg:grid-cols-3">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <div>
-              <CardTitle className="text-sm font-semibold flex items-center gap-2">
-                <Calendar className="h-4 w-4 text-primary" />
+              <CardTitle className="flex items-center gap-2 text-base font-semibold">
+                <Calendar className="size-4 text-primary" />
                 Recent Leave Requests
               </CardTitle>
-              <CardDescription className="text-xs">Your latest applications</CardDescription>
+              <CardDescription className="text-xs">
+                Your latest applications
+              </CardDescription>
             </div>
-            <Button asChild variant="ghost" size="sm" className="h-7 text-xs gap-1">
+            <Button asChild variant="ghost" size="sm">
               <Link href="/leave">
-                View All <ArrowRight className="h-3 w-3" />
+                View All <ArrowRight data-icon="inline-end" />
               </Link>
             </Button>
           </CardHeader>
           <CardContent>
             {recentLeaves.length === 0 ? (
-              <p className="text-xs text-muted-foreground py-6 text-center">
-                No recent leave requests.
-              </p>
+              <Empty className="border border-dashed border-border/60 py-8">
+                <EmptyHeader>
+                  <EmptyMedia variant="icon">
+                    <CalendarDays />
+                  </EmptyMedia>
+                  <EmptyTitle>No leave requests</EmptyTitle>
+                  <EmptyDescription>
+                    Your leave applications will appear here.
+                  </EmptyDescription>
+                </EmptyHeader>
+              </Empty>
             ) : (
-              <div className="space-y-2">
-                {recentLeaves.slice(0, 4).map((l) => (
+              <div className="flex flex-col gap-2">
+                {recentLeaves.slice(0, 4).map((leave) => (
                   <div
-                    key={l.id}
-                    className="flex items-center justify-between p-2.5 rounded-lg border text-xs"
+                    key={leave.id}
+                    className="flex items-center justify-between gap-3 rounded-lg border border-border/60 bg-muted/20 p-3"
                   >
-                    <div>
-                      <span className="font-semibold text-foreground">{l.leaveType.name}</span>
-                      <span className="text-muted-foreground block text-[11px]">
-                        {new Date(l.startDate).toLocaleDateString()} • {Number(l.days).toFixed(1)} day(s)
-                      </span>
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium">
+                        {leave.leaveType.name}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {formatRange(leave.startDate, leave.endDate)} •{" "}
+                        {Number(leave.days).toFixed(1)} day(s)
+                      </p>
                     </div>
-                    <Badge
-                      variant={
-                        l.status === LeaveRequestStatus.APPROVED
-                          ? "outline"
-                          : l.status === LeaveRequestStatus.PENDING
-                          ? "secondary"
-                          : "outline"
-                      }
-                      className={
-                        l.status === LeaveRequestStatus.APPROVED
-                          ? "border-emerald-500/30 text-emerald-600 bg-emerald-500/10 text-[10px]"
-                          : "text-[10px]"
-                      }
-                    >
-                      {l.status}
-                    </Badge>
+                    <LeaveStatusBadge status={leave.status} />
                   </div>
                 ))}
               </div>
@@ -171,53 +182,126 @@ export function EmployeeDashboard({
           </CardContent>
         </Card>
 
-        {/* Latest Announcements */}
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <div>
-              <CardTitle className="text-sm font-semibold flex items-center gap-2">
-                <Megaphone className="h-4 w-4 text-amber-500" />
-                Organization Announcements
+              <CardTitle className="flex items-center gap-2 text-base font-semibold">
+                <Bell className="size-4 text-primary" />
+                Recent Notifications
               </CardTitle>
-              <CardDescription className="text-xs">Company updates and department bulletins</CardDescription>
+              <CardDescription className="text-xs">
+                Latest updates for you
+              </CardDescription>
             </div>
+            <Button asChild variant="ghost" size="sm">
+              <Link href="/notifications">
+                View All <ArrowRight data-icon="inline-end" />
+              </Link>
+            </Button>
+          </CardHeader>
+          <CardContent>
+            {recentNotifications.length === 0 ? (
+              <Empty className="border border-dashed border-border/60 py-8">
+                <EmptyHeader>
+                  <EmptyMedia variant="icon">
+                    <Bell />
+                  </EmptyMedia>
+                  <EmptyTitle>No notifications</EmptyTitle>
+                  <EmptyDescription>
+                    You are all caught up for now.
+                  </EmptyDescription>
+                </EmptyHeader>
+              </Empty>
+            ) : (
+              <div className="flex flex-col gap-2">
+                {recentNotifications.slice(0, 4).map((notification) => (
+                  <div
+                    key={notification.id}
+                    className="flex items-start gap-2.5 rounded-lg border border-border/60 bg-muted/20 p-3"
+                  >
+                    {!notification.isRead ? (
+                      <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-primary" />
+                    ) : (
+                      <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-transparent" />
+                    )}
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium">
+                        {notification.title}
+                      </p>
+                      <p className="line-clamp-2 text-xs text-muted-foreground">
+                        {notification.body}
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-muted-foreground">
+                        {new Date(notification.createdAt).toLocaleDateString()}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="flex items-center gap-2 text-base font-semibold">
+              <Megaphone className="size-4 text-amber-500" />
+              Announcements
+            </CardTitle>
+            <CardDescription className="text-xs">
+              Company updates and department bulletins
+            </CardDescription>
           </CardHeader>
           <CardContent>
             {announcements.length === 0 ? (
-              <p className="text-xs text-muted-foreground py-6 text-center">
-                No active announcements right now.
-              </p>
+              <Empty className="border border-dashed border-border/60 py-8">
+                <EmptyHeader>
+                  <EmptyMedia variant="icon">
+                    <Megaphone />
+                  </EmptyMedia>
+                  <EmptyTitle>No announcements</EmptyTitle>
+                  <EmptyDescription>
+                    Organization updates will appear here.
+                  </EmptyDescription>
+                </EmptyHeader>
+              </Empty>
             ) : (
-              <div className="space-y-3">
-                {announcements.slice(0, 3).map((a) => {
-                  const isRead = a.reads.length > 0;
+              <div className="flex flex-col gap-2">
+                {announcements.slice(0, 3).map((announcement) => {
+                  const isRead = announcement.reads.length > 0;
                   return (
                     <div
-                      key={a.id}
-                      className={`p-3 rounded-lg border text-xs transition-colors ${
-                        !isRead ? "bg-amber-500/5 border-amber-500/20" : "bg-card"
-                      }`}
+                      key={announcement.id}
+                      className="rounded-lg border border-border/60 bg-muted/20 p-3"
                     >
-                      <div className="flex items-center justify-between mb-1">
-                        <span className="font-semibold text-foreground text-sm">{a.title}</span>
-                        {!isRead && (
-                          <Badge variant="secondary" className="text-[10px] bg-amber-500/15 text-amber-600">
-                            New
-                          </Badge>
-                        )}
-                      </div>
-                      <p className="text-muted-foreground leading-relaxed">{a.body}</p>
-                      <div className="flex items-center justify-between mt-2 pt-2 border-t text-[10px] text-muted-foreground">
-                        <span>
-                          By {a.createdBy.name} • {new Date(a.publishedAt).toLocaleDateString()}
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="truncate text-sm font-medium">
+                          {announcement.title}
                         </span>
-                        {!isRead && (
-                          <button
-                            onClick={() => handleMarkAnnouncementRead(a.id)}
-                            className="text-primary hover:underline font-medium"
+                        {!isRead ? (
+                          <Badge variant="warning">New</Badge>
+                        ) : null}
+                      </div>
+                      <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
+                        {announcement.body}
+                      </p>
+                      <div className="mt-2 flex items-center justify-between border-t border-border/60 pt-2 text-[11px] text-muted-foreground">
+                        <span className="truncate">
+                          {announcement.createdBy.name} •{" "}
+                          {new Date(announcement.publishedAt).toLocaleDateString()}
+                        </span>
+                        {!isRead ? (
+                          <Button
+                            type="button"
+                            variant="link"
+                            size="sm"
+                            className="h-auto shrink-0 p-0 text-xs"
+                            onClick={() => handleMarkAnnouncementRead(announcement.id)}
                           >
                             Mark as read
-                          </button>
+                          </Button>
+                        ) : (
+                          <StatusBadge tone="neutral">Read</StatusBadge>
                         )}
                       </div>
                     </div>

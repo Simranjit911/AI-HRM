@@ -8,6 +8,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import {
   Bell,
   CheckCheck,
   Calendar,
@@ -68,24 +75,24 @@ export function NotificationsClient({
     switch (type) {
       case NotificationType.LEAVE_APPLIED:
       case NotificationType.LEAVE_DECISION:
-        return <Calendar className="h-4 w-4 text-primary" />;
+        return <Calendar className="size-4 text-primary" />;
       case NotificationType.CORRECTION_DECISION:
-        return <Clock className="h-4 w-4 text-blue-500" />;
+        return <Clock className="size-4 text-blue-500" />;
       case NotificationType.DOCUMENT_UPDATED:
-        return <FileText className="h-4 w-4 text-emerald-500" />;
+        return <FileText className="size-4 text-emerald-500" />;
       case NotificationType.ANNOUNCEMENT:
-        return <Megaphone className="h-4 w-4 text-amber-500" />;
+        return <Megaphone className="size-4 text-amber-500" />;
       case NotificationType.ADMIN_ACTION:
-        return <Shield className="h-4 w-4 text-purple-500" />;
+        return <Shield className="size-4 text-purple-500" />;
       case NotificationType.AI_ACTION:
-        return <Sparkles className="h-4 w-4 text-pink-500" />;
+        return <Sparkles className="size-4 text-pink-500" />;
       default:
-        return <Bell className="h-4 w-4 text-primary" />;
+        return <Bell className="size-4 text-primary" />;
     }
   };
 
   return (
-    <div className="space-y-6 max-w-4xl">
+    <div className="flex max-w-4xl flex-col gap-6">
       <PageHeader
         title="Notifications"
         description="Stay up to date with leave application decisions, announcements, and administrative updates."
@@ -97,9 +104,8 @@ export function NotificationsClient({
             size="sm"
             onClick={handleMarkAllRead}
             disabled={isSubmitting}
-            className="gap-1.5 h-8 text-xs"
           >
-            <CheckCheck className="h-3.5 w-3.5" />
+            <CheckCheck data-icon="inline-start" />
             Mark All as Read ({unreadCount})
           </Button>
         )}
@@ -108,14 +114,12 @@ export function NotificationsClient({
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between">
-            <CardTitle className="text-base font-semibold flex items-center gap-2">
-              <Bell className="h-4 w-4 text-primary" />
+            <CardTitle className="flex items-center gap-2 text-base font-semibold">
+              <Bell className="size-4 text-primary" />
               Recent Notifications ({items.length})
             </CardTitle>
             {unreadCount > 0 && (
-              <Badge variant="secondary" className="text-xs">
-                {unreadCount} Unread
-              </Badge>
+              <Badge variant="secondary">{unreadCount} Unread</Badge>
             )}
           </div>
           <CardDescription>
@@ -124,41 +128,46 @@ export function NotificationsClient({
         </CardHeader>
         <CardContent>
           {items.length === 0 ? (
-            <div className="flex flex-col items-center justify-center p-12 text-center border rounded-lg border-dashed">
-              <CheckCheck className="h-10 w-10 text-muted-foreground/40 mb-3" />
-              <h3 className="text-sm font-semibold text-foreground">No notifications yet</h3>
-              <p className="text-xs text-muted-foreground max-w-sm mt-1">
-                You will be notified when your leave requests are resolved, announcements are published, or records are updated.
-              </p>
-            </div>
+            <Empty className="border border-dashed">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <CheckCheck />
+                </EmptyMedia>
+                <EmptyTitle>No notifications yet</EmptyTitle>
+                <EmptyDescription>
+                  You will be notified when your leave requests are resolved, announcements are
+                  published, or records are updated.
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
           ) : (
-            <div className="space-y-2">
+            <div className="flex flex-col gap-2">
               {items.map((n) => (
                 <div
                   key={n.id}
-                  className={`flex items-start justify-between p-3.5 rounded-lg border transition-colors ${
+                  className={`flex items-start justify-between rounded-lg border p-3.5 transition-colors ${
                     !n.isRead
-                      ? "bg-primary/5 border-primary/20"
+                      ? "border-primary/20 bg-primary/5"
                       : "bg-card hover:bg-muted/30"
                   }`}
                 >
-                  <div className="flex items-start gap-3 min-w-0">
-                    <div className="p-2 rounded-lg bg-muted/50 mt-0.5">
+                  <div className="flex min-w-0 items-start gap-3">
+                    <div className="mt-0.5 rounded-lg border border-border/60 bg-muted/20 p-2">
                       {getIcon(n.type)}
                     </div>
-                    <div className="flex flex-col min-w-0">
+                    <div className="flex min-w-0 flex-col">
                       <div className="flex items-center gap-2">
-                        <span className="font-semibold text-sm text-foreground">
+                        <span className="text-sm font-semibold text-foreground">
                           {n.title}
                         </span>
                         {!n.isRead && (
-                          <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+                          <span className="size-1.5 rounded-full bg-primary" />
                         )}
                       </div>
-                      <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
+                      <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
                         {n.body}
                       </p>
-                      <span className="text-[10px] text-muted-foreground/70 mt-1">
+                      <span className="mt-1 text-xs text-muted-foreground/70">
                         {new Date(n.createdAt).toLocaleString([], {
                           month: "short",
                           day: "numeric",
@@ -169,11 +178,11 @@ export function NotificationsClient({
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-1.5 shrink-0 ml-4">
+                  <div className="ml-4 flex shrink-0 items-center gap-1.5">
                     {n.linkUrl && (
-                      <Button asChild variant="ghost" size="sm" className="h-7 text-xs gap-1">
+                      <Button asChild variant="ghost" size="sm">
                         <Link href={n.linkUrl}>
-                          <ExternalLink className="h-3 w-3" />
+                          <ExternalLink data-icon="inline-start" />
                           View
                         </Link>
                       </Button>
@@ -183,7 +192,6 @@ export function NotificationsClient({
                         variant="ghost"
                         size="sm"
                         onClick={() => handleMarkRead(n.id)}
-                        className="h-7 text-xs"
                       >
                         Mark read
                       </Button>
