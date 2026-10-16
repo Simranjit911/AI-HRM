@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Trash2 } from "lucide-react";
 import { InviteForm } from "./invite-form";
 import { revokeInviteAction } from "./actions";
+import { PageHeader } from "@/components/layout/page-header";
 
 export default async function InvitesPage() {
   const user = await assertRole(Role.SYSTEM_ADMIN, Role.MANAGER);
@@ -30,12 +31,11 @@ export default async function InvitesPage() {
 
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Team Onboarding & Invites</h1>
-        <p className="text-sm text-muted-foreground">
-          Send secure invitations to onboard employees. Registration is strictly invite-only.
-        </p>
-      </div>
+      <PageHeader
+        title="Team Onboarding & Invites"
+        description="Send secure invitations to onboard employees. Registration is strictly invite-only."
+        pageKey="invites"
+      />
 
       <Card className="border shadow-sm">
         <CardHeader>

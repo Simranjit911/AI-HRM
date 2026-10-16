@@ -1,6 +1,8 @@
 import { requireAuth } from "@/lib/auth/session";
 import { Sidebar } from "@/components/layout/sidebar";
 import { Topbar } from "@/components/layout/topbar";
+import { getUnreadCount } from "@/lib/services/notification-service";
+import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
 
 export default async function DashboardLayout({
   children,
@@ -8,14 +10,15 @@ export default async function DashboardLayout({
   children: React.ReactNode;
 }) {
   const user = await requireAuth();
+  const unreadCount = await getUnreadCount(user.id);
 
   return (
-    <div className="flex min-h-screen bg-background">
+    <SidebarProvider defaultOpen={true}>
       <Sidebar user={user} />
-      <div className="flex flex-1 flex-col min-w-0">
-        <Topbar user={user} />
-        <main className="flex-1 p-4 md:p-8 overflow-y-auto">{children}</main>
-      </div>
-    </div>
+      <SidebarInset className="min-w-0">
+        <Topbar user={user} unreadCount={unreadCount} />
+        <div className="flex-1 p-4 md:p-8 overflow-y-auto">{children}</div>
+      </SidebarInset>
+    </SidebarProvider>
   );
 }

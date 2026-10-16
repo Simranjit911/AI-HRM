@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { Role } from "@prisma/client";
 import { auth } from "./index";
-import { canAccessEmployee as rbacCanAccessEmployee } from "@/lib/authorization/rbac";
+import { canAccessEmployee } from "@/lib/authorization/access";
 
 export class AuthenticationError extends Error {
   constructor(message = "Authentication required") {
@@ -54,12 +54,9 @@ export async function assertRole(...allowedRoles: Role[]) {
   return user;
 }
 
-export async function assertCanAccessEmployee(targetEmployeeId: string, employeeId?: string | null) {
+export async function assertCanAccessEmployee(targetIdentifier: string) {
   const user = await assertAuth();
-  const allowed = rbacCanAccessEmployee(
-    { id: user.id, role: user.role, employeeId },
-    targetEmployeeId
-  );
+  const allowed = await canAccessEmployee(user, targetIdentifier);
   if (!allowed) {
     throw new ForbiddenError("Cannot access this employee's data");
   }

@@ -30,9 +30,29 @@ export const NAV_GROUPS: Record<Role, NavGroup[]> = {
       ],
     },
     {
-      label: "People & Security",
+      label: "People & Org",
       items: [
+        { title: "Employees", href: "/admin/employees", iconName: "Users" },
+        { title: "Departments", href: "/admin/departments", iconName: "ShieldCheck" },
         { title: "Invites & Access", href: "/admin/invites", iconName: "UserPlus" },
+      ],
+    },
+    {
+      label: "Leave & Attendance",
+      items: [
+        { title: "Approval Queue", href: "/approvals", iconName: "Calendar" },
+        { title: "Team Calendar", href: "/leave/calendar", iconName: "Calendar" },
+        { title: "Leave Types", href: "/admin/leave-types", iconName: "Calendar" },
+        { title: "Work Schedule", href: "/admin/schedule", iconName: "Clock" },
+        { title: "Holidays", href: "/admin/holidays", iconName: "Calendar" },
+      ],
+    },
+    {
+      label: "Workspace",
+      items: [
+        { title: "Documents", href: "/documents", iconName: "FileText" },
+        { title: "Notifications", href: "/notifications", iconName: "Bell" },
+        { title: "My Profile", href: "/profile", iconName: "Users" },
       ],
     },
   ],
@@ -46,7 +66,20 @@ export const NAV_GROUPS: Record<Role, NavGroup[]> = {
     {
       label: "Team Management",
       items: [
+        { title: "My Team", href: "/my-team", iconName: "Users" },
         { title: "Team Invites", href: "/admin/invites", iconName: "UserPlus" },
+        { title: "Approvals", href: "/approvals", iconName: "Calendar" },
+        { title: "Team Calendar", href: "/leave/calendar", iconName: "Calendar" },
+      ],
+    },
+    {
+      label: "Personal HR",
+      items: [
+        { title: "My Leave", href: "/leave", iconName: "Calendar" },
+        { title: "Attendance", href: "/attendance", iconName: "Clock" },
+        { title: "Documents", href: "/documents", iconName: "FileText" },
+        { title: "Notifications", href: "/notifications", iconName: "Bell" },
+        { title: "My Profile", href: "/profile", iconName: "Users" },
       ],
     },
   ],
@@ -55,6 +88,16 @@ export const NAV_GROUPS: Record<Role, NavGroup[]> = {
       label: "Overview",
       items: [
         { title: "Dashboard", href: "/dashboard", iconName: "LayoutDashboard" },
+      ],
+    },
+    {
+      label: "Self Service",
+      items: [
+        { title: "My Leave", href: "/leave", iconName: "Calendar" },
+        { title: "Attendance", href: "/attendance", iconName: "Clock" },
+        { title: "Documents", href: "/documents", iconName: "FileText" },
+        { title: "Notifications", href: "/notifications", iconName: "Bell" },
+        { title: "My Profile", href: "/profile", iconName: "Users" },
       ],
     },
   ],

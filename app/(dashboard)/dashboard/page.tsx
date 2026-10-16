@@ -1,156 +1,113 @@
-import Link from "next/link";
-import { Role } from "@prisma/client";
+import { Role, EmploymentStatus, LeaveRequestStatus } from "@prisma/client";
 import { requireAuth } from "@/lib/auth/session";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { prisma } from "@/lib/prisma";
+import { listDepartments } from "@/lib/services/department-service";
+import { listEmployees } from "@/lib/services/employee-service";
 import {
-  UserPlus,
-  Users,
-  ShieldCheck,
-  Clock,
-  CalendarDays,
-  FileText,
-} from "lucide-react";
+  getLeaveSummary,
+  listLeaveRequests,
+} from "@/lib/services/leave-service";
+import {
+  getTodayAttendance,
+  getTeamAttendance,
+  getOrgDateTime,
+} from "@/lib/services/attendance-service";
+import { listForUser } from "@/lib/services/announcement-service";
+import { listNotifications } from "@/lib/services/notification-service";
+import { EmployeeDashboard } from "@/components/dashboard/employee-dashboard";
+import { ManagerDashboard } from "@/components/dashboard/manager-dashboard";
+import { AdminDashboard } from "@/components/dashboard/admin-dashboard";
 
 export default async function DashboardPage() {
   const user = await requireAuth();
 
+  if (user.role === Role.SYSTEM_ADMIN) {
+    const todayOrg = getOrgDateTime();
+
+    const [
+      totalEmployees,
+      activeEmployees,
+      departments,
+      totalPendingLeaves,
+      todayRecords,
+      totalDocuments,
+    ] = await Promise.all([
+      prisma.employee.count(),
+      prisma.employee.count({ where: { status: EmploymentStatus.ACTIVE } }),
+      listDepartments(),
+      prisma.leaveRequest.count({ where: { status: LeaveRequestStatus.PENDING } }),
+      prisma.attendanceRecord.findMany({
+        where: { date: todayOrg.dateOnly },
+        select: { checkInAt: true, isLate: true },
+      }),
+      prisma.document.count({ where: { isActive: true } }),
+    ]);
+
+    const present = todayRecords.filter((r) => r.checkInAt !== null).length;
+    const late = todayRecords.filter((r) => r.isLate).length;
+
+    return (
+      <AdminDashboard
+        user={user}
+        totalEmployees={totalEmployees}
+        activeEmployees={activeEmployees}
+        departments={departments as any}
+        totalPendingLeaves={totalPendingLeaves}
+        todayAttendance={{ present, late }}
+        totalDocuments={totalDocuments}
+      />
+    );
+  }
+
+  if (user.role === Role.MANAGER) {
+    const [teamData, pendingApprovalsData, todayTeamAttendance] =
+      await Promise.all([
+        listEmployees(user, { pageSize: 100 }),
+        listLeaveRequests(user, {
+          status: LeaveRequestStatus.PENDING,
+          pageSize: 10,
+        }),
+        getTeamAttendance(user),
+      ]);
+
+    const activeCount = teamData.items.filter(
+      (e) => e.status === EmploymentStatus.ACTIVE
+    ).length;
+
+    return (
+      <ManagerDashboard
+        user={user}
+        teamHeadcount={teamData.total}
+        activeHeadcount={activeCount}
+        pendingApprovals={pendingApprovalsData.items as any}
+        todayTeamAttendance={todayTeamAttendance as any}
+      />
+    );
+  }
+
+  // Role.EMPLOYEE
+  const [
+    todayRecord,
+    leaveSummary,
+    recentLeavesData,
+    announcements,
+    notifications,
+  ] = await Promise.all([
+    getTodayAttendance(user),
+    getLeaveSummary(user),
+    listLeaveRequests(user, { pageSize: 5 }),
+    listForUser(user),
+    listNotifications(user.id, 5),
+  ]);
+
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
-        <p className="text-sm text-muted-foreground">
-          Welcome back, <span className="font-medium text-foreground">{user.name}</span>
-        </p>
-      </div>
-
-      {user.role === Role.SYSTEM_ADMIN && (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Invite Registration</CardTitle>
-              <UserPlus className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <p className="text-xs text-muted-foreground mb-4">
-                Invite-only onboarding is active. Invite new employees and managers securely.
-              </p>
-              <Button asChild size="sm" className="w-full">
-                <Link href="/admin/invites">Manage Invites</Link>
-              </Button>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Organization & People</CardTitle>
-              <Users className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">Phase 1 Active</div>
-              <p className="text-xs text-muted-foreground mt-1">
-                Departments, Employee profiles, and RBAC control ready.
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Security & Audit</CardTitle>
-              <ShieldCheck className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-emerald-600">Enabled</div>
-              <p className="text-xs text-muted-foreground mt-1">
-                Zero client-input roles. All mutations logged to audit logs.
-              </p>
-            </CardContent>
-          </Card>
-        </div>
-      )}
-
-      {user.role === Role.MANAGER && (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Team Invites</CardTitle>
-              <UserPlus className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <p className="text-xs text-muted-foreground mb-4">
-                Invite new members to your team. New hires will report directly to you.
-              </p>
-              <Button asChild size="sm" className="w-full">
-                <Link href="/admin/invites">Invite Team Member</Link>
-              </Button>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Team Attendance</CardTitle>
-              <Clock className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <p className="text-xs text-muted-foreground">
-                Attendance records and correction request review workflows.
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Leave Requests</CardTitle>
-              <CalendarDays className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <p className="text-xs text-muted-foreground">
-                Review team PTO and leave applications with automated balance tracking.
-              </p>
-            </CardContent>
-          </Card>
-        </div>
-      )}
-
-      {user.role === Role.EMPLOYEE && (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">My Profile</CardTitle>
-              <Users className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <p className="text-xs text-muted-foreground">
-                View your employee record, designation, and reporting line.
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Attendance & Check-in</CardTitle>
-              <Clock className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <p className="text-xs text-muted-foreground">
-                Immutable check-in/check-out logs and correction request submission.
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">My Documents</CardTitle>
-              <FileText className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <p className="text-xs text-muted-foreground">
-                Access company policies and personal HR records with AI query assistance.
-              </p>
-            </CardContent>
-          </Card>
-        </div>
-      )}
-    </div>
+    <EmployeeDashboard
+      user={user}
+      todayRecord={todayRecord as any}
+      leaveSummary={leaveSummary}
+      recentLeaves={recentLeavesData.items as any}
+      announcements={announcements as any}
+      recentNotifications={notifications as any}
+    />
   );
 }

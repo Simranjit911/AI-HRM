@@ -10,6 +10,25 @@ const envSchema = z.object({
     .default(process.env.APP_URL || process.env.NEXTAUTH_URL || "http://localhost:3000"),
   BCRYPT_ROUNDS: z.coerce.number().int().min(4).max(16).default(12),
   NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
+  ORG_TIMEZONE: z
+    .string()
+    .default("UTC")
+    .refine(
+      (tz) => {
+        try {
+          Intl.DateTimeFormat(undefined, { timeZone: tz });
+          return true;
+        } catch {
+          return false;
+        }
+      },
+      { message: "Invalid IANA timezone" }
+    ),
+  AWS_ENDPOINT_URL_S3: z.string().optional(),
+  AWS_ACCESS_KEY_ID: z.string().optional(),
+  AWS_SECRET_ACCESS_KEY: z.string().optional(),
+  AWS_REGION: z.string().default("us-east-2"),
+  AWS_S3_BUCKET_NAME: z.string().default("hr-app-docs"),
 });
 
 const parsed = envSchema.safeParse(process.env);
