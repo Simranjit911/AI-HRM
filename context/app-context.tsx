@@ -10,13 +10,6 @@ import React, {
 } from "react";
 import { useRouter } from "next/navigation";
 
-export interface DashboardData {
-  stats: any | null;
-  widgets: any | null;
-  attendance: any | null;
-  activity: any | null;
-}
-
 export interface AdminAttendanceData {
   date: string;
   records: Array<{
@@ -58,16 +51,6 @@ export interface AdminAttendanceData {
 }
 
 export interface AppContextType {
-  // Dashboard slice
-  dashboardData: DashboardData;
-  dashboardLoading: Record<keyof DashboardData, boolean>;
-  dashboardErrors: Record<keyof DashboardData, string | null>;
-  fetchStats: () => Promise<void>;
-  fetchAttendance: () => Promise<void>;
-  fetchWidgets: () => Promise<void>;
-  fetchActivity: () => Promise<void>;
-  refreshDashboard: () => Promise<void>;
-
   // Super Admin Attendance Slice
   adminAttendance: AdminAttendanceData | null;
   adminAttendanceLoading: boolean;
@@ -98,74 +81,6 @@ const AppContext = createContext<AppContextType | null>(null);
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [, startTransition] = useTransition();
-
-  // ==================== DASHBOARD STATE ====================
-  const [dashboardData, setDashboardData] = useState<DashboardData>({
-    stats: null,
-    widgets: null,
-    attendance: null,
-    activity: null,
-  });
-
-  const [dashboardLoading, setDashboardLoading] = useState<Record<keyof DashboardData, boolean>>({
-    stats: false,
-    widgets: false,
-    attendance: false,
-    activity: false,
-  });
-
-  const [dashboardErrors, setDashboardErrors] = useState<Record<keyof DashboardData, string | null>>({
-    stats: null,
-    widgets: null,
-    attendance: null,
-    activity: null,
-  });
-
-  // Reusable fetcher for dashboard sections
-  const fetchDashboardSection = useCallback(async (section: keyof DashboardData, url: string) => {
-    setDashboardLoading((prev) => ({ ...prev, [section]: true }));
-    setDashboardErrors((prev) => ({ ...prev, [section]: null }));
-    try {
-      const res = await fetch(url);
-      if (!res.ok) throw new Error(`Request failed (${res.status})`);
-      const data = await res.json();
-      setDashboardData((prev) => ({ ...prev, [section]: data }));
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : "Failed to load section";
-      setDashboardErrors((prev) => ({ ...prev, [section]: message }));
-    } finally {
-      setDashboardLoading((prev) => ({ ...prev, [section]: false }));
-    }
-  }, []);
-
-  const fetchStats = useCallback(
-    () => fetchDashboardSection("stats", "/api/dashboard/stats"),
-    [fetchDashboardSection]
-  );
-
-  const fetchAttendance = useCallback(
-    () => fetchDashboardSection("attendance", "/api/dashboard/attendance"),
-    [fetchDashboardSection]
-  );
-
-  const fetchWidgets = useCallback(
-    () => fetchDashboardSection("widgets", "/api/dashboard/widgets"),
-    [fetchDashboardSection]
-  );
-
-  const fetchActivity = useCallback(
-    () => fetchDashboardSection("activity", "/api/dashboard/stats"),
-    [fetchDashboardSection]
-  );
-
-  const refreshDashboard = useCallback(async () => {
-    await Promise.allSettled([
-      fetchStats(),
-      fetchAttendance(),
-      fetchWidgets(),
-      fetchActivity(),
-    ]);
-  }, [fetchStats, fetchAttendance, fetchWidgets, fetchActivity]);
 
   // ==================== SUPER ADMIN ATTENDANCE ====================
   const [adminAttendance, setAdminAttendance] = useState<AdminAttendanceData | null>(null);
@@ -246,7 +161,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           await customFetcher();
         }
 
-        // Trigger Next.js Server Component revalidation
+        // Trigger Next.js Server Component re-render so server props are fresh
         await new Promise<void>((resolve) => {
           startTransition(() => {
             router.refresh();
@@ -254,9 +169,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           });
         });
 
-        // If dashboard or attendance, also re-fetch context
-        if (pageKey === "dashboard") {
-          await refreshDashboard();
+        if (pageKey === "dashboard" && adminAttendance !== null) {
           await fetchAdminAttendance().catch(() => {});
         } else if (pageKey === "notifications") {
           await fetchNotifications();
@@ -270,19 +183,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setPageLoading((prev) => ({ ...prev, [pageKey]: false }));
       }
     },
-    [router, refreshDashboard, fetchAdminAttendance, fetchNotifications, fetchUsers]
+    [router, adminAttendance, fetchAdminAttendance, fetchNotifications, fetchUsers]
   );
 
   const value = useMemo<AppContextType>(
     () => ({
-      dashboardData,
-      dashboardLoading,
-      dashboardErrors,
-      fetchStats,
-      fetchAttendance,
-      fetchWidgets,
-      fetchActivity,
-      refreshDashboard,
       adminAttendance,
       adminAttendanceLoading,
       adminAttendanceError,
@@ -301,14 +206,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       refreshPage,
     }),
     [
-      dashboardData,
-      dashboardLoading,
-      dashboardErrors,
-      fetchStats,
-      fetchAttendance,
-      fetchWidgets,
-      fetchActivity,
-      refreshDashboard,
       adminAttendance,
       adminAttendanceLoading,
       adminAttendanceError,

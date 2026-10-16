@@ -6,7 +6,8 @@ import { acceptInviteAction } from "@/app/(auth)/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Eye, EyeOff, Loader2 } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { CircleAlert, Eye, EyeOff, Loader2 } from "lucide-react";
 
 export function AcceptInviteForm({ token }: { token: string }) {
   const router = useRouter();
@@ -20,16 +21,17 @@ export function AcceptInviteForm({ token }: { token: string }) {
   }, [state?.success, router]);
 
   return (
-    <form action={formAction} className="space-y-4">
+    <form action={formAction} className="grid gap-4">
       <input type="hidden" name="token" value={token} />
 
       {state?.error && (
-        <div className="rounded-md bg-destructive/15 p-3 text-sm text-destructive font-medium border border-destructive/20">
-          {state.error}
-        </div>
+        <Alert variant="destructive">
+          <CircleAlert />
+          <AlertDescription>{state.error}</AlertDescription>
+        </Alert>
       )}
 
-      <div className="space-y-2">
+      <div className="grid gap-2">
         <Label htmlFor="password">Create Password</Label>
         <div className="relative">
           <Input
@@ -40,21 +42,23 @@ export function AcceptInviteForm({ token }: { token: string }) {
             placeholder="At least 8 characters"
             required
             disabled={isPending}
-            className="pr-10"
+            className="pr-9"
           />
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="icon-sm"
             onClick={() => setShowPassword((prev) => !prev)}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+            className="absolute top-1/2 right-1 -translate-y-1/2 text-muted-foreground hover:text-foreground"
             tabIndex={-1}
             aria-label={showPassword ? "Hide password" : "Show password"}
           >
-            {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-          </button>
+            {showPassword ? <EyeOff /> : <Eye />}
+          </Button>
         </div>
       </div>
 
-      <div className="space-y-2">
+      <div className="grid gap-2">
         <Label htmlFor="confirmPassword">Confirm Password</Label>
         <Input
           id="confirmPassword"
@@ -70,7 +74,7 @@ export function AcceptInviteForm({ token }: { token: string }) {
       <Button type="submit" className="w-full" disabled={isPending}>
         {isPending ? (
           <>
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            <Loader2 data-icon="inline-start" className="animate-spin" />
             Setting up your account...
           </>
         ) : (

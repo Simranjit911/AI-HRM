@@ -14,7 +14,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { CheckCircle2, Copy, Loader2, UserPlus } from "lucide-react";
+import { CheckCircle2, CircleAlert, Copy, Loader2, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 
 interface InviteFormProps {
@@ -31,7 +31,7 @@ export function InviteForm({ actorRole, departments }: InviteFormProps) {
       toast.success(state.success);
       formRef.current?.reset();
     }
-  }, [state?.success]);
+  }, [state]);
 
   const copyInviteLink = () => {
     if (state?.inviteUrl) {
@@ -41,18 +41,19 @@ export function InviteForm({ actorRole, departments }: InviteFormProps) {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="grid gap-4">
       {state?.error && (
-        <div className="rounded-md bg-destructive/15 p-3 text-sm text-destructive font-medium border border-destructive/20">
-          {state.error}
-        </div>
+        <Alert variant="destructive">
+          <CircleAlert />
+          <AlertDescription>{state.error}</AlertDescription>
+        </Alert>
       )}
 
       {state?.inviteUrl && (
         <Alert className="border-emerald-500/30 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200">
-          <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-          <AlertTitle className="text-sm font-semibold">Invite link generated</AlertTitle>
-          <AlertDescription className="mt-1 space-y-2">
+          <CheckCircle2 className="text-emerald-600 dark:text-emerald-400" />
+          <AlertTitle className="font-semibold">Invite link generated</AlertTitle>
+          <AlertDescription className="mt-1 grid gap-2">
             <p className="text-xs">
               The recipient will receive an email. You can also manually copy the link:
             </p>
@@ -60,16 +61,16 @@ export function InviteForm({ actorRole, departments }: InviteFormProps) {
               <Input
                 readOnly
                 value={state.inviteUrl}
-                className="bg-background text-xs font-mono select-all h-8"
+                className="h-8 select-all bg-background font-mono text-xs"
               />
               <Button
                 type="button"
                 size="sm"
                 variant="outline"
                 onClick={copyInviteLink}
-                className="h-8 shrink-0"
+                className="shrink-0"
               >
-                <Copy className="h-3.5 w-3.5 mr-1" />
+                <Copy data-icon="inline-start" />
                 Copy
               </Button>
             </div>
@@ -77,8 +78,8 @@ export function InviteForm({ actorRole, departments }: InviteFormProps) {
         </Alert>
       )}
 
-      <form ref={formRef} action={formAction} className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="space-y-2">
+      <form ref={formRef} action={formAction} className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div className="grid gap-2">
           <Label htmlFor="name">Full Name</Label>
           <Input
             id="name"
@@ -89,7 +90,7 @@ export function InviteForm({ actorRole, departments }: InviteFormProps) {
           />
         </div>
 
-        <div className="space-y-2">
+        <div className="grid gap-2">
           <Label htmlFor="email">Email Address</Label>
           <Input
             id="email"
@@ -101,7 +102,7 @@ export function InviteForm({ actorRole, departments }: InviteFormProps) {
           />
         </div>
 
-        <div className="space-y-2">
+        <div className="grid gap-2">
           <Label htmlFor="role">Role</Label>
           {actorRole === Role.SYSTEM_ADMIN ? (
             <Select name="role" defaultValue={Role.EMPLOYEE} disabled={isPending}>
@@ -121,9 +122,9 @@ export function InviteForm({ actorRole, departments }: InviteFormProps) {
           )}
         </div>
 
-        <div className="space-y-2">
+        <div className="grid gap-2">
           <Label htmlFor="departmentId">Department (Optional)</Label>
-          <Select name="departmentId" defaultValue="" disabled={isPending}>
+          <Select name="departmentId" defaultValue="none" disabled={isPending}>
             <SelectTrigger id="departmentId">
               <SelectValue placeholder="Select department" />
             </SelectTrigger>
@@ -138,16 +139,16 @@ export function InviteForm({ actorRole, departments }: InviteFormProps) {
           </Select>
         </div>
 
-        <div className="md:col-span-2 pt-2">
+        <div className="pt-2 md:col-span-2">
           <Button type="submit" disabled={isPending} className="w-full sm:w-auto">
             {isPending ? (
               <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                <Loader2 data-icon="inline-start" className="animate-spin" />
                 Creating Invitation...
               </>
             ) : (
               <>
-                <UserPlus className="mr-2 h-4 w-4" />
+                <UserPlus data-icon="inline-start" />
                 Dispatch Invitation
               </>
             )}

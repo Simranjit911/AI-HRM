@@ -17,6 +17,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - **Styling & Components**: TailwindCSS v4, shadcn/ui, Lucide Icons, Sonner (toasts)
 - **Object Storage**: AWS S3 / MinIO via `@aws-sdk/client-s3` and `@aws-sdk/s3-request-presigner`
 - **Testing**: Vitest (`bun x vitest run` / `npm test`)
+package manager  - use bun
 
 ---
 

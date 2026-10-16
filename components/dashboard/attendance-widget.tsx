@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Clock, LogIn, LogOut, CheckCircle2, AlertTriangle } from "lucide-react";
 import { checkInAction, checkOutAction } from "@/app/(dashboard)/attendance/actions";
-import { useApp } from "@/context/app-context";
 
 interface AttendanceRecordProp {
   id: string;
@@ -24,7 +23,6 @@ export function AttendanceWidget({
   todayRecord: AttendanceRecordProp | null;
 }) {
   const [loading, setLoading] = useState(false);
-  const { refreshDashboard } = useApp();
 
   const isCheckedIn = !!(todayRecord?.checkInAt && !todayRecord?.checkOutAt);
   const isCompleted = !!(todayRecord?.checkInAt && todayRecord?.checkOutAt);
@@ -37,8 +35,7 @@ export function AttendanceWidget({
     if (!res.success) {
       toast.error(res.error);
     } else {
-      toast.success(res.message);
-      refreshDashboard();
+      toast.success(res.message ?? "Checked in successfully!");
     }
   };
 
@@ -50,8 +47,7 @@ export function AttendanceWidget({
     if (!res.success) {
       toast.error(res.error);
     } else {
-      toast.success(res.message);
-      refreshDashboard();
+      toast.success(res.message ?? "Checked out successfully!");
     }
   };
 

@@ -15,7 +15,7 @@ import {
   CalendarDays,
   AlertCircle,
 } from "lucide-react";
-import { DashboardHeader } from "./dashboard-header";
+import { PageHeader } from "@/components/layout/page-header";
 
 interface ManagerDashboardProps {
   user: {
@@ -58,13 +58,14 @@ export function ManagerDashboard({
   return (
     <div className="space-y-6">
       {/* Welcome Bar */}
-      <DashboardHeader
+      <PageHeader
         title="Manager Dashboard"
-        subtitle={
+        description={
           <>
             Welcome back, <span className="font-semibold text-foreground">{user.name}</span>. Here is your team overview.
           </>
         }
+        pageKey="dashboard"
       />
 
       {/* KPI Cards */}

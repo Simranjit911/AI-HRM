@@ -19,11 +19,13 @@ export async function createInviteAction(
   const actor = await assertRole(Role.SYSTEM_ADMIN, Role.MANAGER);
 
   const rawRole = formData.get("role") as string;
+  const rawDepartmentId = formData.get("departmentId") as string;
   const parsed = inviteCreateSchema.safeParse({
     email: formData.get("email"),
     name: formData.get("name"),
     role: rawRole ? (rawRole as Role) : Role.EMPLOYEE,
-    departmentId: (formData.get("departmentId") as string) || null,
+    departmentId:
+      rawDepartmentId && rawDepartmentId !== "none" ? rawDepartmentId : null,
   });
 
   if (!parsed.success) {

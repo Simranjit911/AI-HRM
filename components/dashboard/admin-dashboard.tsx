@@ -16,8 +16,22 @@ import {
   CalendarDays,
   Sparkles,
 } from "lucide-react";
-import { DashboardHeader } from "./dashboard-header";
+import { PageHeader } from "@/components/layout/page-header";
 import { AdminAttendanceMonitor } from "./admin-attendance-monitor";
+import { Bar, BarChart, XAxis, YAxis } from "recharts";
+import {
+  ChartConfig,
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+} from "@/components/ui/chart";
+
+const departmentChartConfig = {
+  employees: {
+    label: "Employees",
+    color: "var(--chart-2)",
+  },
+} satisfies ChartConfig;
 
 interface AdminDashboardProps {
   user: {
@@ -51,9 +65,10 @@ export function AdminDashboard({
   return (
     <div className="flex flex-col gap-6">
       {/* Welcome Bar */}
-      <DashboardHeader
+      <PageHeader
         title="System Administrator Dashboard"
-        subtitle="Organization-wide health, personnel oversight, and administration control center."
+        description="Organization-wide health, personnel oversight, and administration control center."
+        pageKey="dashboard"
       />
 
       {/* Primary Metrics Grid */}
@@ -135,31 +150,39 @@ export function AdminDashboard({
                 No departments defined yet.
               </p>
             ) : (
-              <div className="space-y-3">
-                {departments.map((dept) => {
-                  const percentage =
-                    totalEmployees > 0
-                      ? Math.round((dept._count.employees / totalEmployees) * 100)
-                      : 0;
-
-                  return (
-                    <div key={dept.id} className="space-y-1">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="font-semibold text-foreground">{dept.name}</span>
-                        <span className="text-muted-foreground">
-                          {dept._count.employees} employees ({percentage}%)
-                        </span>
-                      </div>
-                      <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
-                        <div
-                          className="h-full bg-primary rounded-full transition-all duration-300"
-                          style={{ width: `${percentage}%` }}
-                        />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
+              <ChartContainer
+                config={departmentChartConfig}
+                className="aspect-auto h-[260px] w-full"
+              >
+                <BarChart
+                  data={departments.map((dept) => ({
+                    name: dept.name,
+                    employees: dept._count.employees,
+                  }))}
+                  layout="vertical"
+                  margin={{ left: 0, right: 16 }}
+                >
+                  <XAxis type="number" dataKey="employees" hide />
+                  <YAxis
+                    type="category"
+                    dataKey="name"
+                    width={120}
+                    tickLine={false}
+                    axisLine={false}
+                    tickMargin={8}
+                  />
+                  <ChartTooltip
+                    cursor={{ fill: "var(--muted)", fillOpacity: 0.5 }}
+                    content={<ChartTooltipContent hideLabel />}
+                  />
+                  <Bar
+                    dataKey="employees"
+                    fill="var(--color-employees)"
+                    radius={4}
+                    barSize={22}
+                  />
+                </BarChart>
+              </ChartContainer>
             )}
           </CardContent>
         </Card>

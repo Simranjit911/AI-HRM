@@ -15,7 +15,7 @@ import {
   Calendar,
 } from "lucide-react";
 import { AttendanceWidget } from "./attendance-widget";
-import { DashboardHeader } from "./dashboard-header";
+import { PageHeader } from "@/components/layout/page-header";
 import { markAnnouncementReadAction } from "@/app/(dashboard)/notifications/actions";
 
 interface EmployeeDashboardProps {
@@ -78,13 +78,14 @@ export function EmployeeDashboard({
   return (
     <div className="space-y-6">
       {/* Welcome Bar */}
-      <DashboardHeader
+      <PageHeader
         title="Employee Dashboard"
-        subtitle={
+        description={
           <>
             Welcome back, <span className="font-semibold text-foreground">{user.name}</span>. Here is your daily overview.
           </>
         }
+        pageKey="dashboard"
       />
 
       <div className="grid gap-6 md:grid-cols-3">

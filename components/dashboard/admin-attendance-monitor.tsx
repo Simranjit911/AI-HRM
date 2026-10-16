@@ -30,7 +30,30 @@ import {
   LogOut,
   RefreshCw,
 } from "lucide-react";
+import { Cell, Pie, PieChart } from "recharts";
+import {
+  ChartConfig,
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+} from "@/components/ui/chart";
 import { SectionLoading, SectionErrorBox } from "@/components/ui/status-wrapper";
+
+const STATUS_CHART_KEYS: Record<string, string> = {
+  "On Time": "onTime",
+  "Late Arrival": "late",
+  "Checked Out": "checkedOut",
+  "On Approved Leave": "onLeave",
+  "Not Checked In": "notCheckedIn",
+};
+
+const STATUS_CHART_COLORS: Record<string, string> = {
+  emerald: "#10b981",
+  amber: "#f59e0b",
+  teal: "#14b8a6",
+  blue: "#3b82f6",
+  muted: "#94a3b8",
+};
 
 export function AdminAttendanceMonitor() {
   const {
@@ -75,6 +98,21 @@ export function AdminAttendanceMonitor() {
     onTimeRate: 0,
   };
   const chartData = adminAttendance?.chartData || [];
+
+  const donutData = chartData
+    .filter((item) => item.count > 0)
+    .map((item) => ({
+      key: STATUS_CHART_KEYS[item.name] ?? item.name,
+      label: item.name,
+      count: item.count,
+      percentage: item.percentage,
+      fill: STATUS_CHART_COLORS[item.color] ?? "#94a3b8",
+    }));
+
+  const donutConfig = donutData.reduce<ChartConfig>((acc, item) => {
+    acc[item.key] = { label: item.label, color: item.fill };
+    return acc;
+  }, {});
 
   const filteredRecords = records.filter((r) => {
     const matchesSearch =
@@ -204,58 +242,72 @@ export function AdminAttendanceMonitor() {
             </div>
           </div>
 
-          {/* Visual Distribution Chart Bar */}
-          <div className="space-y-2">
-            <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
-              <span>Attendance Distribution Breakdown</span>
-              <span>Total: {stats.totalEmployees} Active Personnel</span>
-            </div>
-
-            {/* Segmented Progress Chart */}
-            <div className="h-4 w-full flex rounded-full overflow-hidden bg-muted/40 p-0.5 border border-border/40">
-              {chartData.map((item) => {
-                if (item.count === 0) return null;
-                const widthPercent = (item.count / (stats.totalEmployees || 1)) * 100;
-                const bgClasses = {
-                  emerald: "bg-emerald-500",
-                  amber: "bg-amber-500",
-                  teal: "bg-teal-500",
-                  blue: "bg-blue-500",
-                  muted: "bg-slate-400 dark:bg-slate-600",
-                }[item.color] || "bg-primary";
-
-                return (
-                  <div
-                    key={item.name}
-                    style={{ width: `${Math.max(widthPercent, 3)}%` }}
-                    className={`${bgClasses} transition-all duration-300 relative group cursor-pointer`}
-                    title={`${item.name}: ${item.count} (${item.percentage}%)`}
-                  />
-                );
-              })}
+          {/* Attendance Distribution Donut */}
+          <div className="grid items-center gap-6 sm:grid-cols-[minmax(0,200px)_1fr]">
+            <div className="relative mx-auto h-44 w-44">
+              {donutData.length > 0 ? (
+                <>
+                  <ChartContainer
+                    config={donutConfig}
+                    className="aspect-square h-full w-full"
+                  >
+                    <PieChart>
+                      <ChartTooltip content={<ChartTooltipContent hideLabel />} />
+                      <Pie
+                        data={donutData}
+                        dataKey="count"
+                        nameKey="key"
+                        innerRadius="68%"
+                        outerRadius="100%"
+                        paddingAngle={3}
+                        strokeWidth={0}
+                      >
+                        {donutData.map((item) => (
+                          <Cell key={item.key} fill={`var(--color-${item.key})`} />
+                        ))}
+                      </Pie>
+                    </PieChart>
+                  </ChartContainer>
+                  <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+                    <span className="text-2xl font-bold tabular-nums">
+                      {stats.attendanceRate}%
+                    </span>
+                    <span className="text-[11px] font-medium text-muted-foreground">
+                      Attendance
+                    </span>
+                  </div>
+                </>
+              ) : (
+                <div className="flex h-full w-full items-center justify-center rounded-full border border-dashed border-border/60 p-6 text-center text-xs text-muted-foreground">
+                  No attendance data yet
+                </div>
+              )}
             </div>
 
             {/* Chart Legend */}
-            <div className="flex flex-wrap items-center gap-4 pt-1">
-              {chartData.map((item) => {
-                const dotClasses = {
-                  emerald: "bg-emerald-500",
-                  amber: "bg-amber-500",
-                  teal: "bg-teal-500",
-                  blue: "bg-blue-500",
-                  muted: "bg-slate-400 dark:bg-slate-600",
-                }[item.color] || "bg-primary";
-
-                return (
-                  <div key={item.name} className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <span className={`h-2.5 w-2.5 rounded-full ${dotClasses}`} />
-                    <span className="font-medium text-foreground">{item.name}:</span>
-                    <span>
-                      {item.count} ({item.percentage}%)
+            <div className="grid gap-2 sm:grid-cols-2">
+              {chartData.map((item) => (
+                <div
+                  key={item.name}
+                  className="flex items-center justify-between gap-3 rounded-lg border border-border/50 bg-muted/20 px-3 py-2"
+                >
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span
+                      className="h-2.5 w-2.5 shrink-0 rounded-full"
+                      style={{
+                        backgroundColor: STATUS_CHART_COLORS[item.color] ?? "#94a3b8",
+                      }}
+                    />
+                    <span className="truncate text-xs font-medium text-muted-foreground">
+                      {item.name}
                     </span>
                   </div>
-                );
-              })}
+                  <span className="shrink-0 text-xs tabular-nums">
+                    <span className="font-semibold text-foreground">{item.count}</span>
+                    <span className="text-muted-foreground"> ({item.percentage}%)</span>
+                  </span>
+                </div>
+              ))}
             </div>
           </div>
         </CardContent>
