@@ -8,9 +8,11 @@ import {
   saveUserMessage,
   createAssistantMessage,
   getRecentMessagesForContext,
+  getLastUserMessage,
 } from "@/lib/services/chat-service";
 import { runRoleAgent, type ChatEvent } from "@/lib/ai/agent";
 
+export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 export async function POST(req: NextRequest) {
@@ -40,7 +42,11 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { message, conversationId } = parsed.data;
+    const { message, conversationId, retry } = parsed.data;
+
+    if (!retry && !message) {
+      return NextResponse.json({ error: "Message cannot be empty" }, { status: 400 });
+    }
 
     let conversation: { id: string };
     if (conversationId) {
@@ -49,14 +55,43 @@ export async function POST(req: NextRequest) {
       conversation = await createConversation(user.id);
     }
 
-    // Persist user message
-    const userMessage = await saveUserMessage(conversation.id, user.id, message);
+    let userMessage: { id: string; content: string };
+    if (retry) {
+      const lastUserMessage = await getLastUserMessage(conversation.id);
+      if (!lastUserMessage) {
+        return NextResponse.json(
+          { error: "There is no previous message to retry" },
+          { status: 400 }
+        );
+      }
+      userMessage = { id: lastUserMessage.id, content: lastUserMessage.content };
+    } else {
+      const saved = await saveUserMessage(conversation.id, user.id, message as string);
+      userMessage = { id: saved.id, content: saved.content };
+    }
 
     // Persist durable assistant message for this turn upfront
     const assistantMessage = await createAssistantMessage(conversation.id, "");
 
-    // Fetch conversation context history (excluding current user turn and newly created assistant message)
-    const history = await getRecentMessagesForContext(conversation.id, 10);
+    // Fetch conversation context history (excluding current turn's messages)
+    let history = await getRecentMessagesForContext(conversation.id, 10);
+    history = history.filter(
+      (h) => h.id !== userMessage.id && h.id !== assistantMessage.id
+    );
+
+    if (retry) {
+      // Drop trailing leftovers from the failed attempt so the model doesn't see its own
+      // partial reply; keep the conversation up to (and including) the previous user turn.
+      let cutIndex = history.length;
+      for (let i = history.length - 1; i >= 0; i--) {
+        if (history[i].role === "USER") {
+          cutIndex = i + 1;
+          break;
+        }
+        if (i === 0) cutIndex = 0;
+      }
+      history = history.slice(0, cutIndex);
+    }
 
     const encoder = new TextEncoder();
     const stream = new ReadableStream({
@@ -76,10 +111,8 @@ export async function POST(req: NextRequest) {
             conversationId: conversation.id,
             userMessageId: userMessage.id,
             assistantMessageId: assistantMessage.id,
-            history: history.filter(
-              (h) => h.id !== userMessage.id && h.id !== assistantMessage.id
-            ),
-            currentInput: message,
+            history: history.map((h) => ({ role: h.role, content: h.content })),
+            currentInput: userMessage.content,
             emit,
             signal: req.signal,
           });
@@ -100,7 +133,8 @@ export async function POST(req: NextRequest) {
       headers: {
         "Content-Type": "application/x-ndjson; charset=utf-8",
         "Cache-Control": "no-cache, no-transform",
-        "Transfer-Encoding": "chunked",
+        "X-Content-Type-Options": "nosniff",
+        "Connection": "keep-alive",
       },
     });
   } catch (error: unknown) {

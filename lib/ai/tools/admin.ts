@@ -87,20 +87,36 @@ export const manageEmployeeTool = {
   description: "Update employee details (designation, departmentId, phone, dateOfBirth). Requires explicit confirmation.",
   schema: manageEmployeeInputSchema,
   requiresConfirmation: true,
-  async summarizeForConfirmation(actor: ToolActor, input: z.infer<typeof manageEmployeeInputSchema>) {
+  async preflight(actor: ToolActor, input: z.infer<typeof manageEmployeeInputSchema>) {
     const emp = await prisma.employee.findUnique({
       where: { id: input.employeeId },
-      include: { user: true },
+      include: { user: true, department: true },
     });
+
+    if (!emp) {
+      throw new Error("Employee not found. Use searchEmployees to find the correct employeeId.");
+    }
+
+    let newDepartmentName: string | null = null;
+    if (input.departmentId) {
+      const dept = await prisma.department.findUnique({ where: { id: input.departmentId } });
+      if (!dept) {
+        throw new Error("Department not found. Verify the departmentId before updating.");
+      }
+      newDepartmentName = dept.name;
+    }
+
     return {
-      summary: `Update employee profile for ${emp?.user.name || input.employeeId}`,
+      summary: `Update employee profile for ${emp.user.name} (${emp.employeeCode})`,
       details: {
-        employeeId: input.employeeId,
-        name: emp?.user.name,
-        newDesignation: input.designation,
-        newDepartmentId: input.departmentId,
-        newPhone: input.phone,
-        newDateOfBirth: input.dateOfBirth,
+        employeeId: emp.id,
+        name: emp.user.name,
+        currentDesignation: emp.designation,
+        newDesignation: input.designation ?? "Unchanged",
+        currentDepartment: emp.department?.name ?? "None",
+        newDepartment: newDepartmentName ?? (input.departmentId === null ? "None" : "Unchanged"),
+        newPhone: input.phone ?? "Unchanged",
+        newDateOfBirth: input.dateOfBirth ?? "Unchanged",
       },
     };
   },
@@ -126,14 +142,31 @@ export const assignEmployeeRoleTool = {
   description: "Promote or demote an employee (between EMPLOYEE and MANAGER). Requires explicit confirmation.",
   schema: assignEmployeeRoleInputSchema,
   requiresConfirmation: true,
-  async summarizeForConfirmation(actor: ToolActor, input: z.infer<typeof assignEmployeeRoleInputSchema>) {
+  async preflight(actor: ToolActor, input: z.infer<typeof assignEmployeeRoleInputSchema>) {
+    if (input.targetUserId === actor.id) {
+      throw new Error("You cannot change your own role");
+    }
+
     const user = await prisma.user.findUnique({ where: { id: input.targetUserId } });
+    if (!user) {
+      throw new Error("User not found. Use searchEmployees to find the correct targetUserId.");
+    }
+
+    if (user.role !== Role.EMPLOYEE && user.role !== Role.MANAGER) {
+      throw new Error("Only EMPLOYEE and MANAGER roles can be changed with this tool");
+    }
+
+    if (user.role === input.newRole) {
+      throw new Error(`This user already has the ${input.newRole} role`);
+    }
+
     return {
-      summary: `Change role of ${user?.name} (${user?.email}) from ${user?.role} to ${input.newRole}`,
+      summary: `Change role of ${user.name} (${user.email}) from ${user.role} to ${input.newRole}`,
       details: {
-        userId: input.targetUserId,
-        userName: user?.name,
-        currentRole: user?.role,
+        userId: user.id,
+        userName: user.name,
+        userEmail: user.email,
+        currentRole: user.role,
         newRole: input.newRole,
       },
     };
@@ -153,10 +186,63 @@ export const manageLeavePolicyTool = {
   description: "Create, update, or toggle leave policy categories and annual day entitlements. Requires explicit confirmation.",
   schema: manageLeavePolicyInputSchema,
   requiresConfirmation: true,
-  async summarizeForConfirmation(actor: ToolActor, input: z.infer<typeof manageLeavePolicyInputSchema>) {
+  async preflight(actor: ToolActor, input: z.infer<typeof manageLeavePolicyInputSchema>) {
+    if (actor.role !== Role.SYSTEM_ADMIN) {
+      throw new Error("Only system administrators can manage leave policies");
+    }
+
+    if (input.action === "CREATE") {
+      if (!input.name || input.defaultDaysPerYear === undefined) {
+        throw new Error("Name and defaultDaysPerYear are required to create a leave policy");
+      }
+      return {
+        summary: `Create leave policy "${input.name.trim()}" with ${input.defaultDaysPerYear} days/year`,
+        details: {
+          action: input.action,
+          name: input.name.trim(),
+          defaultDaysPerYear: input.defaultDaysPerYear,
+          halfDaySupported: input.halfDaySupported ?? false,
+          requiresNote: input.requiresNote ?? false,
+          isActive: input.isActive ?? true,
+        },
+      };
+    }
+
+    if (!input.leaveTypeId) {
+      throw new Error(`leaveTypeId is required for ${input.action}`);
+    }
+
+    const existing = await prisma.leaveType.findUnique({ where: { id: input.leaveTypeId } });
+    if (!existing) {
+      throw new Error("Leave type not found. Verify the leaveTypeId before proceeding.");
+    }
+
+    if (input.action === "TOGGLE_ACTIVE") {
+      return {
+        summary: `${existing.isActive ? "Deactivate" : "Activate"} leave policy "${existing.name}"`,
+        details: {
+          action: input.action,
+          leaveTypeId: existing.id,
+          name: existing.name,
+          currentIsActive: existing.isActive,
+          newIsActive: !existing.isActive,
+        },
+      };
+    }
+
     return {
-      summary: `${input.action} leave policy category ${input.name || input.leaveTypeId || ""}`,
-      details: input,
+      summary: `Update leave policy "${existing.name}"`,
+      details: {
+        action: input.action,
+        leaveTypeId: existing.id,
+        currentName: existing.name,
+        newName: input.name ?? "Unchanged",
+        currentDaysPerYear: existing.defaultDaysPerYear.toNumber(),
+        newDaysPerYear: input.defaultDaysPerYear ?? "Unchanged",
+        halfDaySupported: input.halfDaySupported ?? "Unchanged",
+        requiresNote: input.requiresNote ?? "Unchanged",
+        isActive: input.isActive ?? "Unchanged",
+      },
     };
   },
   async execute(actor: ToolActor, input: z.infer<typeof manageLeavePolicyInputSchema>) {
@@ -270,7 +356,11 @@ export const decideLeaveRequestsTool = {
   description: "Approve or reject one or multiple leave requests in bulk with per-item isolation. Concurrency and balance rules are enforced for each request. Requires explicit confirmation.",
   schema: decideLeaveRequestsInputSchema,
   requiresConfirmation: true,
-  async summarizeForConfirmation(actor: ToolActor, input: z.infer<typeof decideLeaveRequestsInputSchema>) {
+  async preflight(actor: ToolActor, input: z.infer<typeof decideLeaveRequestsInputSchema>) {
+    if (actor.role !== Role.SYSTEM_ADMIN) {
+      throw new Error("Only system administrators can perform bulk leave decisions via this tool");
+    }
+
     const reqs = await prisma.leaveRequest.findMany({
       where: { id: { in: input.leaveRequestIds } },
       include: {
@@ -278,15 +368,33 @@ export const decideLeaveRequestsTool = {
         leaveType: true,
       },
     });
+
+    const foundIds = new Set(reqs.map((r) => r.id));
+    const missingIds = input.leaveRequestIds.filter((id) => !foundIds.has(id));
+    if (missingIds.length > 0) {
+      throw new Error(
+        `Some leave requests were not found: ${missingIds.join(", ")}. Refresh the queue with getTodayLeaveRequests.`
+      );
+    }
+
+    const notPending = reqs.filter((r) => r.status !== LeaveRequestStatus.PENDING);
+    if (notPending.length > 0) {
+      const example = notPending[0];
+      throw new Error(
+        `${notPending.length} of the selected request(s) are no longer pending (e.g. ${example.employee.user.name}: ${example.status.toLowerCase()}). Refresh the queue and retry.`
+      );
+    }
+
     return {
-      summary: `${input.decision === "APPROVE" ? "Approve" : "Reject"} ${input.leaveRequestIds.length} leave request(s)`,
+      summary: `${input.decision === "APPROVE" ? "Approve" : "Reject"} ${reqs.length} leave request(s)`,
       details: {
         decision: input.decision,
-        count: input.leaveRequestIds.length,
+        count: reqs.length,
         comment: input.comment || "Admin bulk decision",
         requests: reqs.map((r) => ({
           id: r.id,
           employee: r.employee.user.name,
+          employeeCode: r.employee.employeeCode,
           type: r.leaveType.name,
           days: r.days.toNumber(),
           dates: `${r.startDate.toISOString().split("T")[0]} to ${r.endDate.toISOString().split("T")[0]}`,
@@ -346,15 +454,38 @@ export const manageCompanyDocumentsTool = {
   description: "Manage documents: grant permission, revoke permission, soft-delete, or reindex into Pinecone. Requires explicit confirmation.",
   schema: manageCompanyDocumentsInputSchema,
   requiresConfirmation: true,
-  async summarizeForConfirmation(actor: ToolActor, input: z.infer<typeof manageCompanyDocumentsInputSchema>) {
+  async preflight(actor: ToolActor, input: z.infer<typeof manageCompanyDocumentsInputSchema>) {
+    if (actor.role !== Role.SYSTEM_ADMIN) {
+      throw new Error("Only system administrators can manage company documents via this tool");
+    }
+
     const doc = await prisma.document.findUnique({ where: { id: input.documentId } });
+    if (!doc) {
+      throw new Error("Document not found. Use searchCompanyDocuments to find the correct documentId.");
+    }
+
+    let targetUser: { name: string; email: string } | null = null;
+    if (input.action === "GRANT_PERMISSION" || input.action === "REVOKE_PERMISSION") {
+      if (!input.targetUserId) {
+        throw new Error(`targetUserId is required for ${input.action}`);
+      }
+      targetUser = await prisma.user.findUnique({
+        where: { id: input.targetUserId },
+        select: { name: true, email: true },
+      });
+      if (!targetUser) {
+        throw new Error("Target user not found. Verify the targetUserId before proceeding.");
+      }
+    }
+
     return {
-      summary: `Perform ${input.action} on document '${doc?.title || input.documentId}'`,
+      summary: `Perform ${input.action} on document "${doc.title}"${targetUser ? ` for ${targetUser.name} (${targetUser.email})` : ""}`,
       details: {
         action: input.action,
-        documentId: input.documentId,
-        documentTitle: doc?.title,
-        targetUserId: input.targetUserId,
+        documentId: doc.id,
+        documentTitle: doc.title,
+        targetUserName: targetUser?.name ?? null,
+        targetUserEmail: targetUser?.email ?? null,
       },
     };
   },

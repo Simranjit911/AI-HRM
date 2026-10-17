@@ -15,9 +15,9 @@ export default async function DashboardLayout({
   return (
     <SidebarProvider defaultOpen={true}>
       <Sidebar role={user.role} />
-      <SidebarInset className="min-w-0">
+      <SidebarInset className="min-w-0 h-svh overflow-hidden">
         <Topbar user={user} unreadCount={unreadCount} />
-        <div className="flex-1 p-4 md:p-8 overflow-y-auto">{children}</div>
+        <div className="flex-1 min-h-0 p-4 md:p-8 overflow-y-auto">{children}</div>
       </SidebarInset>
     </SidebarProvider>
   );

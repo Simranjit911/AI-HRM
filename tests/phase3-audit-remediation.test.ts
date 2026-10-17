@@ -13,15 +13,20 @@ vi.mock("@/lib/prisma", () => {
       create: vi.fn(),
       findUnique: vi.fn(),
       update: vi.fn(),
+      updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+    },
+    user: {
+      findUnique: vi.fn().mockResolvedValue({ isActive: true, role: Role.EMPLOYEE }),
     },
     leaveRequest: {
       findUnique: vi.fn().mockResolvedValue({
-        id: "req-999",
+        id: "clv0request000000000000001",
         startDate: new Date("2026-11-01"),
         endDate: new Date("2026-11-05"),
         days: { toNumber: () => 5 },
         status: "PENDING",
         leaveType: { name: "Vacation" },
+        employee: { userId: "user-1", user: { name: "John Doe" } },
       }),
     },
     auditLog: {
@@ -42,6 +47,10 @@ vi.mock("@/lib/prisma", () => {
   };
   return { prisma: mockPrisma, default: mockPrisma };
 });
+
+vi.mock("@/lib/ai/rag-service", () => ({
+  retrieveAuthorizedChunks: vi.fn().mockResolvedValue([]),
+}));
 
 vi.mock("@/lib/auth/session", () => ({
   getSessionUser: vi.fn(),
@@ -103,7 +112,7 @@ describe("Phase 3 AI Chat Audit & Remediation Test Suite", () => {
       const result = await runTool(
         actor,
         "cancelLeaveRequest",
-        { leaveRequestId: "req-999" },
+        { leaveRequestId: "clv0request000000000000001" },
         { executionId: customExecId }
       );
 
@@ -288,9 +297,12 @@ describe("Phase 3 AI Chat Audit & Remediation Test Suite", () => {
       expect(response.status).toBe(200);
       expect(data.success).toBe(true);
       expect(data.status).toBe("DENIED");
-      expect(prisma.toolExecution.update).toHaveBeenCalledWith(
+      expect(prisma.toolExecution.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: "exec-deny-me" },
+          where: expect.objectContaining({
+            id: "exec-deny-me",
+            status: ToolStatus.CONFIRMATION_REQUIRED,
+          }),
           data: expect.objectContaining({
             status: ToolStatus.DENIED,
           }),

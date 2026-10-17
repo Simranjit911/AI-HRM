@@ -90,7 +90,7 @@ export function ToolTraceItem({ tool }: { tool: ToolStatusState }) {
         <TraceCollapsible defaultOpen={false}>
           <TraceCollapsibleTrigger>
             <TraceLine>
-              <TraceIcon className="text-emerald-600 dark:text-emerald-400">
+              <TraceIcon>
                 <CheckCircle2 className="size-3.5" />
               </TraceIcon>
               <TraceTitle className="font-mono text-xs">Ran {tool.toolName}</TraceTitle>
@@ -112,16 +112,14 @@ export function ToolTraceItem({ tool }: { tool: ToolStatusState }) {
         <TraceCollapsible defaultOpen={false}>
           <TraceCollapsibleTrigger>
             <TraceLine>
-              <TraceIcon className="text-amber-600 dark:text-amber-400">
+              <TraceIcon>
                 <ShieldAlert className="size-3.5" />
               </TraceIcon>
-              <TraceTitle className="font-mono text-xs text-amber-700 dark:text-amber-300">
-                Denied {tool.toolName}
-              </TraceTitle>
+              <TraceTitle className="font-mono text-xs">Denied {tool.toolName}</TraceTitle>
             </TraceLine>
           </TraceCollapsibleTrigger>
           <TraceCollapsibleContent>
-            <div className="rounded-md border border-amber-500/20 bg-amber-500/10 p-2.5 font-mono text-[11px] leading-relaxed text-amber-700 dark:text-amber-300 whitespace-pre-wrap break-words">
+            <div className="rounded-md border border-border/40 bg-muted/40 p-2.5 font-mono text-[11px] leading-relaxed text-foreground whitespace-pre-wrap break-words">
               {tool.summary || "Operation denied by user or policy"}
             </div>
           </TraceCollapsibleContent>

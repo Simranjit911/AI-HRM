@@ -10,53 +10,7 @@ import React, {
 } from "react";
 import { useRouter } from "next/navigation";
 
-export interface AdminAttendanceData {
-  date: string;
-  records: Array<{
-    id: string;
-    employeeId: string;
-    userId: string;
-    name: string;
-    email: string;
-    employeeCode: string;
-    department: string;
-    designation: string;
-    checkInAt: string | null;
-    checkOutAt: string | null;
-    workedMinutes: number;
-    workedHours: string;
-    isLate: boolean;
-    isEarlyDeparture: boolean;
-    missingCheckout: boolean;
-    leaveType: string | null;
-    status: "PRESENT" | "LATE" | "CHECKED_OUT" | "MISSING_CHECKOUT" | "ON_LEAVE" | "NOT_CHECKED_IN";
-  }>;
-  stats: {
-    totalEmployees: number;
-    presentTotal: number;
-    onTimeCount: number;
-    lateCount: number;
-    checkedOutCount: number;
-    onLeaveCount: number;
-    notCheckedInCount: number;
-    attendanceRate: number;
-    onTimeRate: number;
-  };
-  chartData: Array<{
-    name: string;
-    count: number;
-    percentage: number;
-    color: string;
-  }>;
-}
-
 export interface AppContextType {
-  // Super Admin Attendance Slice
-  adminAttendance: AdminAttendanceData | null;
-  adminAttendanceLoading: boolean;
-  adminAttendanceError: string | null;
-  fetchAdminAttendance: () => Promise<void>;
-
   // Notifications slice
   notifications: { items: any[]; unreadCount: number } | null;
   notificationsLoading: boolean;
@@ -81,27 +35,6 @@ const AppContext = createContext<AppContextType | null>(null);
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [, startTransition] = useTransition();
-
-  // ==================== SUPER ADMIN ATTENDANCE ====================
-  const [adminAttendance, setAdminAttendance] = useState<AdminAttendanceData | null>(null);
-  const [adminAttendanceLoading, setAdminAttendanceLoading] = useState(false);
-  const [adminAttendanceError, setAdminAttendanceError] = useState<string | null>(null);
-
-  const fetchAdminAttendance = useCallback(async () => {
-    setAdminAttendanceLoading(true);
-    setAdminAttendanceError(null);
-    try {
-      const res = await fetch("/api/dashboard/attendance/admin");
-      if (!res.ok) throw new Error(`Failed to load attendance records (${res.status})`);
-      const data = await res.json();
-      setAdminAttendance(data);
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : "Failed to load admin attendance";
-      setAdminAttendanceError(message);
-    } finally {
-      setAdminAttendanceLoading(false);
-    }
-  }, []);
 
   // ==================== NOTIFICATIONS STATE ====================
   const [notifications, setNotifications] = useState<{ items: any[]; unreadCount: number } | null>(null);
@@ -169,9 +102,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           });
         });
 
-        if (pageKey === "dashboard" && adminAttendance !== null) {
-          await fetchAdminAttendance().catch(() => {});
-        } else if (pageKey === "notifications") {
+        if (pageKey === "notifications") {
           await fetchNotifications();
         } else if (pageKey === "employees") {
           await fetchUsers();
@@ -183,15 +114,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setPageLoading((prev) => ({ ...prev, [pageKey]: false }));
       }
     },
-    [router, adminAttendance, fetchAdminAttendance, fetchNotifications, fetchUsers]
+    [router, fetchNotifications, fetchUsers]
   );
 
   const value = useMemo<AppContextType>(
     () => ({
-      adminAttendance,
-      adminAttendanceLoading,
-      adminAttendanceError,
-      fetchAdminAttendance,
       notifications,
       notificationsLoading,
       notificationsError,
@@ -206,10 +133,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       refreshPage,
     }),
     [
-      adminAttendance,
-      adminAttendanceLoading,
-      adminAttendanceError,
-      fetchAdminAttendance,
       notifications,
       notificationsLoading,
       notificationsError,

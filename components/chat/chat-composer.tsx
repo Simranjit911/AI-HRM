@@ -37,6 +37,11 @@ export function ChatComposer({ onSend, onStop, isLoading, role }: ChatComposerPr
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    // Never submit while an IME composition (e.g. CJK input) is in progress
+    if (e.nativeEvent.isComposing || e.key === "Process") {
+      return;
+    }
+
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       handleSubmit();

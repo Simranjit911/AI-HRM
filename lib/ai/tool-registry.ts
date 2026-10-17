@@ -16,6 +16,7 @@ import {
   getMyTeamTool,
   getTeamAttendanceTool,
   getTeamLeaveRequestsTool,
+  findPendingLeaveRequestTool,
   approveLeaveRequestTool,
   rejectLeaveRequestTool,
   getTeamLeaveSummaryTool,
@@ -33,12 +34,17 @@ import {
 } from "./tools/admin";
 import { searchCompanyDocumentsTool } from "./tools/rag";
 
+export interface ToolPreflightResult {
+  summary: string;
+  details: Record<string, unknown>;
+}
+
 export interface ToolDefinition<T = any> {
   name: string;
   description: string;
   schema: z.ZodType<T>;
   requiresConfirmation: boolean;
-  summarizeForConfirmation?: (actor: any, input: T) => Promise<{ summary: string; details: Record<string, unknown> }>;
+  preflight?: (actor: any, input: T) => Promise<ToolPreflightResult>;
   execute: (actor: any, input: T) => Promise<any>;
 }
 
@@ -59,6 +65,7 @@ export const ALL_TOOLS: Record<string, ToolDefinition> = {
   getMyTeam: getMyTeamTool,
   getTeamAttendance: getTeamAttendanceTool,
   getTeamLeaveRequests: getTeamLeaveRequestsTool,
+  findPendingLeaveRequest: findPendingLeaveRequestTool,
   approveLeaveRequest: approveLeaveRequestTool,
   rejectLeaveRequest: rejectLeaveRequestTool,
   getTeamLeaveSummary: getTeamLeaveSummaryTool,
@@ -93,6 +100,7 @@ const MANAGER_TOOL_NAMES = [
   "getMyTeam",
   "getTeamAttendance",
   "getTeamLeaveRequests",
+  "findPendingLeaveRequest",
   "approveLeaveRequest",
   "rejectLeaveRequest",
   "getTeamLeaveSummary",
@@ -103,6 +111,7 @@ const ADMIN_TOOL_NAMES = [
   "getMyTeam",
   "getTeamAttendance",
   "getTeamLeaveRequests",
+  "findPendingLeaveRequest",
   "approveLeaveRequest",
   "rejectLeaveRequest",
   "getTeamLeaveSummary",

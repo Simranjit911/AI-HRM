@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import { HalfDay, LeaveRequestStatus, Role } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getEmployee } from "@/lib/services/employee-service";
 import {
@@ -46,7 +47,7 @@ export const getMyProfileTool = {
 
 export const getMyLeaveBalanceTool = {
   name: "getMyLeaveBalance",
-  description: "Check your current leave balances, entitled days, used days, and remaining balances by category for this year.",
+  description: "Check your current leave balances, leaveTypeId, entitled days, used days, and remaining balances by category for this year.",
   schema: z.object({
     year: z.number().int().optional(),
   }),
@@ -95,28 +96,120 @@ export const getMyLeaveRequestsTool = {
   },
 };
 
+async function resolveLeaveType(identifier: string) {
+  const trimmed = identifier.trim();
+
+  // 1. Exact ID match
+  let leaveType = await prisma.leaveType.findUnique({
+    where: { id: trimmed },
+  });
+  if (leaveType) return leaveType;
+
+  // 2. Check if identifier is actually a LeaveBalance ID
+  if (prisma.leaveBalance?.findUnique) {
+    const balance = await prisma.leaveBalance.findUnique({
+      where: { id: trimmed },
+      include: { leaveType: true },
+    });
+    if (balance?.leaveType) {
+      return balance.leaveType;
+    }
+  }
+
+  // 3. Exact case-insensitive match on category name
+  if (prisma.leaveType?.findFirst) {
+    leaveType = await prisma.leaveType.findFirst({
+      where: {
+        name: { equals: trimmed, mode: "insensitive" },
+      },
+    });
+    if (leaveType) return leaveType;
+
+    // 4. Partial / contains match on category name (e.g. "casual" -> "Casual Leave")
+    leaveType = await prisma.leaveType.findFirst({
+      where: {
+        name: { contains: trimmed, mode: "insensitive" },
+      },
+    });
+    if (leaveType) return leaveType;
+  }
+
+  return null;
+}
+
 export const createLeaveRequestTool = {
   name: "createLeaveRequest",
-  description: "Submit a new leave application. Requires explicit confirmation before committing.",
+  description:
+    "Submit a new leave application. Accepts leaveTypeId, balanceId, or category name (e.g. 'Casual Leave', 'casual', 'Sick Leave'). Requires explicit confirmation before committing.",
   schema: createLeaveRequestInputSchema,
   requiresConfirmation: true,
-  async summarizeForConfirmation(actor: ToolActor, input: z.infer<typeof createLeaveRequestInputSchema>) {
-    const leaveType = await prisma.leaveType.findUnique({ where: { id: input.leaveTypeId } });
-    const emp = await prisma.employee.findUnique({ where: { userId: actor.id } });
-    let calculatedDays = 0;
-    if (emp) {
-      try {
-        calculatedDays = await calculateLeaveDays(
-          new Date(input.startDate),
-          new Date(input.endDate),
-          input.halfDay
-        );
-      } catch {}
+  async preflight(actor: ToolActor, input: z.infer<typeof createLeaveRequestInputSchema>) {
+    const start = new Date(input.startDate);
+    const end = new Date(input.endDate);
+    if (end < start) {
+      throw new Error("End date cannot be earlier than start date");
     }
+
+    const [leaveType, emp] = await Promise.all([
+      resolveLeaveType(input.leaveTypeId),
+      prisma.employee.findUnique({
+        where: { userId: actor.id },
+        select: { id: true, employeeCode: true, user: { select: { name: true } } },
+      }),
+    ]);
+
+    if (!leaveType || !leaveType.isActive) {
+      throw new Error(
+        "Invalid or inactive leave type. Use getMyLeaveBalance to check the available leave categories."
+      );
+    }
+
+    // Normalize input to canonical leaveTypeId so confirmation card carries the real ID
+    input.leaveTypeId = leaveType.id;
+
+    if (!emp) {
+      throw new Error("Employee profile not found for the current user");
+    }
+
+    if (input.halfDay !== HalfDay.NONE) {
+      if (!leaveType.halfDaySupported) {
+        throw new Error("Half-day leave is not supported for this leave type");
+      }
+      if (start.getTime() !== end.getTime()) {
+        throw new Error("Half-day leave requests must be for a single date");
+      }
+    }
+
+    if (leaveType.requiresNote && (!input.reason || !input.reason.trim())) {
+      throw new Error(`A reason/note is required for ${leaveType.name}`);
+    }
+
+    const calculatedDays = await calculateLeaveDays(start, end, input.halfDay);
+    if (calculatedDays <= 0) {
+      throw new Error("The selected date range contains no working days");
+    }
+
+    const overlapping = await prisma.leaveRequest.findFirst({
+      where: {
+        employeeId: emp.id,
+        status: { in: [LeaveRequestStatus.PENDING, LeaveRequestStatus.APPROVED] },
+        startDate: { lte: end },
+        endDate: { gte: start },
+      },
+    });
+
+    if (overlapping) {
+      throw new Error(
+        "You already have a pending or approved leave request overlapping this date range"
+      );
+    }
+
     return {
-      summary: `Apply for ${calculatedDays || "several"} day(s) of ${leaveType?.name || "Leave"} from ${input.startDate} to ${input.endDate}`,
+      summary: `Apply for ${calculatedDays} day(s) of ${leaveType.name} from ${input.startDate} to ${input.endDate}`,
       details: {
-        leaveType: leaveType?.name || input.leaveTypeId,
+        employeeName: emp.user.name,
+        employeeCode: emp.employeeCode,
+        leaveType: leaveType.name,
         startDate: input.startDate,
         endDate: input.endDate,
         halfDay: input.halfDay,
@@ -126,8 +219,11 @@ export const createLeaveRequestTool = {
     };
   },
   async execute(actor: ToolActor, input: z.infer<typeof createLeaveRequestInputSchema>) {
+    const leaveType = await resolveLeaveType(input.leaveTypeId);
+    const resolvedLeaveTypeId = leaveType?.id || input.leaveTypeId;
+
     const res = await createLeaveRequest(actor, {
-      leaveTypeId: input.leaveTypeId,
+      leaveTypeId: resolvedLeaveTypeId,
       startDate: input.startDate,
       endDate: input.endDate,
       halfDay: input.halfDay,
@@ -149,17 +245,44 @@ export const cancelLeaveRequestTool = {
   description: "Cancel an existing leave request you submitted. Requires explicit confirmation.",
   schema: cancelLeaveRequestInputSchema,
   requiresConfirmation: true,
-  async summarizeForConfirmation(actor: ToolActor, input: z.infer<typeof cancelLeaveRequestInputSchema>) {
+  async preflight(actor: ToolActor, input: z.infer<typeof cancelLeaveRequestInputSchema>) {
     const req = await prisma.leaveRequest.findUnique({
       where: { id: input.leaveRequestId },
-      include: { leaveType: true },
+      include: {
+        leaveType: true,
+        employee: { include: { user: { select: { name: true } } } },
+      },
     });
+
+    if (!req) {
+      throw new Error(
+        "Leave request not found. Use getMyLeaveRequests to find the correct leaveRequestId."
+      );
+    }
+
+    if (req.status === LeaveRequestStatus.CANCELLED) {
+      throw new Error("This leave request is already cancelled");
+    }
+
+    const isOwner = req.employee.userId === actor.id;
+    const isAdmin = actor.role === Role.SYSTEM_ADMIN;
+    if (!isOwner && !isAdmin) {
+      throw new Error("You do not have permission to cancel this leave request");
+    }
+
+    const startDate = req.startDate.toISOString().split("T")[0];
+    const endDate = req.endDate.toISOString().split("T")[0];
+
     return {
-      summary: `Cancel ${req?.leaveType.name || "leave"} request from ${req?.startDate.toISOString().split("T")[0] || ""} to ${req?.endDate.toISOString().split("T")[0] || ""}`,
+      summary: `Cancel ${req.leaveType.name} request for ${req.employee.user.name} (${startDate} to ${endDate}, ${req.days.toNumber()} day(s), currently ${req.status.toLowerCase()})`,
       details: {
-        leaveRequestId: input.leaveRequestId,
-        currentStatus: req?.status,
-        days: req?.days.toNumber(),
+        leaveRequestId: req.id,
+        employeeName: req.employee.user.name,
+        leaveType: req.leaveType.name,
+        startDate,
+        endDate,
+        days: req.days.toNumber(),
+        currentStatus: req.status,
       },
     };
   },
@@ -246,15 +369,44 @@ export const requestAttendanceCorrectionTool = {
   description: "Request a correction for a past attendance record (e.g. missed check-out or incorrect timestamp). Requires explicit confirmation.",
   schema: requestAttendanceCorrectionInputSchema,
   requiresConfirmation: true,
-  async summarizeForConfirmation(actor: ToolActor, input: z.infer<typeof requestAttendanceCorrectionInputSchema>) {
+  async preflight(actor: ToolActor, input: z.infer<typeof requestAttendanceCorrectionInputSchema>) {
     const record = await prisma.attendanceRecord.findUnique({
       where: { id: input.attendanceRecordId },
+      include: { employee: { include: { user: { select: { name: true } } } } },
     });
+
+    if (!record) {
+      throw new Error(
+        "Attendance record not found. Use getMyAttendance to find the correct attendanceRecordId."
+      );
+    }
+
+    if (record.employee.userId !== actor.id && actor.role !== Role.SYSTEM_ADMIN) {
+      throw new Error("You can only request corrections for your own attendance records");
+    }
+
+    if (!input.reason || !input.reason.trim()) {
+      throw new Error("Correction reason is required");
+    }
+
+    if (
+      input.requestedCheckIn &&
+      input.requestedCheckOut &&
+      new Date(input.requestedCheckOut) < new Date(input.requestedCheckIn)
+    ) {
+      throw new Error("Requested checkout cannot be earlier than requested checkin");
+    }
+
+    const date = record.date.toISOString().split("T")[0];
+
     return {
-      summary: `Request attendance correction for ${record?.date.toISOString().split("T")[0] || input.attendanceRecordId}`,
+      summary: `Request attendance correction for ${record.employee.user.name} on ${date}`,
       details: {
         attendanceRecordId: input.attendanceRecordId,
-        date: record?.date.toISOString().split("T")[0],
+        employeeName: record.employee.user.name,
+        date,
+        currentCheckIn: record.checkInAt ? record.checkInAt.toISOString() : "None",
+        currentCheckOut: record.checkOutAt ? record.checkOutAt.toISOString() : "None",
         requestedCheckIn: input.requestedCheckIn || "Unchanged",
         requestedCheckOut: input.requestedCheckOut || "Unchanged",
         reason: input.reason,

@@ -168,9 +168,31 @@ export async function createLeaveRequest(actor: LeaveActor, input: CreateLeaveIn
 
   const employeeId = employee.id;
 
-  const leaveType = await prisma.leaveType.findUnique({
+  let leaveType = await prisma.leaveType.findUnique({
     where: { id: input.leaveTypeId },
   });
+
+  if (!leaveType || !leaveType.isActive) {
+    // Fallback: check if the provided identifier is a LeaveBalance ID
+    const balance = await prisma.leaveBalance.findUnique({
+      where: { id: input.leaveTypeId },
+      include: { leaveType: true },
+    });
+    if (balance?.leaveType && balance.leaveType.isActive) {
+      leaveType = balance.leaveType;
+    } else {
+      // Fallback: case-insensitive match on leave category name
+      leaveType = await prisma.leaveType.findFirst({
+        where: {
+          isActive: true,
+          OR: [
+            { name: { equals: input.leaveTypeId.trim(), mode: "insensitive" } },
+            { name: { contains: input.leaveTypeId.trim(), mode: "insensitive" } },
+          ],
+        },
+      });
+    }
+  }
 
   if (!leaveType || !leaveType.isActive) {
     throw new Error("Invalid or inactive leave type");
@@ -567,7 +589,8 @@ export async function listLeaveRequests(actor: LeaveActor, filters: ListLeaveFil
 }
 
 /**
- * Returns approved team leave requests for a given month calendar view.
+ * Returns approved and pending team leave requests for a given month calendar view.
+ * Pending entries are provisional and must never be treated as confirmed staffing events.
  */
 export async function getTeamLeaveCalendar(
   managerActor: LeaveActor,
@@ -589,7 +612,7 @@ export async function getTeamLeaveCalendar(
 
   return prisma.leaveRequest.findMany({
     where: {
-      status: LeaveRequestStatus.APPROVED,
+      status: { in: [LeaveRequestStatus.APPROVED, LeaveRequestStatus.PENDING] },
       employee: whereEmployee,
       startDate: { lte: endOfMonth },
       endDate: { gte: startOfMonth },
@@ -605,6 +628,63 @@ export async function getTeamLeaveCalendar(
     },
     orderBy: { startDate: "asc" },
   });
+}
+
+/**
+ * Resolves pending leave requests visible to the actor by employee name, email, or employee code.
+ * Used to obtain exact leave-request IDs before initiating a decision confirmation.
+ */
+export async function findPendingLeaveRequests(actor: LeaveActor, employeeQuery: string) {
+  const query = employeeQuery.trim();
+  const searchFilter: Prisma.EmployeeWhereInput = {
+    OR: [
+      { employeeCode: { equals: query, mode: "insensitive" } },
+      { user: { name: { contains: query, mode: "insensitive" } } },
+      { user: { email: { contains: query, mode: "insensitive" } } },
+    ],
+  };
+
+  let scopeFilter: Prisma.EmployeeWhereInput = {};
+  if (actor.role === Role.EMPLOYEE) {
+    scopeFilter = { userId: actor.id };
+  } else if (actor.role === Role.MANAGER) {
+    scopeFilter = {
+      OR: [
+        { userId: actor.id },
+        { manager: { userId: actor.id } },
+      ],
+    };
+  }
+
+  const requests = await prisma.leaveRequest.findMany({
+    where: {
+      status: LeaveRequestStatus.PENDING,
+      employee: { AND: [searchFilter, scopeFilter] },
+    },
+    include: {
+      leaveType: true,
+      employee: {
+        include: {
+          user: { select: { name: true, email: true } },
+          department: { select: { name: true } },
+        },
+      },
+    },
+    orderBy: { createdAt: "desc" },
+    take: 20,
+  });
+
+  return requests.map((r) => ({
+    leaveRequestId: r.id,
+    employeeName: r.employee.user.name,
+    employeeCode: r.employee.employeeCode,
+    department: r.employee.department?.name ?? null,
+    leaveType: r.leaveType.name,
+    startDate: r.startDate.toISOString().split("T")[0],
+    endDate: r.endDate.toISOString().split("T")[0],
+    days: r.days.toNumber(),
+    status: r.status,
+  }));
 }
 
 /**
@@ -661,6 +741,7 @@ export async function getLeaveSummary(actor: LeaveActor, employeeId?: string, ye
     year: targetYear,
     balances: balances.map((b) => ({
       id: b.id,
+      leaveTypeId: b.leaveTypeId,
       leaveTypeName: b.leaveType.name,
       entitledDays: b.entitledDays.toNumber(),
       usedDays: b.usedDays.toNumber(),

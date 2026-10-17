@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { LeaveRequestStatus } from "@prisma/client";
 import { toast } from "sonner";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -58,13 +59,17 @@ interface PendingRequestItem {
 }
 
 export function ApprovalsClient({ requests }: { requests: PendingRequestItem[] }) {
+  const router = useRouter();
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [decidedIds, setDecidedIds] = useState<Set<string>>(new Set());
   const [decisionModal, setDecisionModal] = useState<{
     request: PendingRequestItem;
     decision: "APPROVED" | "REJECTED";
   } | null>(null);
   const [comment, setComment] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const visibleRequests = requests.filter((r) => !decidedIds.has(r.id));
 
   const toggleSelect = (id: string) => {
     setSelectedIds((prev) => {
@@ -76,18 +81,19 @@ export function ApprovalsClient({ requests }: { requests: PendingRequestItem[] }
   };
 
   const toggleAll = () => {
-    if (selectedIds.size === requests.length) {
+    if (selectedIds.size === visibleRequests.length) {
       setSelectedIds(new Set());
     } else {
-      setSelectedIds(new Set(requests.map((r) => r.id)));
+      setSelectedIds(new Set(visibleRequests.map((r) => r.id)));
     }
   };
 
   const handleDecisionSubmit = async () => {
     if (!decisionModal) return;
     setIsSubmitting(true);
+    const decidedId = decisionModal.request.id;
     const formData = new FormData();
-    formData.set("id", decisionModal.request.id);
+    formData.set("id", decidedId);
     formData.set("decision", decisionModal.decision);
     formData.set("comment", comment);
 
@@ -98,22 +104,38 @@ export function ApprovalsClient({ requests }: { requests: PendingRequestItem[] }
       toast.error(res.error);
     } else {
       toast.success(res.message || "Request updated");
+      // Optimistically remove the decided row and clear its selection state
+      setDecidedIds((prev) => new Set(prev).add(decidedId));
+      setSelectedIds((prev) => {
+        const next = new Set(prev);
+        next.delete(decidedId);
+        return next;
+      });
       setDecisionModal(null);
       setComment("");
+      router.refresh();
     }
   };
 
   const handleBulkDecision = async (decision: "APPROVED" | "REJECTED") => {
     if (selectedIds.size === 0) return;
     setIsSubmitting(true);
-    const res = await decideManyLeaveAction(Array.from(selectedIds), decision);
+    const decided = Array.from(selectedIds);
+    const res = await decideManyLeaveAction(decided, decision);
     setIsSubmitting(false);
 
     if (!res.success) {
       toast.error(res.error);
     } else {
       toast.success(res.message);
+      // Optimistically remove all decided rows and reset selection
+      setDecidedIds((prev) => {
+        const next = new Set(prev);
+        for (const id of decided) next.add(id);
+        return next;
+      });
       setSelectedIds(new Set());
+      router.refresh();
     }
   };
 
@@ -156,7 +178,7 @@ export function ApprovalsClient({ requests }: { requests: PendingRequestItem[] }
           <div className="flex items-center justify-between">
             <CardTitle className="flex items-center gap-2 text-base font-semibold">
               <Clock className="size-4 text-amber-500" />
-              Pending Leave Applications ({requests.length})
+              Pending Leave Applications ({visibleRequests.length})
             </CardTitle>
             <Badge variant="outline" className="font-normal">
               Awaiting Action
@@ -167,7 +189,7 @@ export function ApprovalsClient({ requests }: { requests: PendingRequestItem[] }
           </CardDescription>
         </CardHeader>
         <CardContent>
-          {requests.length === 0 ? (
+          {visibleRequests.length === 0 ? (
             <Empty className="border border-dashed">
               <EmptyHeader>
                 <EmptyMedia variant="icon" className="text-emerald-600 dark:text-emerald-400">
@@ -187,7 +209,7 @@ export function ApprovalsClient({ requests }: { requests: PendingRequestItem[] }
                     <TableHead className="w-12">
                       <Checkbox
                         checked={
-                          selectedIds.size === requests.length && requests.length > 0
+                          selectedIds.size === visibleRequests.length && visibleRequests.length > 0
                             ? true
                             : selectedIds.size > 0
                             ? "indeterminate"
@@ -207,7 +229,7 @@ export function ApprovalsClient({ requests }: { requests: PendingRequestItem[] }
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {requests.map((req) => {
+                  {visibleRequests.map((req) => {
                     const startStr = new Date(req.startDate).toLocaleDateString();
                     const endStr = new Date(req.endDate).toLocaleDateString();
                     const isSelected = selectedIds.has(req.id);

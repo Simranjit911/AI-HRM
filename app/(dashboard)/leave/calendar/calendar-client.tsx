@@ -19,7 +19,7 @@ export function LeaveCalendarClient({
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Team Leave Calendar"
-        description="Monthly visibility into planned and approved time-off schedules."
+        description="Monthly visibility into approved and pending (provisional) time-off schedules."
         pageKey="leave-calendar"
       />
       <TeamCalendarCard
@@ -27,7 +27,7 @@ export function LeaveCalendarClient({
         month={initialMonth}
         year={initialYear}
         heading="Monthly Schedule"
-        description="Approved time-off for your selected month"
+        description="Approved and pending (provisional) time-off for your selected month"
       />
     </div>
   );

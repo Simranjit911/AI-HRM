@@ -18,6 +18,7 @@ export interface TeamLeaveEvent {
   id: string;
   startDate: Date | string;
   endDate: Date | string;
+  status: "APPROVED" | "PENDING" | "REJECTED" | "CANCELLED" | string;
   employee: {
     user: { name: string; email: string };
     department: { name: string } | null;
@@ -115,6 +116,9 @@ export function TeamCalendarCard({
     return Array.from(names);
   }, [events]);
 
+  const approvedCount = events.filter((e) => e.status === "APPROVED").length;
+  const pendingCount = events.filter((e) => e.status === "PENDING").length;
+
   const daysInMonth = new Date(year, month, 0).getDate();
   const firstDayOfWeek = new Date(year, month - 1, 1).getDay();
   const today = new Date();
@@ -132,7 +136,7 @@ export function TeamCalendarCard({
             {heading}
           </CardTitle>
           <CardDescription className="text-xs">
-            {description ?? "Approved time-off across the organization"}
+            {description ?? "Approved and pending (provisional) time-off"}
           </CardDescription>
         </div>
 
@@ -206,25 +210,38 @@ export function TeamCalendarCard({
                 </span>
 
                 <div className="flex flex-col gap-0.5 overflow-hidden">
-                  {visible.map((event) => (
-                    <div
-                      key={`${event.id}-${day}`}
-                      title={`${event.employee.user.name} — ${event.leaveType.name}${
-                        event.employee.department ? ` (${event.employee.department.name})` : ""
-                      }`}
-                      className="flex items-center gap-1 rounded border border-border/60 bg-muted/40 px-1 py-0.5"
-                    >
-                      <span
+                  {visible.map((event) => {
+                    const isPendingEvent = event.status === "PENDING";
+                    return (
+                      <div
+                        key={`${event.id}-${day}`}
+                        title={`${event.employee.user.name} — ${event.leaveType.name}${
+                          event.employee.department ? ` (${event.employee.department.name})` : ""
+                        }${isPendingEvent ? " · Pending (provisional)" : " · Approved"}`}
                         className={cn(
-                          "size-1.5 shrink-0 rounded-full",
-                          colorForLeaveType(event.leaveType.name)
+                          "flex items-center gap-1 rounded border px-1 py-0.5",
+                          isPendingEvent
+                            ? "border-dashed border-border/80 bg-muted/20 opacity-75"
+                            : "border-border/60 bg-muted/40"
                         )}
-                      />
-                      <span className="truncate text-[10px] font-medium leading-4">
-                        {event.employee.user.name}
-                      </span>
-                    </div>
-                  ))}
+                      >
+                        <span
+                          className={cn(
+                            "size-1.5 shrink-0 rounded-full",
+                            colorForLeaveType(event.leaveType.name)
+                          )}
+                        />
+                        <span className="truncate text-[10px] font-medium leading-4">
+                          {event.employee.user.name}
+                        </span>
+                        {isPendingEvent ? (
+                          <span className="ml-auto shrink-0 text-[9px] uppercase tracking-wide text-muted-foreground">
+                            Pending
+                          </span>
+                        ) : null}
+                      </div>
+                    );
+                  })}
                   {hiddenCount > 0 ? (
                     <span className="px-1 text-[10px] font-medium text-muted-foreground">
                       +{hiddenCount} more
@@ -240,7 +257,7 @@ export function TeamCalendarCard({
           <div className="flex flex-wrap items-center gap-3">
             {legendTypes.length === 0 ? (
               <span className="text-xs text-muted-foreground">
-                No approved leaves scheduled this month.
+                No approved or pending leaves scheduled this month.
               </span>
             ) : (
               legendTypes.map((name) => (
@@ -255,7 +272,7 @@ export function TeamCalendarCard({
             )}
           </div>
           <span className="text-xs text-muted-foreground">
-            {events.length} approved request{events.length === 1 ? "" : "s"}
+            {approvedCount} approved · {pendingCount} pending (provisional)
           </span>
         </div>
       </CardContent>

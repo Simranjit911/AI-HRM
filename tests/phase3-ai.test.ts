@@ -32,16 +32,44 @@ vi.mock("@/lib/prisma", () => {
       create: vi.fn(),
       findUnique: vi.fn(),
       update: vi.fn(),
+      updateMany: vi.fn().mockResolvedValue({ count: 1 }),
     },
     employee: {
-      findUnique: vi.fn().mockResolvedValue({ id: "emp-1", userId: "user-emp-1" }),
+      findUnique: vi.fn().mockResolvedValue({
+        id: "emp-1",
+        userId: "user-emp-1",
+        employeeCode: "EMP-0001",
+        managerId: "emp-1",
+        user: { name: "John Doe" },
+      }),
       findFirst: vi.fn(),
     },
     user: {
-      findUnique: vi.fn().mockResolvedValue({ id: "user-emp-1", name: "John Doe", role: "EMPLOYEE" }),
+      findUnique: vi.fn().mockResolvedValue({
+        id: "user-emp-1",
+        name: "John Doe",
+        role: "EMPLOYEE",
+        isActive: true,
+      }),
     },
     leaveType: {
-      findUnique: vi.fn().mockResolvedValue({ id: "lt-vacation", name: "Annual Vacation" }),
+      findUnique: vi.fn().mockResolvedValue({
+        id: "clv0leavetype00000000000001",
+        name: "Annual Vacation",
+        isActive: true,
+        halfDaySupported: true,
+        requiresNote: false,
+      }),
+    },
+    leaveRequest: {
+      findUnique: vi.fn(),
+      findFirst: vi.fn().mockResolvedValue(null),
+    },
+    workSchedule: {
+      findFirst: vi.fn().mockResolvedValue(null),
+    },
+    holiday: {
+      findMany: vi.fn().mockResolvedValue([]),
     },
     auditLog: {
       create: vi.fn(),
@@ -359,7 +387,7 @@ describe("Phase 3 AI & Document Chatbot Suite", () => {
         actor,
         "createLeaveRequest",
         {
-          leaveTypeId: "lt-vacation",
+          leaveTypeId: "clv0leavetype00000000000001",
           startDate: "2026-11-01",
           endDate: "2026-11-05",
           reason: "Annual vacation",
@@ -385,10 +413,29 @@ describe("Phase 3 AI & Document Chatbot Suite", () => {
         userId: "user-mgr-1",
         toolName: "approveLeaveRequest",
         status: ToolStatus.CONFIRMATION_REQUIRED,
-        input: { requestId: "req-101" },
+        input: { leaveRequestId: "clv0request000000000000001" },
       };
 
       vi.mocked(prisma.toolExecution.findUnique).mockResolvedValueOnce(mockExecution as any);
+      vi.mocked(prisma.user.findUnique).mockResolvedValueOnce({
+        id: "user-mgr-1",
+        isActive: true,
+        role: Role.MANAGER,
+      } as any);
+      vi.mocked(prisma.leaveRequest.findUnique).mockResolvedValueOnce({
+        id: "req-101",
+        status: "PENDING",
+        startDate: new Date("2026-11-01"),
+        endDate: new Date("2026-11-05"),
+        days: { toNumber: () => 4 },
+        employee: {
+          userId: "user-emp-1",
+          managerId: "emp-1",
+          employeeCode: "EMP-0001",
+          user: { name: "John Doe" },
+        },
+        leaveType: { name: "Annual Vacation" },
+      } as any);
       vi.mocked(prisma.toolExecution.update).mockResolvedValueOnce({
         id: "exec-pending-1",
         status: ToolStatus.SUCCESS,

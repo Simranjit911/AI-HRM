@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { useApp } from "@/context/app-context";
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import type { AdminAttendanceData } from "@/lib/services/dashboard-service";
 import {
   Card,
   CardContent,
@@ -39,7 +40,7 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart";
-import { SectionLoading, SectionErrorBox } from "@/components/ui/status-wrapper";
+import { SectionErrorBox } from "@/components/ui/status-wrapper";
 
 const STATUS_CHART_KEYS: Record<string, string> = {
   "On Time": "onTime",
@@ -50,56 +51,41 @@ const STATUS_CHART_KEYS: Record<string, string> = {
 };
 
 const STATUS_CHART_COLORS: Record<string, string> = {
-  emerald: "#10b981",
-  amber: "#f59e0b",
-  teal: "#14b8a6",
-  blue: "#3b82f6",
-  muted: "#94a3b8",
+  "chart-1": "var(--color-chart-1)",
+  "chart-2": "var(--color-chart-2)",
+  "chart-3": "var(--color-chart-3)",
+  "chart-4": "var(--color-chart-4)",
+  "chart-5": "var(--color-chart-5)",
+  muted: "var(--color-muted-foreground)",
 };
 
-export function AdminAttendanceMonitor() {
-  const {
-    adminAttendance,
-    adminAttendanceLoading,
-    adminAttendanceError,
-    fetchAdminAttendance,
-  } = useApp();
+export function AdminAttendanceMonitor({
+  initialData,
+}: {
+  initialData: AdminAttendanceData | null;
+}) {
+  const router = useRouter();
+  const [isRefreshing, startRefresh] = useTransition();
 
   const [search, setSearch] = useState("");
   const [filterStatus, setFilterStatus] = useState<string>("ALL");
 
-  useEffect(() => {
-    if (!adminAttendance) {
-      fetchAdminAttendance();
-    }
-  }, [adminAttendance, fetchAdminAttendance]);
+  const refresh = () => {
+    startRefresh(() => router.refresh());
+  };
 
-  if (adminAttendanceLoading && !adminAttendance) {
-    return <SectionLoading message="Loading live organization attendance records..." />;
-  }
-
-  if (adminAttendanceError && !adminAttendance) {
+  if (!initialData) {
     return (
       <SectionErrorBox
-        message={adminAttendanceError}
-        onRetry={() => fetchAdminAttendance()}
+        message="Failed to load live organization attendance records."
+        onRetry={refresh}
       />
     );
   }
 
-  const records = adminAttendance?.records || [];
-  const stats = adminAttendance?.stats || {
-    totalEmployees: 0,
-    presentTotal: 0,
-    onTimeCount: 0,
-    lateCount: 0,
-    checkedOutCount: 0,
-    onLeaveCount: 0,
-    notCheckedInCount: 0,
-    attendanceRate: 0,
-    onTimeRate: 0,
-  };
-  const chartData = adminAttendance?.chartData || [];
+  const records = initialData.records;
+  const stats = initialData.stats;
+  const chartData = initialData.chartData;
 
   const donutData = chartData
     .filter((item) => item.count > 0)
@@ -108,7 +94,7 @@ export function AdminAttendanceMonitor() {
       label: item.name,
       count: item.count,
       percentage: item.percentage,
-      fill: STATUS_CHART_COLORS[item.color] ?? "#94a3b8",
+      fill: STATUS_CHART_COLORS[item.color] ?? "var(--color-muted-foreground)",
     }));
 
   const donutConfig = donutData.reduce<ChartConfig>((acc, item) => {
@@ -151,15 +137,15 @@ export function AdminAttendanceMonitor() {
           <Button
             variant="outline"
             size="sm"
-            disabled={adminAttendanceLoading}
-            onClick={() => fetchAdminAttendance()}
+            disabled={isRefreshing}
+            onClick={refresh}
             className="self-start sm:self-auto"
           >
             <RefreshCw
               data-icon="inline-start"
-              className={adminAttendanceLoading ? "animate-spin text-primary" : undefined}
+              className={isRefreshing ? "animate-spin text-primary" : undefined}
             />
-            <span>{adminAttendanceLoading ? "Updating..." : "Update Live"}</span>
+            <span>{isRefreshing ? "Updating..." : "Update Live"}</span>
           </Button>
         </CardHeader>
 
@@ -252,7 +238,7 @@ export function AdminAttendanceMonitor() {
                     <span
                       className="h-2.5 w-2.5 shrink-0 rounded-full"
                       style={{
-                        backgroundColor: STATUS_CHART_COLORS[item.color] ?? "#94a3b8",
+                        backgroundColor: STATUS_CHART_COLORS[item.color] ?? "var(--color-muted-foreground)",
                       }}
                     />
                     <span className="truncate text-xs font-medium text-muted-foreground">

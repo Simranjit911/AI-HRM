@@ -15,6 +15,7 @@ import {
 } from "@/lib/services/attendance-service";
 import { listForUser } from "@/lib/services/announcement-service";
 import { listNotifications } from "@/lib/services/notification-service";
+import { getAdminAttendanceOverview } from "@/lib/services/dashboard-service";
 import { EmployeeDashboard } from "@/components/dashboard/employee-dashboard";
 import { ManagerDashboard } from "@/components/dashboard/manager-dashboard";
 import { AdminDashboard } from "@/components/dashboard/admin-dashboard";
@@ -52,6 +53,7 @@ export default async function DashboardPage(props: DashboardPageProps) {
       totalPendingLeaves,
       todayRecords,
       calEvents,
+      attendanceData,
     ] = await Promise.all([
       prisma.employee.count(),
       prisma.employee.count({ where: { status: EmploymentStatus.ACTIVE } }),
@@ -62,6 +64,10 @@ export default async function DashboardPage(props: DashboardPageProps) {
         select: { checkInAt: true, isLate: true },
       }),
       getTeamLeaveCalendar(user, calMonth, calYear),
+      getAdminAttendanceOverview(user).catch((err) => {
+        console.error("[Dashboard] Admin attendance preload failed:", err);
+        return null;
+      }),
     ]);
 
     const present = todayRecords.filter((r) => r.checkInAt !== null).length;
@@ -78,6 +84,7 @@ export default async function DashboardPage(props: DashboardPageProps) {
         calMonth={calMonth}
         calYear={calYear}
         calEvents={calEvents as any}
+        attendanceData={attendanceData}
       />
     );
   }

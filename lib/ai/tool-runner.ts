@@ -22,9 +22,34 @@ export interface ToolRunResult {
   payload?: unknown;
 }
 
+const CONFIRMATION_CLAIM_MARKER = "__AI_CONFIRMING__";
+
+function isDenialMessage(msg: string): boolean {
+  const lower = msg.toLowerCase();
+  return (
+    lower.includes("permission") ||
+    lower.includes("forbidden") ||
+    lower.includes("denied") ||
+    lower.includes("not permitted") ||
+    lower.includes("not allowed") ||
+    lower.includes("not authorized")
+  );
+}
+
+async function verifyActiveActor(actor: ToolActor): Promise<{ isActive: boolean; role: ToolActor["role"] } | null> {
+  const current = await prisma.user.findUnique({
+    where: { id: actor.id },
+    select: { isActive: true, role: true },
+  });
+  if (!current || !current.isActive) {
+    return null;
+  }
+  return current;
+}
+
 /**
  * Validates, authorizes, executes, and records a tool execution.
- * Enforces two-phase confirmation for mutating actions.
+ * Enforces two-phase confirmation for mutating actions with pre-flight validation.
  */
 export async function runTool(
   actor: ToolActor,
@@ -34,8 +59,35 @@ export async function runTool(
 ): Promise<ToolRunResult> {
   const start = Date.now();
 
-  // 1. Role verification
-  if (!isToolAllowedForRole(toolName, actor.role)) {
+  // 1. Active account + current DB role verification
+  const currentActor = await verifyActiveActor(actor);
+  if (!currentActor) {
+    const deniedExecution = await prisma.toolExecution.create({
+      data: {
+        ...(options.executionId ? { id: options.executionId } : {}),
+        conversationId: options.conversationId,
+        messageId: options.messageId,
+        userId: actor.id,
+        toolName,
+        input: (rawInput ?? {}) as any,
+        status: ToolStatus.DENIED,
+        errorMessage: "Account is inactive or no longer exists",
+        durationMs: Date.now() - start,
+      },
+    });
+
+    return {
+      executionId: deniedExecution.id,
+      toolName,
+      status: "DENIED",
+      error: "Your account is no longer active. Please contact your administrator.",
+    };
+  }
+
+  const effectiveActor: ToolActor = { ...actor, role: currentActor.role };
+
+  // 2. Role verification against the current DB role
+  if (!isToolAllowedForRole(toolName, effectiveActor.role)) {
     const deniedExecution = await prisma.toolExecution.create({
       data: {
         ...(options.executionId ? { id: options.executionId } : {}),
@@ -58,7 +110,7 @@ export async function runTool(
     };
   }
 
-  // 2. Tool definition lookup
+  // 3. Tool definition lookup
   const toolDef = getToolByName(toolName);
   if (!toolDef) {
     const failedExecution = await prisma.toolExecution.create({
@@ -83,7 +135,7 @@ export async function runTool(
     };
   }
 
-  // 3. Schema input validation
+  // 4. Schema input validation
   const parsed = toolDef.schema.safeParse(rawInput ?? {});
   if (!parsed.success) {
     const errorDetails = parsed.error.issues.map((i) => i.message).join(", ");
@@ -109,19 +161,39 @@ export async function runTool(
     };
   }
 
-  // 4. Two-phase confirmation: Prepare Phase A
+  // 5. Two-phase confirmation: Prepare Phase A with pre-flight validation
   if (toolDef.requiresConfirmation && !options.skipConfirmation) {
-    let summaryData = {
-      summary: `Execute action: ${toolName}`,
-      details: parsed.data as Record<string, unknown>,
-    };
+    let summaryData: { summary: string; details: Record<string, unknown> };
+    try {
+      summaryData = toolDef.preflight
+        ? await toolDef.preflight(effectiveActor, parsed.data)
+        : {
+            summary: `Execute action: ${toolName}`,
+            details: parsed.data as Record<string, unknown>,
+          };
+    } catch (preflightErr: unknown) {
+      const msg = preflightErr instanceof Error ? preflightErr.message : "Pre-flight validation failed";
+      const isDenied = isDenialMessage(msg);
+      const failedExecution = await prisma.toolExecution.create({
+        data: {
+          ...(options.executionId ? { id: options.executionId } : {}),
+          conversationId: options.conversationId,
+          messageId: options.messageId,
+          userId: actor.id,
+          toolName,
+          input: parsed.data as any,
+          status: isDenied ? ToolStatus.DENIED : ToolStatus.FAILED,
+          errorMessage: msg,
+          durationMs: Date.now() - start,
+        },
+      });
 
-    if (toolDef.summarizeForConfirmation) {
-      try {
-        summaryData = await toolDef.summarizeForConfirmation(actor, parsed.data);
-      } catch (sumErr) {
-        console.error(`Error generating confirmation summary for ${toolName}:`, sumErr);
-      }
+      return {
+        executionId: failedExecution.id,
+        toolName,
+        status: isDenied ? "DENIED" : "FAILED",
+        error: msg,
+      };
     }
 
     const confirmationPayload = {
@@ -153,9 +225,9 @@ export async function runTool(
     };
   }
 
-  // 5. Direct Execution (Non-mutating tools)
+  // 6. Direct Execution (Non-mutating tools)
   try {
-    const output = await toolDef.execute(actor, parsed.data);
+    const output = await toolDef.execute(effectiveActor, parsed.data);
     const durationMs = Date.now() - start;
 
     const successExecution = await prisma.toolExecution.create({
@@ -182,7 +254,7 @@ export async function runTool(
   } catch (err: unknown) {
     const durationMs = Date.now() - start;
     const msg = err instanceof Error ? err.message : "Service execution error";
-    const isDenied = msg.toLowerCase().includes("permission") || msg.toLowerCase().includes("forbidden") || msg.toLowerCase().includes("denied");
+    const isDenied = isDenialMessage(msg);
 
     const failedExecution = await prisma.toolExecution.create({
       data: {
@@ -209,6 +281,8 @@ export async function runTool(
 
 /**
  * Phase B: Executes a previously validated operation that was pending explicit user confirmation.
+ * Uses an atomic claim so concurrent approvals can never double-execute the same operation,
+ * and re-runs pre-flight validation against current database state before executing.
  */
 export async function executeConfirmedOperation(
   actor: ToolActor,
@@ -233,17 +307,46 @@ export async function executeConfirmedOperation(
     throw new Error(`Conflict: This operation is ${execution.status} and cannot be confirmed`);
   }
 
-  // Handle explicit cancellation / denial by user
+  // Active account verification against the database
+  const currentActor = await verifyActiveActor(actor);
+  if (!currentActor) {
+    await prisma.toolExecution.updateMany({
+      where: { id: executionId, status: ToolStatus.CONFIRMATION_REQUIRED, errorMessage: null },
+      data: {
+        status: ToolStatus.DENIED,
+        errorMessage: "Your account is no longer active. Operation cancelled.",
+        durationMs: Date.now() - start,
+      },
+    });
+    return {
+      success: false,
+      status: "DENIED",
+      toolName: execution.toolName,
+      error: "Your account is no longer active.",
+    };
+  }
+
+  const effectiveActor: ToolActor = { ...actor, role: currentActor.role };
+
+  // Explicit cancellation / denial by user — atomic conditional update
   if (action === "deny") {
-    const durationMs = Date.now() - start;
-    await prisma.toolExecution.update({
-      where: { id: executionId },
+    const denied = await prisma.toolExecution.updateMany({
+      where: {
+        id: executionId,
+        userId: actor.id,
+        status: ToolStatus.CONFIRMATION_REQUIRED,
+        errorMessage: null,
+      },
       data: {
         status: ToolStatus.DENIED,
         errorMessage: "Cancelled by user",
-        durationMs,
+        durationMs: Date.now() - start,
       },
     });
+
+    if (denied.count === 0) {
+      throw new Error("Conflict: This confirmation has already been resolved");
+    }
 
     return {
       success: true,
@@ -253,12 +356,31 @@ export async function executeConfirmedOperation(
     };
   }
 
-  if (!isToolAllowedForRole(execution.toolName, actor.role)) {
+  // Atomic claim prevents double execution from concurrent approvals
+  const claim = await prisma.toolExecution.updateMany({
+    where: {
+      id: executionId,
+      userId: actor.id,
+      status: ToolStatus.CONFIRMATION_REQUIRED,
+      errorMessage: null,
+    },
+    data: {
+      errorMessage: CONFIRMATION_CLAIM_MARKER,
+      durationMs: -1,
+    },
+  });
+
+  if (claim.count === 0) {
+    throw new Error("Conflict: This confirmation is already being processed or has been decided");
+  }
+
+  if (!isToolAllowedForRole(execution.toolName, effectiveActor.role)) {
     await prisma.toolExecution.update({
       where: { id: executionId },
       data: {
         status: ToolStatus.DENIED,
         errorMessage: "Role no longer permitted to confirm this operation",
+        durationMs: Date.now() - start,
       },
     });
     return {
@@ -276,6 +398,7 @@ export async function executeConfirmedOperation(
       data: {
         status: ToolStatus.FAILED,
         errorMessage: "Tool definition not found",
+        durationMs: Date.now() - start,
       },
     });
     return {
@@ -286,8 +409,33 @@ export async function executeConfirmedOperation(
     };
   }
 
+  // Re-run pre-flight validation against current database state before executing
   try {
-    const rawOutput = await toolDef.execute(actor, execution.input as any);
+    if (toolDef.preflight) {
+      await toolDef.preflight(effectiveActor, execution.input as any);
+    }
+  } catch (preflightErr: unknown) {
+    const msg = preflightErr instanceof Error ? preflightErr.message : "Pre-flight validation failed";
+    const isDenied = isDenialMessage(msg);
+    await prisma.toolExecution.update({
+      where: { id: executionId },
+      data: {
+        status: isDenied ? ToolStatus.DENIED : ToolStatus.FAILED,
+        errorMessage: msg,
+        durationMs: Date.now() - start,
+      },
+    });
+
+    return {
+      success: false,
+      status: isDenied ? "DENIED" : "FAILED",
+      toolName: execution.toolName,
+      error: msg,
+    };
+  }
+
+  try {
+    const rawOutput = await toolDef.execute(effectiveActor, execution.input as any);
     const durationMs = Date.now() - start;
 
     // Check if the service returned a failure ActionResult
@@ -320,6 +468,7 @@ export async function executeConfirmedOperation(
       data: {
         status: ToolStatus.SUCCESS,
         output: rawOutput as any,
+        errorMessage: null,
         durationMs,
       },
     });
@@ -346,7 +495,7 @@ export async function executeConfirmedOperation(
   } catch (err: unknown) {
     const durationMs = Date.now() - start;
     const msg = err instanceof Error ? err.message : "Service error during confirmed operation";
-    const isDenied = msg.toLowerCase().includes("permission") || msg.toLowerCase().includes("forbidden");
+    const isDenied = isDenialMessage(msg);
 
     await prisma.toolExecution.update({
       where: { id: executionId },
@@ -366,7 +515,6 @@ export async function executeConfirmedOperation(
   }
 }
 
-
 function formatSummary(toolName: string, output: any): string {
   if (toolName === "checkIn") return output?.message || "Checked in successfully";
   if (toolName === "checkOut") return output?.message || "Checked out successfully";
@@ -376,5 +524,6 @@ function formatSummary(toolName: string, output: any): string {
   if (toolName === "getMyTeam") return `Team headcount: ${output?.headcount || 0}`;
   if (toolName === "getTeamAttendance") return `Team attendance retrieved (${output?.totalRecords || 0} records)`;
   if (toolName === "searchEmployees") return `Found ${output?.total || 0} employees`;
+  if (toolName === "findPendingLeaveRequest") return `Found ${output?.matchesCount || 0} matching pending leave request(s)`;
   return `Tool ${toolName} completed successfully`;
 }

@@ -25,6 +25,7 @@ import {
 import { PageHeader } from "@/components/layout/page-header";
 import { StatCard } from "./stat-card";
 import { AdminAttendanceMonitor } from "./admin-attendance-monitor";
+import type { AdminAttendanceData } from "@/lib/services/dashboard-service";
 import {
   TeamCalendarCard,
   type TeamLeaveEvent,
@@ -76,6 +77,7 @@ interface AdminDashboardProps {
   calMonth: number;
   calYear: number;
   calEvents: TeamLeaveEvent[];
+  attendanceData: AdminAttendanceData | null;
 }
 
 export function AdminDashboard({
@@ -88,6 +90,7 @@ export function AdminDashboard({
   calMonth,
   calYear,
   calEvents,
+  attendanceData,
 }: AdminDashboardProps) {
   return (
     <div className="flex flex-col gap-6">
@@ -134,7 +137,7 @@ export function AdminDashboard({
         />
       </div>
 
-      <AdminAttendanceMonitor />
+      <AdminAttendanceMonitor initialData={attendanceData} />
 
       <div className="grid gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2">
@@ -229,7 +232,7 @@ export function AdminDashboard({
         monthParam="calMonth"
         yearParam="calYear"
         heading="Team Leave Calendar"
-        description="Approved time-off across the organization"
+        description="Approved and pending (provisional) time-off across the organization"
       />
     </div>
   );

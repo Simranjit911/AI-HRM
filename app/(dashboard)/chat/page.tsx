@@ -12,7 +12,7 @@ export default async function ChatPage() {
   const conversations = await listConversations(user.id);
 
   return (
-    <div className="-m-4 md:-m-8 flex h-[calc(100vh-4rem)] w-[calc(100%+2rem)] md:w-[calc(100%+4rem)] overflow-hidden">
+    <div className="-m-4 md:-m-8 flex flex-1 h-[calc(100%_+_2rem)] md:h-[calc(100%_+_4rem)] w-[calc(100%_+_2rem)] md:w-[calc(100%_+_4rem)] min-h-0 overflow-hidden">
       <ChatClient
         initialConversations={conversations as any}
         currentUser={{

@@ -230,7 +230,7 @@ export function ManagerDashboard({
         monthParam="calMonth"
         yearParam="calYear"
         heading="Team Leave Calendar"
-        description="Approved time-off for you and your direct reports"
+        description="Approved and pending (provisional) time-off for you and your direct reports"
       />
     </div>
   );

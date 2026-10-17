@@ -29,7 +29,10 @@ export interface ConversationSidebarProps {
   onSelect: (id: string) => void;
   onNew: () => void;
   onDelete: (id: string) => Promise<void>;
+  onCopyChat?: () => void;
+  isCopyDisabled?: boolean;
   isLoading?: boolean;
+  onToggleCollapse?: () => void;
 }
 
 export function ConversationSidebarContent({
@@ -57,19 +60,23 @@ export function ConversationSidebarContent({
   return (
     <div className="flex h-full w-full flex-col bg-card/40">
       {/* Header */}
-      <div className="flex items-center justify-between p-3.5 border-b border-border/60">
-        <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          Conversations
-        </span>
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={onNew}
-          className="h-7 gap-1 px-2.5 text-xs font-medium shadow-2xs"
-        >
-          <Plus className="size-3.5" />
-          New Chat
-        </Button>
+      <div className="flex items-center justify-between gap-2 p-3.5 border-b border-border/60">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground truncate">
+            Conversations
+          </span>
+        </div>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={onNew}
+            className="h-7 gap-1 px-2.5 text-xs font-medium shadow-2xs"
+          >
+            <Plus className="size-3.5" />
+            New Chat
+          </Button>
+        </div>
       </div>
 
       {/* List */}
@@ -154,10 +161,20 @@ export function ConversationSidebarContent({
   );
 }
 
-export function ConversationSidebar(props: ConversationSidebarProps) {
+export function ConversationSidebar({
+  collapsed,
+  ...props
+}: ConversationSidebarProps & { collapsed?: boolean }) {
   return (
-    <div className="hidden md:flex w-72 h-full flex-col border-r border-border/60 shrink-0">
-      <ConversationSidebarContent {...props} />
+    <div
+      className={cn(
+        "hidden md:flex h-full flex-col border-r border-border/60 shrink-0 transition-all duration-300 ease-in-out overflow-hidden",
+        collapsed ? "w-0 border-r-0 opacity-0 pointer-events-none" : "w-72 opacity-100"
+      )}
+    >
+      <div className="w-72 h-full flex flex-col">
+        <ConversationSidebarContent {...props} />
+      </div>
     </div>
   );
 }

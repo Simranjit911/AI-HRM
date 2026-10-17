@@ -41,6 +41,7 @@ import {
 import { AttendanceWidget } from "@/components/dashboard/attendance-widget";
 import { PageHeader } from "@/components/layout/page-header";
 import { AdminAttendanceMonitor } from "@/components/dashboard/admin-attendance-monitor";
+import type { AdminAttendanceData } from "@/lib/services/dashboard-service";
 import { createCorrectionAction } from "./actions";
 
 interface AttendanceRecordItem {
@@ -78,11 +79,13 @@ export function AttendanceClient({
   todayRecord,
   records,
   summary,
+  adminAttendance = null,
 }: {
   role?: Role;
   todayRecord: any;
   records: AttendanceRecordItem[];
   summary: MonthlySummaryData;
+  adminAttendance?: AdminAttendanceData | null;
 }) {
   const [correctionTarget, setCorrectionTarget] = useState<AttendanceRecordItem | null>(null);
   const [requestedIn, setRequestedIn] = useState("");
@@ -134,7 +137,7 @@ export function AttendanceClient({
         pageKey="attendance"
       />
 
-      {isSuperAdmin && <AdminAttendanceMonitor />}
+      {isSuperAdmin && <AdminAttendanceMonitor initialData={adminAttendance} />}
 
       <div className="grid gap-6 md:grid-cols-3">
         {/* Today's Widget */}

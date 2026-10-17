@@ -210,6 +210,17 @@ export async function getRecentMessagesForContext(conversationId: string, limit:
 }
 
 /**
+ * Loads the most recent user message in a conversation. Used by retry flows so the
+ * original user turn is not duplicated.
+ */
+export async function getLastUserMessage(conversationId: string) {
+  return prisma.chatMessage.findFirst({
+    where: { conversationId, role: ChatRole.USER },
+    orderBy: { createdAt: "desc" },
+  });
+}
+
+/**
  * Updates a conversation's title capped at 60 characters.
  */
 export async function updateConversationTitle(
