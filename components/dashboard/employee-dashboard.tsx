@@ -140,7 +140,7 @@ export function EmployeeDashboard({
               </CardDescription>
             </div>
             <Button asChild variant="ghost" size="sm">
-              <Link href="/leave">
+              <Link href="/leaves">
                 View All <ArrowRight data-icon="inline-end" />
               </Link>
             </Button>

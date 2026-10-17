@@ -35,8 +35,8 @@ import {
 
 const TEAM_SHORTCUTS: Array<{ href: string; label: string; icon: LucideIcon }> = [
   { href: "/my-team", label: "View Direct Reports", icon: Users },
-  { href: "/leave/calendar", label: "Monthly Team Calendar", icon: CalendarDays },
-  { href: "/admin/invites", label: "Invite Team Member", icon: UserPlus },
+  { href: "/leaves/calendar", label: "Monthly Team Calendar", icon: CalendarDays },
+  { href: "/employees/invite", label: "Invite Team Member", icon: UserPlus },
 ];
 
 interface ManagerDashboardProps {
@@ -150,7 +150,7 @@ export function ManagerDashboard({
               </CardDescription>
             </div>
             <Button asChild variant="ghost" size="sm">
-              <Link href="/approvals">
+              <Link href="/leaves/approvals">
                 Open Queue <ArrowRight data-icon="inline-end" />
               </Link>
             </Button>
@@ -186,7 +186,7 @@ export function ManagerDashboard({
                       </p>
                     </div>
                     <Button asChild size="sm" variant="outline">
-                      <Link href="/approvals">Review</Link>
+                      <Link href="/leaves/approvals">Review</Link>
                     </Button>
                   </div>
                 ))}

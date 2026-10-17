@@ -15,10 +15,10 @@ import {
 } from "@/lib/services/attendance-service";
 import { listForUser } from "@/lib/services/announcement-service";
 import { listNotifications } from "@/lib/services/notification-service";
-import { getAdminAttendanceOverview } from "@/lib/services/dashboard-service";
+import { getAdminAttendanceOverview, getAdminHRAnalytics } from "@/lib/services/dashboard-service";
 import { EmployeeDashboard } from "@/components/dashboard/employee-dashboard";
 import { ManagerDashboard } from "@/components/dashboard/manager-dashboard";
-import { AdminDashboard } from "@/components/dashboard/admin-dashboard";
+import { AdminHRAnalyticsDashboard } from "@/components/dashboard/admin-hr-analytics-dashboard";
 
 interface DashboardPageProps {
   searchParams: Promise<{
@@ -44,47 +44,18 @@ export default async function DashboardPage(props: DashboardPageProps) {
       : now.getFullYear();
 
   if (user.role === Role.SYSTEM_ADMIN) {
-    const todayOrg = getOrgDateTime();
-
-    const [
-      totalEmployees,
-      activeEmployees,
-      departments,
-      totalPendingLeaves,
-      todayRecords,
-      calEvents,
-      attendanceData,
-    ] = await Promise.all([
-      prisma.employee.count(),
-      prisma.employee.count({ where: { status: EmploymentStatus.ACTIVE } }),
-      listDepartments(),
-      prisma.leaveRequest.count({ where: { status: LeaveRequestStatus.PENDING } }),
-      prisma.attendanceRecord.findMany({
-        where: { date: todayOrg.dateOnly },
-        select: { checkInAt: true, isLate: true },
-      }),
+    const [analytics, calEvents] = await Promise.all([
+      getAdminHRAnalytics(user),
       getTeamLeaveCalendar(user, calMonth, calYear),
-      getAdminAttendanceOverview(user).catch((err) => {
-        console.error("[Dashboard] Admin attendance preload failed:", err);
-        return null;
-      }),
     ]);
 
-    const present = todayRecords.filter((r) => r.checkInAt !== null).length;
-    const late = todayRecords.filter((r) => r.isLate).length;
-
     return (
-      <AdminDashboard
+      <AdminHRAnalyticsDashboard
         user={user}
-        totalEmployees={totalEmployees}
-        activeEmployees={activeEmployees}
-        departments={departments as any}
-        totalPendingLeaves={totalPendingLeaves}
-        todayAttendance={{ present, late }}
+        analytics={analytics}
         calMonth={calMonth}
         calYear={calYear}
         calEvents={calEvents as any}
-        attendanceData={attendanceData}
       />
     );
   }
@@ -109,12 +80,21 @@ export default async function DashboardPage(props: DashboardPageProps) {
       (e) => e.status === EmploymentStatus.ACTIVE
     ).length;
 
+    const serializedPending = pendingApprovalsData.items.map((item) => ({
+      ...item,
+      days: Number(item.days),
+      leaveType: {
+        ...item.leaveType,
+        defaultDaysPerYear: Number(item.leaveType.defaultDaysPerYear),
+      },
+    }));
+
     return (
       <ManagerDashboard
         user={user}
         teamHeadcount={teamData.total}
         activeHeadcount={activeCount}
-        pendingApprovals={pendingApprovalsData.items as any}
+        pendingApprovals={serializedPending as any}
         todayTeamAttendance={todayTeamAttendance as any}
         calMonth={calMonth}
         calYear={calYear}
@@ -138,12 +118,21 @@ export default async function DashboardPage(props: DashboardPageProps) {
     listNotifications(user.id, 5),
   ]);
 
+  const serializedRecent = recentLeavesData.items.map((item) => ({
+    ...item,
+    days: Number(item.days),
+    leaveType: {
+      ...item.leaveType,
+      defaultDaysPerYear: Number(item.leaveType.defaultDaysPerYear),
+    },
+  }));
+
   return (
     <EmployeeDashboard
       user={user}
       todayRecord={todayRecord as any}
       leaveSummary={leaveSummary}
-      recentLeaves={recentLeavesData.items as any}
+      recentLeaves={serializedRecent as any}
       announcements={announcements as any}
       recentNotifications={notifications as any}
     />

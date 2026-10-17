@@ -1,30 +1,11 @@
-import { Role } from "@prisma/client";
-import { assertRole } from "@/lib/auth/session";
-import { getTeamLeaveCalendar } from "@/lib/services/leave-service";
-import { LeaveCalendarClient } from "./calendar-client";
+import { redirect } from "next/navigation";
+import { buildQueryString } from "@/lib/route-redirect";
 
-interface CalendarPageProps {
-  searchParams: Promise<{
-    month?: string;
-    year?: string;
-  }>;
+interface LegacyPageProps {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }
 
-export default async function LeaveCalendarPage(props: CalendarPageProps) {
-  const actor = await assertRole(Role.MANAGER, Role.SYSTEM_ADMIN);
-  const searchParams = await props.searchParams;
-
-  const now = new Date();
-  const month = parseInt(searchParams.month || String(now.getMonth() + 1), 10);
-  const year = parseInt(searchParams.year || String(now.getFullYear()), 10);
-
-  const events = await getTeamLeaveCalendar(actor, month, year);
-
-  return (
-    <LeaveCalendarClient
-      events={events as any}
-      initialMonth={month}
-      initialYear={year}
-    />
-  );
+export default async function LegacyLeaveCalendarPage(props: LegacyPageProps) {
+  const params = props.searchParams ? await props.searchParams : undefined;
+  redirect(`/leaves/calendar${buildQueryString(params)}`);
 }

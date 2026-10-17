@@ -301,7 +301,7 @@ export async function createLeaveRequest(actor: LeaveActor, input: CreateLeaveIn
       type: NotificationType.LEAVE_APPLIED,
       title: "New Leave Application",
       body: `${employee.user.name} applied for ${calculatedDays} day(s) of ${leaveType.name}.`,
-      linkUrl: "/approvals",
+      linkUrl: "/leaves/approvals",
       actorUserId: actor.id,
       resourceType: "LeaveRequest",
       resourceId: request.id,
@@ -431,7 +431,7 @@ export async function decideLeaveRequest(
         type: NotificationType.LEAVE_DECISION,
         title: `Leave Request ${decision === LeaveRequestStatus.APPROVED ? "Approved" : "Rejected"}`,
         body: `Your request for ${request.days} day(s) of ${request.leaveType.name} was ${decision.toLowerCase()}.`,
-        linkUrl: "/leave",
+        linkUrl: "/leaves",
         actorUserId: actor.id,
         resourceType: "LeaveRequest",
         resourceId: id,
@@ -699,7 +699,16 @@ export async function getLeaveSummary(actor: LeaveActor, employeeId?: string, ye
       where: { userId: actor.id },
       select: { id: true },
     });
-    if (!emp) throw new Error("Employee profile not found");
+    if (!emp) {
+      if (actor.role === Role.SYSTEM_ADMIN || actor.role === Role.MANAGER) {
+        return {
+          year: targetYear,
+          balances: [],
+          totalPendingDays: 0,
+        };
+      }
+      throw new Error("Employee profile not found");
+    }
     targetEmployeeId = emp.id;
   } else {
     const allowed = await canAccessEmployee(actor, targetEmployeeId);

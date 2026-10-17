@@ -46,14 +46,14 @@ const departmentChartConfig = {
 } satisfies ChartConfig;
 
 const ADMIN_SHORTCUTS: Array<{ href: string; label: string; icon: LucideIcon }> = [
-  { href: "/admin/employees", label: "Employees", icon: Users },
-  { href: "/admin/departments", label: "Departments", icon: Building2 },
-  { href: "/admin/invites", label: "Invites & Access", icon: UserPlus },
-  { href: "/approvals", label: "Approvals", icon: Calendar },
-  { href: "/leave/calendar", label: "Team Calendar", icon: CalendarDays },
-  { href: "/admin/leave-types", label: "Leave Types", icon: FileText },
-  { href: "/admin/schedule", label: "Work Schedule", icon: CalendarClock },
-  { href: "/admin/holidays", label: "Holidays", icon: Calendar },
+  { href: "/employees", label: "Employees", icon: Users },
+  { href: "/departments", label: "Departments", icon: Building2 },
+  { href: "/employees/invite", label: "Invites & Access", icon: UserPlus },
+  { href: "/leaves/approvals", label: "Approvals", icon: Calendar },
+  { href: "/leaves/calendar", label: "Team Calendar", icon: CalendarDays },
+  { href: "/leaves/types", label: "Leave Types", icon: FileText },
+  { href: "/leaves/schedules", label: "Work Schedule", icon: CalendarClock },
+  { href: "/leaves/holidays", label: "Holidays", icon: Calendar },
   { href: "/documents", label: "Documents", icon: FileText },
 ];
 
@@ -152,7 +152,7 @@ export function AdminDashboard({
               </CardDescription>
             </div>
             <Button asChild variant="ghost" size="sm">
-              <Link href="/admin/departments">
+              <Link href="/departments">
                 Manage <ArrowRight data-icon="inline-end" />
               </Link>
             </Button>

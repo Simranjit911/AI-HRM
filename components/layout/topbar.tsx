@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Role } from "@prisma/client";
 import { UserMenu } from "./user-menu";
@@ -9,6 +10,8 @@ import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
 import { findActiveNav } from "./nav-items";
 import { NavIcon } from "./nav-icon";
+import { cn } from "@/lib/utils";
+import { ChevronRight } from "lucide-react";
 
 interface TopbarProps {
   user: {
@@ -37,13 +40,36 @@ export function Topbar({ user, unreadCount = 0 }: TopbarProps) {
           ) : null}
           <div className="flex min-w-0 flex-col justify-center">
             {active ? (
-              <span className="hidden text-[10px] font-semibold uppercase tracking-[0.1em] text-muted-foreground/60 md:block">
-                {active.groupLabel}
+              <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <span className="hidden text-[10px] font-semibold uppercase tracking-[0.1em] text-muted-foreground/60 md:inline">
+                  {active.groupLabel}
+                </span>
+                <ChevronRight className="hidden size-3 text-muted-foreground/40 md:inline" />
+                <Link
+                  href={active.item.href}
+                  className={cn(
+                    "font-medium transition-colors hover:text-foreground",
+                    !active.subItem || active.subItem.href === active.item.href
+                      ? "font-semibold text-foreground"
+                      : "text-muted-foreground"
+                  )}
+                >
+                  {active.item.title}
+                </Link>
+                {active.subItem && active.subItem.href !== active.item.href ? (
+                  <>
+                    <ChevronRight className="size-3 text-muted-foreground/40" />
+                    <span className="truncate font-semibold text-foreground">
+                      {active.subItem.title}
+                    </span>
+                  </>
+                ) : null}
+              </nav>
+            ) : (
+              <span className="truncate text-sm font-semibold leading-tight tracking-tight">
+                HR Portal
               </span>
-            ) : null}
-            <span className="truncate text-sm font-semibold leading-tight tracking-tight">
-              {active?.item.title ?? "HR Portal"}
-            </span>
+            )}
           </div>
         </div>
       </div>

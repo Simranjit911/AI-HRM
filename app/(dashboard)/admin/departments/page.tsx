@@ -1,11 +1,11 @@
-import { Role } from "@prisma/client";
-import { assertRole } from "@/lib/auth/session";
-import { listDepartments } from "@/lib/services/department-service";
-import { DepartmentClient } from "./department-client";
+import { redirect } from "next/navigation";
+import { buildQueryString } from "@/lib/route-redirect";
 
-export default async function DepartmentsPage() {
-  await assertRole(Role.SYSTEM_ADMIN);
-  const departments = await listDepartments();
+interface LegacyPageProps {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+}
 
-  return <DepartmentClient departments={departments} />;
+export default async function LegacyAdminDepartmentsPage(props: LegacyPageProps) {
+  const params = props.searchParams ? await props.searchParams : undefined;
+  redirect(`/departments${buildQueryString(params)}`);
 }

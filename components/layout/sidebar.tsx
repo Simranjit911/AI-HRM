@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Role } from "@prisma/client";
-import { NAV_GROUPS, findActiveNavItem } from "./nav-items";
+import { NAV_GROUPS, findActiveNav } from "./nav-items";
 import { NavIcon } from "./nav-icon";
 import { cn } from "@/lib/utils";
 import {
@@ -16,9 +16,17 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarMenuSub,
+  SidebarMenuSubButton,
+  SidebarMenuSubItem,
   SidebarRail,
 } from "@/components/ui/sidebar";
-import { Layers } from "lucide-react";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
+import { ChevronRight, Layers } from "lucide-react";
 
 const ROLE_LABELS: Record<Role, string> = {
   [Role.SYSTEM_ADMIN]: "Administrator",
@@ -33,7 +41,7 @@ interface SidebarProps {
 export function Sidebar({ role }: SidebarProps) {
   const pathname = usePathname();
   const groups = NAV_GROUPS[role] || [];
-  const activeItem = findActiveNavItem(role, pathname);
+  const activeMatch = findActiveNav(role, pathname);
 
   return (
     <ShadcnSidebar collapsible="icon" className="border-r border-sidebar-border/60">
@@ -64,28 +72,86 @@ export function Sidebar({ role }: SidebarProps) {
             </SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu className="gap-0.5">
-                {group.items.map((item) => (
-                  <SidebarMenuItem key={item.href}>
-                    <SidebarMenuButton
-                      asChild
-                      isActive={activeItem?.href === item.href}
-                      tooltip={item.title}
-                      className={cn(
-                        "relative text-sidebar-foreground/75 transition-colors",
-                        "hover:bg-sidebar-accent/70 hover:text-sidebar-foreground",
-                        "data-active:bg-sidebar-primary/10 data-active:font-semibold data-active:text-sidebar-primary data-active:shadow-xs",
-                        "data-active:[&_svg]:text-sidebar-primary",
-                        "before:absolute before:left-0 before:top-1/2 before:h-4 before:w-[3px] before:-translate-y-1/2 before:rounded-full before:bg-sidebar-primary before:opacity-0 before:transition-opacity",
-                        "data-active:before:opacity-100"
-                      )}
-                    >
-                      <Link href={item.href}>
-                        <NavIcon name={item.iconName} />
-                        <span>{item.title}</span>
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                ))}
+                {group.items.map((item) => {
+                  const hasSubItems = Boolean(item.items && item.items.length > 0);
+                  const isItemActive = activeMatch?.item.href === item.href;
+
+                  if (hasSubItems) {
+                    return (
+                      <Collapsible
+                        key={item.href}
+                        asChild
+                        defaultOpen={isItemActive}
+                        className="group/collapsible"
+                      >
+                        <SidebarMenuItem>
+                          <CollapsibleTrigger asChild>
+                            <SidebarMenuButton
+                              tooltip={item.title}
+                              isActive={isItemActive}
+                              className={cn(
+                                "relative text-sidebar-foreground/75 transition-colors",
+                                "hover:bg-sidebar-accent/70 hover:text-sidebar-foreground",
+                                "data-active:bg-sidebar-primary/10 data-active:font-semibold data-active:text-sidebar-primary data-active:shadow-xs",
+                                "data-active:[&_svg]:text-sidebar-primary"
+                              )}
+                            >
+                              <NavIcon name={item.iconName} />
+                              <span>{item.title}</span>
+                              <ChevronRight className="ml-auto size-4 transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90 group-data-[collapsible=icon]:hidden" />
+                            </SidebarMenuButton>
+                          </CollapsibleTrigger>
+                          <CollapsibleContent className="group-data-[collapsible=icon]:hidden">
+                            <SidebarMenuSub className="my-0.5 ml-4 mr-0 border-l border-sidebar-border/60 pl-2">
+                              {item.items!.map((subItem) => {
+                                const isSubActive =
+                                  activeMatch?.subItem?.href === subItem.href ||
+                                  (!activeMatch?.subItem && isItemActive && subItem.href === item.href);
+
+                                return (
+                                  <SidebarMenuSubItem key={subItem.href}>
+                                    <SidebarMenuSubButton
+                                      asChild
+                                      isActive={isSubActive}
+                                      className="text-xs transition-colors hover:text-sidebar-foreground data-active:font-semibold data-active:text-sidebar-primary"
+                                    >
+                                      <Link href={subItem.href}>
+                                        <span>{subItem.title}</span>
+                                      </Link>
+                                    </SidebarMenuSubButton>
+                                  </SidebarMenuSubItem>
+                                );
+                              })}
+                            </SidebarMenuSub>
+                          </CollapsibleContent>
+                        </SidebarMenuItem>
+                      </Collapsible>
+                    );
+                  }
+
+                  return (
+                    <SidebarMenuItem key={item.href}>
+                      <SidebarMenuButton
+                        asChild
+                        isActive={isItemActive}
+                        tooltip={item.title}
+                        className={cn(
+                          "relative text-sidebar-foreground/75 transition-colors",
+                          "hover:bg-sidebar-accent/70 hover:text-sidebar-foreground",
+                          "data-active:bg-sidebar-primary/10 data-active:font-semibold data-active:text-sidebar-primary data-active:shadow-xs",
+                          "data-active:[&_svg]:text-sidebar-primary",
+                          "before:absolute before:left-0 before:top-1/2 before:h-4 before:w-[3px] before:-translate-y-1/2 before:rounded-full before:bg-sidebar-primary before:opacity-0 before:transition-opacity",
+                          "data-active:before:opacity-100"
+                        )}
+                      >
+                        <Link href={item.href}>
+                          <NavIcon name={item.iconName} />
+                          <span>{item.title}</span>
+                        </Link>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  );
+                })}
               </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>

@@ -1,32 +1,11 @@
-import { assertAuth } from "@/lib/auth/session";
-import { prisma } from "@/lib/prisma";
-import { getLeaveSummary, listLeaveRequests } from "@/lib/services/leave-service";
-import { LeaveClient } from "./leave-client";
+import { redirect } from "next/navigation";
+import { buildQueryString } from "@/lib/route-redirect";
 
-export default async function LeavePage() {
-  const actor = await assertAuth();
+interface LegacyPageProps {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+}
 
-  const [summary, requestsData, leaveTypes] = await Promise.all([
-    getLeaveSummary(actor),
-    listLeaveRequests(actor, { pageSize: 50 }),
-    prisma.leaveType.findMany({
-      where: { isActive: true },
-      select: {
-        id: true,
-        name: true,
-        halfDaySupported: true,
-        requiresNote: true,
-      },
-      orderBy: { name: "asc" },
-    }),
-  ]);
-
-  return (
-    <LeaveClient
-      balances={summary.balances}
-      requests={requestsData.items as any}
-      totalPendingDays={summary.totalPendingDays}
-      leaveTypes={leaveTypes}
-    />
-  );
+export default async function LegacyLeavePage(props: LegacyPageProps) {
+  const params = props.searchParams ? await props.searchParams : undefined;
+  redirect(`/leaves${buildQueryString(params)}`);
 }

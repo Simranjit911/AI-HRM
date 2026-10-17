@@ -1,14 +1,11 @@
-import { Role } from "@prisma/client";
-import { assertRole } from "@/lib/auth/session";
-import { prisma } from "@/lib/prisma";
-import { HolidaysClient } from "./holidays-client";
+import { redirect } from "next/navigation";
+import { buildQueryString } from "@/lib/route-redirect";
 
-export default async function HolidaysPage() {
-  await assertRole(Role.SYSTEM_ADMIN);
+interface LegacyPageProps {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+}
 
-  const holidays = await prisma.holiday.findMany({
-    orderBy: { date: "asc" },
-  });
-
-  return <HolidaysClient holidays={holidays as any} />;
+export default async function LegacyAdminHolidaysPage(props: LegacyPageProps) {
+  const params = props.searchParams ? await props.searchParams : undefined;
+  redirect(`/leaves/holidays${buildQueryString(params)}`);
 }

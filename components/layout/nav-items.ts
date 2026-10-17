@@ -1,5 +1,11 @@
 import { Role } from "@prisma/client";
 
+export interface NavSubItem {
+  title: string;
+  href: string;
+  badge?: string;
+}
+
 export interface NavItem {
   title: string;
   href: string;
@@ -14,6 +20,7 @@ export interface NavItem {
     | "Clock"
     | "Sparkles";
   badge?: string;
+  items?: NavSubItem[];
 }
 
 export interface NavGroup {
@@ -27,25 +34,40 @@ export const NAV_GROUPS: Record<Role, NavGroup[]> = {
       label: "Overview",
       items: [
         { title: "Dashboard", href: "/dashboard", iconName: "LayoutDashboard" },
-        { title: "AI Assistant", href: "/chat", iconName: "Sparkles" },
+        { title: "AI Assistant", href: "/ai-assistant", iconName: "Sparkles" },
       ],
     },
     {
-      label: "People & Org",
+      label: "People & Organization",
       items: [
-        { title: "Employees", href: "/admin/employees", iconName: "Users" },
-        { title: "Departments", href: "/admin/departments", iconName: "ShieldCheck" },
-        { title: "Invites & Access", href: "/admin/invites", iconName: "UserPlus" },
+        {
+          title: "Employees",
+          href: "/employees",
+          iconName: "Users",
+          items: [
+            { title: "Employee Directory", href: "/employees" },
+            { title: "Invite Employee", href: "/employees/invite" },
+          ],
+        },
+        { title: "Departments", href: "/departments", iconName: "ShieldCheck" },
       ],
     },
     {
       label: "Leave & Attendance",
       items: [
-        { title: "Approval Queue", href: "/approvals", iconName: "Calendar" },
-        { title: "Team Calendar", href: "/leave/calendar", iconName: "Calendar" },
-        { title: "Leave Types", href: "/admin/leave-types", iconName: "Calendar" },
-        { title: "Work Schedule", href: "/admin/schedule", iconName: "Clock" },
-        { title: "Holidays", href: "/admin/holidays", iconName: "Calendar" },
+        {
+          title: "Leave Management",
+          href: "/leaves",
+          iconName: "Calendar",
+          items: [
+            { title: "Overview", href: "/leaves" },
+            { title: "Approval Queue", href: "/leaves/approvals" },
+            { title: "Team Calendar", href: "/leaves/calendar" },
+            { title: "Leave Types", href: "/leaves/types" },
+            { title: "Work Schedules", href: "/leaves/schedules" },
+            { title: "Holidays", href: "/leaves/holidays" },
+          ],
+        },
       ],
     },
     {
@@ -53,6 +75,11 @@ export const NAV_GROUPS: Record<Role, NavGroup[]> = {
       items: [
         { title: "Documents", href: "/documents", iconName: "FileText" },
         { title: "Notifications", href: "/notifications", iconName: "Bell" },
+      ],
+    },
+    {
+      label: "Account",
+      items: [
         { title: "My Profile", href: "/profile", iconName: "Users" },
       ],
     },
@@ -62,25 +89,49 @@ export const NAV_GROUPS: Record<Role, NavGroup[]> = {
       label: "Overview",
       items: [
         { title: "Dashboard", href: "/dashboard", iconName: "LayoutDashboard" },
-        { title: "AI Assistant", href: "/chat", iconName: "Sparkles" },
+        { title: "AI Assistant", href: "/ai-assistant", iconName: "Sparkles" },
       ],
     },
     {
-      label: "Team Management",
+      label: "People & Organization",
       items: [
-        { title: "My Team", href: "/my-team", iconName: "Users" },
-        { title: "Team Invites", href: "/admin/invites", iconName: "UserPlus" },
-        { title: "Approvals", href: "/approvals", iconName: "Calendar" },
-        { title: "Team Calendar", href: "/leave/calendar", iconName: "Calendar" },
+        {
+          title: "Team Management",
+          href: "/my-team",
+          iconName: "Users",
+          items: [
+            { title: "My Team", href: "/my-team" },
+            { title: "Invite Employee", href: "/employees/invite" },
+          ],
+        },
       ],
     },
     {
-      label: "Personal HR",
+      label: "Leave & Attendance",
       items: [
-        { title: "My Leave", href: "/leave", iconName: "Calendar" },
+        {
+          title: "Leave Management",
+          href: "/leaves",
+          iconName: "Calendar",
+          items: [
+            { title: "My Leave", href: "/leaves" },
+            { title: "Approval Queue", href: "/leaves/approvals" },
+            { title: "Team Calendar", href: "/leaves/calendar" },
+          ],
+        },
         { title: "Attendance", href: "/attendance", iconName: "Clock" },
+      ],
+    },
+    {
+      label: "Workspace",
+      items: [
         { title: "Documents", href: "/documents", iconName: "FileText" },
         { title: "Notifications", href: "/notifications", iconName: "Bell" },
+      ],
+    },
+    {
+      label: "Account",
+      items: [
         { title: "My Profile", href: "/profile", iconName: "Users" },
       ],
     },
@@ -90,16 +141,26 @@ export const NAV_GROUPS: Record<Role, NavGroup[]> = {
       label: "Overview",
       items: [
         { title: "Dashboard", href: "/dashboard", iconName: "LayoutDashboard" },
-        { title: "AI Assistant", href: "/chat", iconName: "Sparkles" },
+        { title: "AI Assistant", href: "/ai-assistant", iconName: "Sparkles" },
       ],
     },
     {
-      label: "Self Service",
+      label: "Leave & Attendance",
       items: [
-        { title: "My Leave", href: "/leave", iconName: "Calendar" },
+        { title: "My Leave", href: "/leaves", iconName: "Calendar" },
         { title: "Attendance", href: "/attendance", iconName: "Clock" },
+      ],
+    },
+    {
+      label: "Workspace",
+      items: [
         { title: "Documents", href: "/documents", iconName: "FileText" },
         { title: "Notifications", href: "/notifications", iconName: "Bell" },
+      ],
+    },
+    {
+      label: "Account",
+      items: [
         { title: "My Profile", href: "/profile", iconName: "Users" },
       ],
     },
@@ -112,26 +173,48 @@ export const NAV_ITEMS: Record<Role, NavItem[]> = {
   [Role.EMPLOYEE]: NAV_GROUPS[Role.EMPLOYEE].flatMap((g) => g.items),
 };
 
+export interface ActiveNavMatch {
+  groupLabel: string;
+  item: NavItem;
+  subItem?: NavSubItem;
+}
+
 /**
- * Resolves the active nav group + item for the current pathname.
- * Uses longest-prefix matching so sibling routes like /leave and
- * /leave/calendar never both highlight at once.
+ * Resolves the active nav group + item (+ optional sub-item) for the current pathname.
+ * Uses weighted longest-match scoring so nested and sibling routes highlight accurately.
  */
 export function findActiveNav(
   role: Role,
   pathname: string
-): { groupLabel: string; item: NavItem } | undefined {
+): ActiveNavMatch | undefined {
   const groups = NAV_GROUPS[role] || [];
-  let bestMatch: { groupLabel: string; item: NavItem } | undefined;
+  let bestMatch: ActiveNavMatch | undefined;
+  let bestScore = -1;
 
   for (const group of groups) {
     for (const item of group.items) {
-      const isMatch = pathname === item.href || pathname.startsWith(`${item.href}/`);
-      if (
-        isMatch &&
-        (!bestMatch || item.href.length > bestMatch.item.href.length)
-      ) {
-        bestMatch = { groupLabel: group.label, item };
+      if (item.items && item.items.length > 0) {
+        for (const subItem of item.items) {
+          const isExact = pathname === subItem.href;
+          const isPrefix = pathname.startsWith(`${subItem.href}/`);
+          if (isExact || isPrefix) {
+            const score = subItem.href.length + (isExact ? 1000 : 0);
+            if (score > bestScore) {
+              bestScore = score;
+              bestMatch = { groupLabel: group.label, item, subItem };
+            }
+          }
+        }
+      }
+
+      const isExact = pathname === item.href;
+      const isPrefix = pathname.startsWith(`${item.href}/`);
+      if (isExact || isPrefix) {
+        const score = item.href.length + (isExact ? 1000 : 0);
+        if (score > bestScore) {
+          bestScore = score;
+          bestMatch = { groupLabel: group.label, item };
+        }
       }
     }
   }

@@ -1,15 +1,11 @@
-import { Role } from "@prisma/client";
-import { assertRole } from "@/lib/auth/session";
-import { prisma } from "@/lib/prisma";
-import { ScheduleClient } from "./schedule-client";
+import { redirect } from "next/navigation";
+import { buildQueryString } from "@/lib/route-redirect";
 
-export default async function SchedulePage() {
-  await assertRole(Role.SYSTEM_ADMIN);
+interface LegacyPageProps {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+}
 
-  const schedule = await prisma.workSchedule.findFirst({
-    where: { isActive: true },
-    orderBy: { createdAt: "desc" },
-  });
-
-  return <ScheduleClient schedule={schedule as any} />;
+export default async function LegacyAdminSchedulePage(props: LegacyPageProps) {
+  const params = props.searchParams ? await props.searchParams : undefined;
+  redirect(`/leaves/schedules${buildQueryString(params)}`);
 }

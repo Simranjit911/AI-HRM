@@ -1,15 +1,11 @@
-import { LeaveRequestStatus, Role } from "@prisma/client";
-import { assertRole } from "@/lib/auth/session";
-import { listLeaveRequests } from "@/lib/services/leave-service";
-import { ApprovalsClient } from "./approvals-client";
+import { redirect } from "next/navigation";
+import { buildQueryString } from "@/lib/route-redirect";
 
-export default async function ApprovalsPage() {
-  const actor = await assertRole(Role.MANAGER, Role.SYSTEM_ADMIN);
+interface LegacyPageProps {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+}
 
-  const pendingData = await listLeaveRequests(actor, {
-    status: LeaveRequestStatus.PENDING,
-    pageSize: 100,
-  });
-
-  return <ApprovalsClient requests={pendingData.items as any} />;
+export default async function LegacyApprovalsPage(props: LegacyPageProps) {
+  const params = props.searchParams ? await props.searchParams : undefined;
+  redirect(`/leaves/approvals${buildQueryString(params)}`);
 }
