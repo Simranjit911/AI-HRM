@@ -78,6 +78,8 @@ export async function listEmployees(
     orderBy = { joinedAt: sortOrder };
   }
 
+  const startPerf = process.env.NODE_ENV === "development" ? performance.now() : 0;
+
   const [items, total] = await Promise.all([
     prisma.employee.findMany({
       where,
@@ -91,9 +93,15 @@ export async function listEmployees(
             isActive: true,
           },
         },
-        department: true,
+        department: {
+          select: {
+            id: true,
+            name: true,
+          },
+        },
         manager: {
-          include: {
+          select: {
+            id: true,
             user: {
               select: {
                 id: true,
@@ -115,6 +123,12 @@ export async function listEmployees(
     }),
     prisma.employee.count({ where }),
   ]);
+
+  if (process.env.NODE_ENV === "development") {
+    console.log(
+      `[DB Perf] listEmployees query took ${(performance.now() - startPerf).toFixed(1)}ms (${items.length} records, total: ${total})`
+    );
+  }
 
   return {
     items,

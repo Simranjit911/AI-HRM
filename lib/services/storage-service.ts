@@ -67,6 +67,21 @@ export async function getPresignedDownloadUrl(
   return getSignedUrl(s3, command, { expiresIn });
 }
 
+export async function getObject(key: string): Promise<Buffer> {
+  const command = new GetObjectCommand({
+    Bucket: env.AWS_S3_BUCKET_NAME,
+    Key: key,
+  });
+
+  const res = await s3.send(command);
+  const stream = res.Body as any;
+  if (!stream) {
+    throw new Error(`Failed to retrieve object with key ${key} from storage`);
+  }
+  const bytes = await stream.transformToByteArray();
+  return Buffer.from(bytes);
+}
+
 export async function deleteObject(key: string) {
   const command = new DeleteObjectCommand({
     Bucket: env.AWS_S3_BUCKET_NAME,
@@ -75,3 +90,4 @@ export async function deleteObject(key: string) {
 
   return s3.send(command);
 }
+

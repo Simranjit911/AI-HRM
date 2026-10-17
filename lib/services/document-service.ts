@@ -3,6 +3,7 @@ import { DocumentVisibility, Prisma, Role } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { putObject, getPresignedDownloadUrl, deleteObject } from "./storage-service";
 import { recordAudit } from "./audit-service";
+import { indexDocument, deindexDocument } from "@/lib/ai/indexing-service";
 
 export interface DocumentActor {
   id: string;
@@ -155,7 +156,7 @@ export async function uploadDocument(actor: DocumentActor, input: UploadDocument
 
   try {
     // 2. Database transaction
-    return await prisma.$transaction(async (tx) => {
+    const result = await prisma.$transaction(async (tx) => {
       const doc = await tx.document.create({
         data: {
           id: tempDocId,
@@ -213,6 +214,13 @@ export async function uploadDocument(actor: DocumentActor, input: UploadDocument
 
       return { document: updatedDoc, version };
     });
+
+    // Fire-and-forget indexing after successful upload commit
+    void indexDocument(result.document.id).catch((err) => {
+      console.error(`[AI Indexing] Upload trigger failed for ${result.document.id}:`, err);
+    });
+
+    return result;
   } catch (error) {
     // 3. Cleanup orphaned S3 storage on database failure
     try {
@@ -258,7 +266,7 @@ export async function replaceDocument(
   await putObject(storageKey, buffer, mimeType);
 
   try {
-    return await prisma.$transaction(async (tx) => {
+    const result = await prisma.$transaction(async (tx) => {
       const version = await tx.documentVersion.create({
         data: {
           documentId: doc.id,
@@ -290,6 +298,13 @@ export async function replaceDocument(
 
       return { document: updatedDoc, version };
     });
+
+    // Fire-and-forget indexing after successful replace commit
+    void indexDocument(result.document.id).catch((err) => {
+      console.error(`[AI Indexing] Replace trigger failed for ${result.document.id}:`, err);
+    });
+
+    return result;
   } catch (error) {
     try {
       await deleteObject(storageKey);
@@ -317,6 +332,16 @@ export async function softDeleteDocument(actor: DocumentActor, documentId: strin
 
   if (!isOwner && !isAdmin) {
     throw new Error("You do not have permission to delete this document");
+  }
+
+  // Deindex document vectors before marking inactive; bounded timeout ensures network/mock issues never block deletion
+  try {
+    await Promise.race([
+      deindexDocument(documentId),
+      new Promise((_, reject) => setTimeout(() => reject(new Error("Deindex timeout")), 300)),
+    ]);
+  } catch (deindexErr) {
+    console.warn(`Warning: Failed to deindex document ${documentId} on deletion: ${(deindexErr as Error)?.message || deindexErr}`);
   }
 
   const updated = await prisma.document.update({
@@ -431,4 +456,65 @@ export async function getDownloadUrl(actor: DocumentActor, documentId: string): 
 
   // 60-second short-lived presigned URL
   return getPresignedDownloadUrl(latestVersion.storageKey, latestVersion.fileName, 60);
+}
+
+/**
+ * Grants permission on a RESTRICTED document to a user. SYSTEM_ADMIN only.
+ */
+export async function grantDocumentPermission(
+  actor: DocumentActor,
+  documentId: string,
+  targetUserId: string
+) {
+  if (actor.role !== Role.SYSTEM_ADMIN) {
+    throw new Error("Only system administrators can grant document permissions");
+  }
+
+  const doc = await prisma.document.findUnique({ where: { id: documentId } });
+  if (!doc || !doc.isActive) {
+    throw new Error("Document not found");
+  }
+
+  const perm = await prisma.documentPermission.upsert({
+    where: { documentId_userId: { documentId, userId: targetUserId } },
+    create: { documentId, userId: targetUserId },
+    update: {},
+  });
+
+  await recordAudit({
+    actorUserId: actor.id,
+    action: "document.permission_granted",
+    resourceType: "Document",
+    resourceId: documentId,
+    changes: { grantedUserId: targetUserId },
+  });
+
+  return perm;
+}
+
+/**
+ * Revokes permission on a document from a user. SYSTEM_ADMIN only.
+ */
+export async function revokeDocumentPermission(
+  actor: DocumentActor,
+  documentId: string,
+  targetUserId: string
+) {
+  if (actor.role !== Role.SYSTEM_ADMIN) {
+    throw new Error("Only system administrators can revoke document permissions");
+  }
+
+  await prisma.documentPermission.deleteMany({
+    where: { documentId, userId: targetUserId },
+  });
+
+  await recordAudit({
+    actorUserId: actor.id,
+    action: "document.permission_revoked",
+    resourceType: "Document",
+    resourceId: documentId,
+    changes: { revokedUserId: targetUserId },
+  });
+
+  return { success: true };
 }

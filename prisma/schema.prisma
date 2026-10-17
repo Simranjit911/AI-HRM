@@ -92,6 +92,7 @@ enum ToolStatus {
   SUCCESS
   FAILED
   DENIED
+  CONFIRMATION_REQUIRED
 }
 
 // ─────────────── Auth & People ───────────────

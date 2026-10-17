@@ -1,0 +1,2 @@
+-- AlterEnum
+ALTER TYPE "ToolStatus" ADD VALUE 'CONFIRMATION_REQUIRED';

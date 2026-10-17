@@ -27,6 +27,7 @@ export const NAV_GROUPS: Record<Role, NavGroup[]> = {
       label: "Overview",
       items: [
         { title: "Dashboard", href: "/dashboard", iconName: "LayoutDashboard" },
+        { title: "AI Assistant", href: "/chat", iconName: "Sparkles" },
       ],
     },
     {
@@ -61,6 +62,7 @@ export const NAV_GROUPS: Record<Role, NavGroup[]> = {
       label: "Overview",
       items: [
         { title: "Dashboard", href: "/dashboard", iconName: "LayoutDashboard" },
+        { title: "AI Assistant", href: "/chat", iconName: "Sparkles" },
       ],
     },
     {
@@ -88,6 +90,7 @@ export const NAV_GROUPS: Record<Role, NavGroup[]> = {
       label: "Overview",
       items: [
         { title: "Dashboard", href: "/dashboard", iconName: "LayoutDashboard" },
+        { title: "AI Assistant", href: "/chat", iconName: "Sparkles" },
       ],
     },
     {
