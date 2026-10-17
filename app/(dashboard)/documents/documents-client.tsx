@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { DocumentVisibility, Role } from "@prisma/client";
+import { DocumentIndexingStatus, DocumentVisibility, Role } from "@prisma/client";
 import { toast } from "sonner";
+import { cn } from "cn";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -76,6 +77,7 @@ interface DocumentItem {
   tags: string[];
   visibility: DocumentVisibility;
   ownerUserId: string;
+  indexingStatus?: DocumentIndexingStatus;
   updatedAt: Date;
   owner: {
     name: string;
@@ -103,6 +105,54 @@ export function DocumentsClient({
   const [replaceTarget, setReplaceTarget] = useState<DocumentItem | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<DocumentItem | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [reindexingId, setReindexingId] = useState<string | null>(null);
+
+  const handleReindex = async (docId: string) => {
+    setReindexingId(docId);
+    try {
+      const res = await fetch(`/api/documents/${docId}/reindex`, {
+        method: "POST",
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to reindex document");
+      toast.success(data.message || "Document reindexed successfully");
+      window.location.reload();
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Reindex error");
+    } finally {
+      setReindexingId(null);
+    }
+  };
+
+  const getIndexingBadge = (status?: DocumentIndexingStatus) => {
+    switch (status) {
+      case DocumentIndexingStatus.INDEXED:
+        return (
+          <Badge variant="outline" className="text-[10px] border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">
+            INDEXED
+          </Badge>
+        );
+      case DocumentIndexingStatus.PENDING:
+        return (
+          <Badge variant="outline" className="text-[10px] border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400">
+            PENDING
+          </Badge>
+        );
+      case DocumentIndexingStatus.FAILED:
+        return (
+          <Badge variant="outline" className="text-[10px] border-destructive/40 bg-destructive/10 text-destructive">
+            FAILED
+          </Badge>
+        );
+      case DocumentIndexingStatus.NOT_INDEXED:
+      default:
+        return (
+          <Badge variant="outline" className="text-[10px] text-muted-foreground">
+            NOT_INDEXED
+          </Badge>
+        );
+    }
+  };
 
   // Derive unique categories
   const categories = Array.from(new Set(documents.map((d) => d.category)));
@@ -304,6 +354,7 @@ export function DocumentsClient({
                     <TableHead>Document Title</TableHead>
                     <TableHead>Category</TableHead>
                     <TableHead>Version</TableHead>
+                    <TableHead>AI Indexing</TableHead>
                     <TableHead>Size</TableHead>
                     <TableHead>Access</TableHead>
                     <TableHead>Uploaded By</TableHead>
@@ -345,6 +396,9 @@ export function DocumentsClient({
                         <TableCell className="text-xs font-mono">
                           v{latest?.versionNumber || 1}
                         </TableCell>
+                        <TableCell>
+                          {getIndexingBadge(doc.indexingStatus)}
+                        </TableCell>
                         <TableCell className="text-xs text-muted-foreground">
                           {latest ? formatFileSize(latest.sizeBytes) : "—"}
                         </TableCell>
@@ -361,6 +415,29 @@ export function DocumentsClient({
                         </TableCell>
                         <TableCell className="text-right">
                           <div className="flex items-center justify-end gap-1">
+                            {currentUser.role === Role.SYSTEM_ADMIN && (
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    disabled={reindexingId === doc.id}
+                                    onClick={() => handleReindex(doc.id)}
+                                    className="h-8 px-2 text-xs"
+                                  >
+                                    <RefreshCw
+                                      className={cn(
+                                        "size-3.5",
+                                        reindexingId === doc.id && "animate-spin text-primary"
+                                      )}
+                                    />
+                                    <span className="sr-only">Reindex</span>
+                                  </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>Reindex for AI Search</TooltipContent>
+                              </Tooltip>
+                            )}
+
                             <Button asChild variant="ghost" size="sm">
                               <a
                                 href={`/api/documents/${doc.id}/download`}

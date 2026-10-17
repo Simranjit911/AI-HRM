@@ -42,14 +42,7 @@ export async function listEmployees(
 
   // Role scoping
   if (actor.role === Role.MANAGER) {
-    const managerEmployee = await prisma.employee.findUnique({
-      where: { userId: actor.id },
-      select: { id: true },
-    });
-    if (!managerEmployee) {
-      return { items: [], total: 0, page, pageSize, totalPages: 0 };
-    }
-    where.managerId = managerEmployee.id;
+    where.manager = { userId: actor.id };
   } else if (actor.role === Role.EMPLOYEE) {
     where.userId = actor.id;
   }

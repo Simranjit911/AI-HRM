@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Role } from "@prisma/client";
-import { NAV_GROUPS, NavItem, findActiveNavItem } from "./nav-items";
+import { NAV_GROUPS, findActiveNavItem } from "./nav-items";
+import { NavIcon } from "./nav-icon";
 import { cn } from "@/lib/utils";
 import {
   Sidebar as ShadcnSidebar,
@@ -17,31 +18,7 @@ import {
   SidebarMenuItem,
   SidebarRail,
 } from "@/components/ui/sidebar";
-import {
-  Bell,
-  Calendar,
-  Clock,
-  FileText,
-  Layers,
-  LayoutDashboard,
-  ShieldCheck,
-  Sparkles,
-  UserPlus,
-  Users,
-  type LucideIcon,
-} from "lucide-react";
-
-const NAV_ICONS: Record<NavItem["iconName"], LucideIcon> = {
-  LayoutDashboard,
-  UserPlus,
-  Users,
-  Calendar,
-  FileText,
-  Bell,
-  ShieldCheck,
-  Clock,
-  Sparkles,
-};
+import { Layers } from "lucide-react";
 
 const ROLE_LABELS: Record<Role, string> = {
   [Role.SYSTEM_ADMIN]: "Administrator",
@@ -63,16 +40,16 @@ export function Sidebar({ role }: SidebarProps) {
       <SidebarHeader className="border-b border-sidebar-border/60 p-3">
         <Link
           href="/dashboard"
-          className="flex items-center gap-3 px-1 py-1 transition-opacity hover:opacity-90"
+          className="group/brand flex items-center gap-3 rounded-lg px-1.5 py-1.5 transition-colors hover:bg-sidebar-accent/60"
         >
-          <div className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-sidebar-primary/20 bg-sidebar-primary/10 text-sidebar-primary">
-            <Layers className="size-5" />
+          <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-sidebar-primary/25 via-sidebar-primary/10 to-transparent text-sidebar-primary shadow-xs ring-1 ring-sidebar-primary/20 transition-transform duration-200 group-hover/brand:scale-105">
+            <Layers className="size-[18px]" />
           </div>
           <div className="flex min-w-0 flex-col group-data-[collapsible=icon]:hidden">
             <span className="truncate text-sm font-semibold tracking-tight">
               HR Portal
             </span>
-            <span className="text-[11px] font-medium text-muted-foreground">
+            <span className="truncate text-[11px] font-medium text-sidebar-foreground/50">
               {ROLE_LABELS[role]}
             </span>
           </div>
@@ -82,33 +59,33 @@ export function Sidebar({ role }: SidebarProps) {
       <SidebarContent className="gap-0 px-2 py-3">
         {groups.map((group) => (
           <SidebarGroup key={group.label} className="py-1">
-            <SidebarGroupLabel className="px-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/70">
+            <SidebarGroupLabel className="h-7 px-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-sidebar-foreground/40">
               {group.label}
             </SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu className="gap-0.5">
-                {group.items.map((item) => {
-                  const Icon = NAV_ICONS[item.iconName] ?? LayoutDashboard;
-
-                  return (
-                    <SidebarMenuItem key={item.href}>
-                      <SidebarMenuButton
-                        asChild
-                        isActive={activeItem?.href === item.href}
-                        tooltip={item.title}
-                        className={cn(
-                          "data-active:bg-sidebar-primary/10 data-active:font-semibold data-active:text-sidebar-primary",
-                          "data-active:[&_svg]:text-sidebar-primary"
-                        )}
-                      >
-                        <Link href={item.href}>
-                          <Icon />
-                          <span>{item.title}</span>
-                        </Link>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                  );
-                })}
+                {group.items.map((item) => (
+                  <SidebarMenuItem key={item.href}>
+                    <SidebarMenuButton
+                      asChild
+                      isActive={activeItem?.href === item.href}
+                      tooltip={item.title}
+                      className={cn(
+                        "relative text-sidebar-foreground/75 transition-colors",
+                        "hover:bg-sidebar-accent/70 hover:text-sidebar-foreground",
+                        "data-active:bg-sidebar-primary/10 data-active:font-semibold data-active:text-sidebar-primary data-active:shadow-xs",
+                        "data-active:[&_svg]:text-sidebar-primary",
+                        "before:absolute before:left-0 before:top-1/2 before:h-4 before:w-[3px] before:-translate-y-1/2 before:rounded-full before:bg-sidebar-primary before:opacity-0 before:transition-opacity",
+                        "data-active:before:opacity-100"
+                      )}
+                    >
+                      <Link href={item.href}>
+                        <NavIcon name={item.iconName} />
+                        <span>{item.title}</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                ))}
               </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>

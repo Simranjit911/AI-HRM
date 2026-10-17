@@ -40,30 +40,36 @@ export async function ensureBalances(employeeId: string, year: number, tx?: Pris
     where: { isActive: true },
   });
 
-  const balances = [];
-  for (const lt of leaveTypes) {
-    const balance = await db.leaveBalance.upsert({
-      where: {
-        employeeId_leaveTypeId_year: {
-          employeeId,
-          leaveTypeId: lt.id,
-          year,
-        },
-      },
-      update: {},
-      create: {
+  if (leaveTypes.length === 0) {
+    return [];
+  }
+
+  let balances = await db.leaveBalance.findMany({
+    where: { employeeId, year },
+    include: { leaveType: true },
+  });
+
+  const existingTypeIds = new Set(balances.map((b) => b.leaveTypeId));
+  const missingTypes = leaveTypes.filter((lt) => !existingTypeIds.has(lt.id));
+
+  if (missingTypes.length > 0) {
+    await db.leaveBalance.createMany({
+      data: missingTypes.map((lt) => ({
         employeeId,
         leaveTypeId: lt.id,
         year,
         entitledDays: lt.defaultDaysPerYear,
         usedDays: new Prisma.Decimal(0.0),
-      },
-      include: {
-        leaveType: true,
-      },
+      })),
+      skipDuplicates: true,
     });
-    balances.push(balance);
+
+    balances = await db.leaveBalance.findMany({
+      where: { employeeId, year },
+      include: { leaveType: true },
+    });
   }
+
   return balances;
 }
 
@@ -142,21 +148,10 @@ export async function createLeaveRequest(actor: LeaveActor, input: CreateLeaveIn
     throw new Error("End date cannot be earlier than start date");
   }
 
-  // Determine target employee
-  let employeeId = input.employeeId;
-  if (!employeeId || actor.role !== Role.SYSTEM_ADMIN) {
-    const emp = await prisma.employee.findUnique({
-      where: { userId: actor.id },
-      select: { id: true, userId: true, managerId: true },
-    });
-    if (!emp) {
-      throw new Error("Active employee profile not found for user");
-    }
-    employeeId = emp.id;
-  }
-
+  // Determine target employee (single lookup for the acting user)
+  const lookupByUserId = !input.employeeId || actor.role !== Role.SYSTEM_ADMIN;
   const employee = await prisma.employee.findUnique({
-    where: { id: employeeId },
+    where: lookupByUserId ? { userId: actor.id } : { id: input.employeeId },
     include: {
       user: true,
       manager: {
@@ -166,8 +161,12 @@ export async function createLeaveRequest(actor: LeaveActor, input: CreateLeaveIn
   });
 
   if (!employee) {
-    throw new Error("Employee not found");
+    throw new Error(
+      lookupByUserId ? "Active employee profile not found for user" : "Employee not found"
+    );
   }
+
+  const employeeId = employee.id;
 
   const leaveType = await prisma.leaveType.findUnique({
     where: { id: input.leaveTypeId },
@@ -503,28 +502,23 @@ export async function listLeaveRequests(actor: LeaveActor, filters: ListLeaveFil
 
   // Role scoping
   if (actor.role === Role.EMPLOYEE) {
-    const emp = await prisma.employee.findUnique({
-      where: { userId: actor.id },
-      select: { id: true },
-    });
-    if (!emp) return { items: [], total: 0, page, pageSize, totalPages: 0 };
-    where.employeeId = emp.id;
+    where.employee = { userId: actor.id };
   } else if (actor.role === Role.MANAGER) {
-    const managerEmp = await prisma.employee.findUnique({
-      where: { userId: actor.id },
-      select: { id: true },
-    });
-    if (!managerEmp) return { items: [], total: 0, page, pageSize, totalPages: 0 };
-
     if (filters.employeeId) {
       // Check if employee is in team or self
+      const managerEmp = await prisma.employee.findUnique({
+        where: { userId: actor.id },
+        select: { id: true },
+      });
+      if (!managerEmp) return { items: [], total: 0, page, pageSize, totalPages: 0 };
+
       const allowed = await canAccessEmployee(actor, filters.employeeId);
       if (!allowed) throw new Error("Cannot access leave requests for this employee");
       where.employeeId = filters.employeeId;
     } else {
       where.OR = [
-        { employeeId: managerEmp.id },
-        { employee: { managerId: managerEmp.id } },
+        { employee: { userId: actor.id } },
+        { employee: { manager: { userId: actor.id } } },
       ];
     }
   } else if (filters.employeeId) {
@@ -583,18 +577,15 @@ export async function getTeamLeaveCalendar(
   const startOfMonth = new Date(year, month - 1, 1);
   const endOfMonth = new Date(year, month, 0, 23, 59, 59);
 
-  let whereEmployee: Prisma.EmployeeWhereInput = {};
-
-  if (managerActor.role === Role.MANAGER) {
-    const managerEmp = await prisma.employee.findUnique({
-      where: { userId: managerActor.id },
-      select: { id: true },
-    });
-    if (!managerEmp) return [];
-    whereEmployee = {
-      OR: [{ id: managerEmp.id }, { managerId: managerEmp.id }],
-    };
-  }
+  const whereEmployee: Prisma.EmployeeWhereInput =
+    managerActor.role === Role.MANAGER
+      ? {
+          OR: [
+            { userId: managerActor.id },
+            { manager: { userId: managerActor.id } },
+          ],
+        }
+      : {};
 
   return prisma.leaveRequest.findMany({
     where: {
@@ -637,28 +628,29 @@ export async function getLeaveSummary(actor: LeaveActor, employeeId?: string, ye
 
   await ensureBalances(targetEmployeeId, targetYear);
 
-  const balances = await prisma.leaveBalance.findMany({
-    where: {
-      employeeId: targetEmployeeId,
-      year: targetYear,
-    },
-    include: {
-      leaveType: true,
-    },
-    orderBy: { leaveType: { name: "asc" } },
-  });
-
-  const pendingRequests = await prisma.leaveRequest.findMany({
-    where: {
-      employeeId: targetEmployeeId,
-      status: LeaveRequestStatus.PENDING,
-      startDate: {
-        gte: new Date(targetYear, 0, 1),
-        lte: new Date(targetYear, 11, 31, 23, 59, 59),
+  const [balances, pendingRequests] = await Promise.all([
+    prisma.leaveBalance.findMany({
+      where: {
+        employeeId: targetEmployeeId,
+        year: targetYear,
       },
-    },
-    select: { days: true },
-  });
+      include: {
+        leaveType: true,
+      },
+      orderBy: { leaveType: { name: "asc" } },
+    }),
+    prisma.leaveRequest.findMany({
+      where: {
+        employeeId: targetEmployeeId,
+        status: LeaveRequestStatus.PENDING,
+        startDate: {
+          gte: new Date(targetYear, 0, 1),
+          lte: new Date(targetYear, 11, 31, 23, 59, 59),
+        },
+      },
+      select: { days: true },
+    }),
+  ]);
 
   const totalPendingDays = pendingRequests.reduce(
     (acc, curr) => acc + curr.days.toNumber(),

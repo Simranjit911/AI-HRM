@@ -239,17 +239,11 @@ export async function checkOut(actor: AttendanceActor) {
  * Returns today's attendance status for an employee.
  */
 export async function getTodayAttendance(actor: AttendanceActor) {
-  const employee = await prisma.employee.findUnique({
-    where: { userId: actor.id },
-  });
-
-  if (!employee) return null;
-
   const orgTime = getOrgDateTime();
 
   return prisma.attendanceRecord.findFirst({
     where: {
-      employeeId: employee.id,
+      employee: { userId: actor.id },
       date: orgTime.dateOnly,
       source: { in: [AttendanceSource.ORIGINAL, AttendanceSource.CORRECTED] },
     },
@@ -365,20 +359,12 @@ export async function getMonthlySummary(employeeId: string, month: number, year:
  * Returns today's team attendance for a manager.
  */
 export async function getTeamAttendance(managerActor: AttendanceActor, targetDate?: Date) {
-  const managerEmp = await prisma.employee.findUnique({
-    where: { userId: managerActor.id },
-  });
-
-  if (!managerEmp && managerActor.role !== Role.SYSTEM_ADMIN) {
-    return [];
-  }
-
   const orgDate = targetDate ? getOrgDateTime(targetDate) : getOrgDateTime();
 
   const whereEmployee: Prisma.EmployeeWhereInput =
     managerActor.role === Role.SYSTEM_ADMIN
       ? {}
-      : { managerId: managerEmp?.id };
+      : { manager: { userId: managerActor.id } };
 
   return prisma.attendanceRecord.findMany({
     where: {
