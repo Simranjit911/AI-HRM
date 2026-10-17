@@ -26,7 +26,8 @@ export async function POST(req: NextRequest) {
         name: user.name,
         email: user.email,
       },
-      parsed.data.executionId
+      parsed.data.executionId,
+      parsed.data.action
     );
 
     if (!result.success) {
@@ -36,7 +37,7 @@ export async function POST(req: NextRequest) {
           success: false,
           status: result.status,
           toolName: result.toolName,
-          error: result.error,
+          error: result.error || "Failed to execute confirmed operation.",
         },
         { status }
       );
@@ -56,27 +57,28 @@ export async function POST(req: NextRequest) {
 
     if (isForbidden) {
       return NextResponse.json(
-        { error: "You do not have permission to confirm this operation." },
+        { success: false, error: "You do not have permission to confirm this operation." },
         { status: 403 }
       );
     }
     if (isConflict) {
       return NextResponse.json(
-        { error: "This operation has already been resolved and cannot be confirmed again." },
+        { success: false, error: "This operation has already been resolved and cannot be confirmed again." },
         { status: 409 }
       );
     }
     if (isNotFound) {
       return NextResponse.json(
-        { error: "Confirmation request not found." },
+        { success: false, error: "Confirmation request not found." },
         { status: 404 }
       );
     }
 
     console.error("[Confirm API Error]", error);
     return NextResponse.json(
-      { error: "Failed to execute confirmed operation. Please try again." },
+      { success: false, error: "Failed to execute confirmed operation. Please try again." },
       { status: 500 }
     );
   }
 }
+

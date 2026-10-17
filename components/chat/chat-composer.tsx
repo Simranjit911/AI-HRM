@@ -1,9 +1,13 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { ArrowUp, Square } from "lucide-react";
+import { ArrowUp, Square, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+import {
+  InputGroup,
+  InputGroupTextarea,
+  InputGroupAddon,
+} from "@/components/ui/input-group";
 
 export interface ChatComposerProps {
   onSend: (message: string) => void;
@@ -44,7 +48,6 @@ export function ChatComposer({ onSend, onStop, isLoading, role }: ChatComposerPr
 
   const handleTextChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     setInput(e.target.value);
-    // Auto-expand textarea
     e.target.style.height = "auto";
     e.target.style.height = `${Math.min(e.target.scrollHeight, 160)}px`;
   };
@@ -69,72 +72,86 @@ export function ChatComposer({ onSend, onStop, isLoading, role }: ChatComposerPr
           ];
 
   return (
-    <div className="flex flex-col gap-2 p-4 border-t bg-background/95 backdrop-blur-xs">
-      {/* Suggestion pills if input is empty */}
+    <div className="flex flex-col gap-2 p-3 md:p-4 bg-background/95 backdrop-blur-xs border-t">
+      {/* Suggestions if input is empty */}
       {input.length === 0 && (
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+          <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/70 shrink-0 flex items-center gap-1 pl-1">
+            <Sparkles className="size-3" />
+            Suggestions:
+          </span>
           {promptSuggestions.map((suggestion) => (
-            <button
+            <Button
               key={suggestion}
               type="button"
+              variant="outline"
+              size="sm"
               disabled={isLoading}
               onClick={() => onSend(suggestion)}
-              className="shrink-0 rounded-full border border-border/80 bg-muted/40 px-3 py-1 text-[11px] font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:bg-muted hover:text-foreground disabled:opacity-50"
+              className="h-6.5 text-[11px] rounded-full px-2.5 font-normal text-muted-foreground hover:text-foreground shrink-0"
             >
               {suggestion}
-            </button>
+            </Button>
           ))}
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="relative flex items-end gap-2 rounded-2xl border bg-muted/30 p-1.5 focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/20">
-        <Textarea
-          ref={textareaRef}
-          value={input}
-          onChange={handleTextChange}
-          onKeyDown={handleKeyDown}
-          placeholder={isLoading ? "Generating response…" : "Ask a question about HR policies or request an action…"}
-          disabled={isLoading}
-          rows={1}
-          maxLength={4000}
-          className="min-h-[40px] max-h-40 resize-none border-0 bg-transparent px-3 py-2 text-xs shadow-none focus-visible:ring-0 leading-relaxed placeholder:text-muted-foreground/70"
-        />
+      {/* Input Group Form */}
+      <form onSubmit={handleSubmit} className="relative w-full">
+        <InputGroup className="min-h-12 items-end rounded-2xl border border-input bg-card/60 p-1.5 shadow-2xs focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/20 transition-all">
+          <InputGroupTextarea
+            ref={textareaRef}
+            value={input}
+            onChange={handleTextChange}
+            onKeyDown={handleKeyDown}
+            placeholder={
+              isLoading
+                ? "Assistant is responding…"
+                : "Ask a question about HR policies or request an action…"
+            }
+            disabled={isLoading}
+            rows={1}
+            maxLength={4000}
+            className="min-h-[44px] max-h-40 px-3 py-2 text-xs leading-relaxed"
+          />
 
-        <div className="flex items-center gap-1.5 pb-0.5 pr-0.5">
-          {isLoading && onStop ? (
-            <Button
-              type="button"
-              size="icon"
-              variant="destructive"
-              onClick={onStop}
-              className="size-8 rounded-full shrink-0 shadow-xs transition-transform active:scale-95"
-              title="Stop generating (Esc)"
-            >
-              <Square className="size-3.5 fill-current" />
-              <span className="sr-only">Stop generating</span>
-            </Button>
-          ) : (
-            <Button
-              type="submit"
-              size="icon"
-              disabled={!input.trim() || isLoading}
-              className="size-8 rounded-full shrink-0 shadow-xs transition-transform active:scale-95"
-            >
-              <ArrowUp className="size-4" />
-              <span className="sr-only">Send message</span>
-            </Button>
-          )}
-        </div>
+          <InputGroupAddon align="inline-end" className="pb-1 pr-1">
+            {isLoading && onStop ? (
+              <Button
+                type="button"
+                size="icon"
+                variant="destructive"
+                onClick={onStop}
+                className="size-8 rounded-full shrink-0 shadow-xs transition-transform active:scale-95"
+                title="Stop response (Esc)"
+              >
+                <Square className="size-3.5 fill-current" />
+                <span className="sr-only">Stop generating</span>
+              </Button>
+            ) : (
+              <Button
+                type="submit"
+                size="icon"
+                disabled={!input.trim() || isLoading}
+                className="size-8 rounded-full shrink-0 shadow-xs transition-transform active:scale-95 bg-primary text-primary-foreground hover:bg-primary/90"
+              >
+                <ArrowUp className="size-4" />
+                <span className="sr-only">Send message</span>
+              </Button>
+            )}
+          </InputGroupAddon>
+        </InputGroup>
       </form>
 
+      {/* Composer status footer */}
       <div className="flex items-center justify-between px-1 text-[10px] text-muted-foreground/70">
         <span>
           {isLoading
             ? "Press Esc or click Stop to cancel generation"
             : "Press Enter to send, Shift+Enter for newline"}
         </span>
-        {input.length > 3000 && (
-          <span>{input.length} / 4000</span>
+        {input.length > 2500 && (
+          <span className="font-mono">{input.length} / 4000</span>
         )}
       </div>
     </div>

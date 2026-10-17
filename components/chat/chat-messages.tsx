@@ -75,19 +75,19 @@ export function ChatMessages({
                       </MessageAvatar>
                     )}
 
-                    <MessageContent className="max-w-[85%] md:max-w-[75%] gap-2">
-                      {/* Tool Execution Chips */}
-                      {msg.tools && msg.tools.length > 0 && (
-                        <div className="flex flex-wrap gap-1.5 pb-1">
+                    <MessageContent className="max-w-[85%] md:max-w-[75%] gap-2.5">
+                      {/* Tool Execution Traces — Assistant turn only */}
+                      {!isUser && msg.tools && msg.tools.length > 0 && (
+                        <div className="flex flex-col gap-1 pb-1 w-full">
                           {msg.tools.map((t) => (
                             <ToolStatusChip key={t.executionId} tool={t} />
                           ))}
                         </div>
                       )}
 
-                      {/* Confirmation Cards */}
-                      {msg.confirmations && msg.confirmations.length > 0 && (
-                        <div className="flex flex-col gap-2">
+                      {/* Confirmation Cards — Assistant turn only */}
+                      {!isUser && msg.confirmations && msg.confirmations.length > 0 && (
+                        <div className="flex flex-col gap-2 w-full">
                           {msg.confirmations.map((conf) => (
                             <ConfirmationCard
                               key={conf.executionId}

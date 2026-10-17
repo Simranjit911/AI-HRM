@@ -12,13 +12,19 @@ import { getChatModel } from "./provider";
 import { getSystemPrompt } from "./prompts";
 import { getToolsForRole } from "./tool-registry";
 import { runTool } from "./tool-runner";
-import { saveAssistantMessage, type CitationSource } from "@/lib/services/chat-service";
+import {
+  createAssistantMessage,
+  updateAssistantMessage,
+  type CitationSource,
+} from "@/lib/services/chat-service";
 
 export type ChatEvent =
   | {
       type: "meta";
       conversationId: string;
       messageId: string;
+      userMessageId?: string;
+      assistantMessageId?: string;
     }
   | {
       type: "token";
@@ -61,6 +67,7 @@ export interface AgentRunParams {
   actor: { id: string; role: Role; name?: string | null; email?: string };
   conversationId: string;
   userMessageId: string;
+  assistantMessageId?: string;
   history: Array<{ role: string; content: string }>;
   currentInput: string;
   emit: (event: ChatEvent) => Promise<void> | void;
@@ -74,17 +81,34 @@ export async function runRoleAgent({
   actor,
   conversationId,
   userMessageId,
+  assistantMessageId,
   history,
   currentInput,
   emit,
   signal,
 }: AgentRunParams): Promise<void> {
-  // 1. Emit metadata
+  // 1. Ensure durable assistant message exists
+  let targetAssistantId = assistantMessageId;
+  if (!targetAssistantId) {
+    const created = await createAssistantMessage(conversationId, "");
+    targetAssistantId = created.id;
+  }
+
+  // Emit metadata with both user and assistant message IDs
   await emit({
     type: "meta",
     conversationId,
     messageId: userMessageId,
+    userMessageId,
+    assistantMessageId: targetAssistantId,
   });
+
+  // Short-circuit immediately if client already aborted
+  if (signal?.aborted) {
+    await updateAssistantMessage(targetAssistantId, "*Response stopped by user.*");
+    await emit({ type: "done" });
+    return;
+  }
 
   // 2. Build permitted tools
   const roleTools = getToolsForRole(actor.role);
@@ -133,7 +157,7 @@ export async function runRoleAgent({
 
     let response: any;
     try {
-      response = await boundModel.invoke(messages);
+      response = await boundModel.invoke(messages, { signal });
     } catch (err: unknown) {
       if (signal?.aborted) {
         break;
@@ -144,6 +168,13 @@ export async function runRoleAgent({
         type: "error",
         message: "An error occurred while generating the assistant response.",
       });
+      await updateAssistantMessage(
+        targetAssistantId,
+        fullAssistantText
+          ? `${fullAssistantText}\n\n*An error occurred while generating the assistant response.*`
+          : "*An error occurred while generating the assistant response.*",
+        Array.from(collectedSources.values())
+      );
       await emit({ type: "done" });
       return;
     }
@@ -179,10 +210,10 @@ export async function runRoleAgent({
           email: actor.email,
         };
 
-        // Execute tool through secure tool-runner
+        // Execute tool through secure tool-runner (associated with durable assistant message)
         const result = await runTool(toolActor, callName, callArgs, {
           conversationId,
-          messageId: userMessageId,
+          messageId: targetAssistantId,
           executionId,
         });
 
@@ -267,7 +298,7 @@ export async function runRoleAgent({
       if (hasPendingConfirmation) {
         if (!signal?.aborted) {
           try {
-            const framingResponse = await boundModel.invoke(messages);
+            const framingResponse = await boundModel.invoke(messages, { signal });
             const text = typeof framingResponse.content === "string" ? framingResponse.content : "";
             if (text) {
               fullAssistantText += text;
@@ -304,19 +335,21 @@ export async function runRoleAgent({
 
   // 5. Emit sources if any were collected and not yet emitted
   const sourcesList = Array.from(collectedSources.values());
-  if (sourcesList.length > 0) {
+  if (sourcesList.length > 0 && !signal?.aborted) {
     await emit({
       type: "sources",
       items: sourcesList,
     });
   }
 
-  // 6. Persist final assistant response
-  if (fullAssistantText || hasPendingConfirmation) {
-    const textToSave = fullAssistantText || "Please review the confirmation card above to proceed with this request.";
-    await saveAssistantMessage(conversationId, textToSave, sourcesList);
-  }
+  // 6. Update durable assistant message in database
+  const textToSave = signal?.aborted
+    ? (fullAssistantText ? `${fullAssistantText}\n\n*Response stopped by user.*` : "*Response stopped by user.*")
+    : (fullAssistantText || (hasPendingConfirmation ? "Please review the confirmation card above to proceed with this request." : ""));
+
+  await updateAssistantMessage(targetAssistantId, textToSave, sourcesList);
 
   // 7. Done
   await emit({ type: "done" });
 }
+

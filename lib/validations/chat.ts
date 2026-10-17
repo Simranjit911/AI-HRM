@@ -8,6 +8,7 @@ export const chatRequestSchema = z.object({
 
 export const confirmRequestSchema = z.object({
   executionId: z.string().min(1, "executionId is required"),
+  action: z.enum(["approve", "deny"]).default("approve"),
 });
 
 export const createConversationSchema = z.object({

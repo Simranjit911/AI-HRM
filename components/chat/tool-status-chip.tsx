@@ -1,45 +1,59 @@
 "use client";
 
-import { CheckCircle2, AlertCircle, ShieldAlert, Loader2 } from "lucide-react";
-import { cn } from "cn";
+import {
+  CheckCircle2,
+  AlertCircle,
+  ShieldAlert,
+  Loader2,
+} from "lucide-react";
+import {
+  Trace,
+  TraceLine,
+  TraceIcon,
+  TraceTitle,
+  TraceCollapsible,
+  TraceCollapsibleTrigger,
+  TraceCollapsibleContent,
+} from "@/components/ui/trace";
 
 export interface ToolStatusState {
   executionId: string;
   toolName: string;
   status: "running" | "SUCCESS" | "FAILED" | "DENIED" | "CONFIRMATION_REQUIRED";
   summary?: string;
+  input?: Record<string, unknown>;
 }
 
-function getFriendlyToolName(name: string): string {
+function getRunningLabel(name: string): string {
   switch (name) {
     case "searchCompanyDocuments":
-      return "Searching company documents…";
+      return "Searching company policy documents…";
     case "getMyLeaveBalance":
-      return "Checking leave balances…";
+      return "Checking available leave balances…";
     case "getMyLeaveRequests":
-      return "Fetching leave requests…";
+      return "Fetching personal leave requests…";
     case "getMyProfile":
-      return "Retrieving profile details…";
+      return "Retrieving employee profile details…";
     case "getMyAttendance":
-      return "Checking attendance history…";
+      return "Loading attendance history…";
     case "checkIn":
       return "Recording attendance check-in…";
     case "checkOut":
       return "Recording attendance check-out…";
     case "getMyTeam":
-      return "Fetching direct reports…";
+      return "Fetching direct reports and team details…";
     case "getTeamAttendance":
-      return "Loading team attendance…";
+      return "Checking team attendance for today…";
     case "getTeamLeaveRequests":
-      return "Fetching team leave requests…";
+      return "Retrieving pending team leave requests…";
     case "getTeamLeaveSummary":
       return "Analyzing team leave calendar…";
     case "searchEmployees":
-      return "Searching employee directory…";
+      return "Searching organization employee directory…";
     case "getEmployeeDetails":
       return "Retrieving employee details…";
     case "getTodayLeaveRequests":
-      return "Retrieving organization leave queue…";
+      return "Loading organization leave queue…";
     case "getOrganizationAttendance":
       return "Loading organization attendance…";
     default:
@@ -47,7 +61,7 @@ function getFriendlyToolName(name: string): string {
   }
 }
 
-export function ToolStatusChip({ tool }: { tool: ToolStatusState }) {
+export function ToolTraceItem({ tool }: { tool: ToolStatusState }) {
   if (tool.status === "CONFIRMATION_REQUIRED") {
     return null; // Handled separately by ConfirmationCard
   }
@@ -57,24 +71,91 @@ export function ToolStatusChip({ tool }: { tool: ToolStatusState }) {
   const isDenied = tool.status === "DENIED";
   const isFailed = tool.status === "FAILED";
 
-  return (
-    <div
-      className={cn(
-        "inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-all animate-in fade-in-50",
-        isRunning && "border-primary/20 bg-primary/5 text-primary",
-        isSuccess && "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
-        isDenied && "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400",
-        isFailed && "border-destructive/30 bg-destructive/10 text-destructive"
-      )}
-    >
-      {isRunning && <Loader2 className="size-3.5 animate-spin" />}
-      {isSuccess && <CheckCircle2 className="size-3.5 shrink-0" />}
-      {isDenied && <ShieldAlert className="size-3.5 shrink-0" />}
-      {isFailed && <AlertCircle className="size-3.5 shrink-0" />}
+  if (isRunning) {
+    return (
+      <Trace className="my-1">
+        <TraceLine status="running">
+          <TraceIcon className="text-primary">
+            <Loader2 className="size-3.5 animate-spin" />
+          </TraceIcon>
+          <TraceTitle className="font-mono text-xs">{getRunningLabel(tool.toolName)}</TraceTitle>
+        </TraceLine>
+      </Trace>
+    );
+  }
 
-      <span className="truncate max-w-[280px]">
-        {isRunning ? getFriendlyToolName(tool.toolName) : tool.summary || tool.toolName}
-      </span>
-    </div>
-  );
+  if (isSuccess) {
+    return (
+      <Trace className="my-1">
+        <TraceCollapsible defaultOpen={false}>
+          <TraceCollapsibleTrigger>
+            <TraceLine>
+              <TraceIcon className="text-emerald-600 dark:text-emerald-400">
+                <CheckCircle2 className="size-3.5" />
+              </TraceIcon>
+              <TraceTitle className="font-mono text-xs">Ran {tool.toolName}</TraceTitle>
+            </TraceLine>
+          </TraceCollapsibleTrigger>
+          <TraceCollapsibleContent>
+            <div className="rounded-md border border-border/40 bg-muted/40 p-2.5 font-mono text-[11px] leading-relaxed text-foreground whitespace-pre-wrap break-words">
+              {tool.summary || "Completed successfully"}
+            </div>
+          </TraceCollapsibleContent>
+        </TraceCollapsible>
+      </Trace>
+    );
+  }
+
+  if (isDenied) {
+    return (
+      <Trace className="my-1">
+        <TraceCollapsible defaultOpen={false}>
+          <TraceCollapsibleTrigger>
+            <TraceLine>
+              <TraceIcon className="text-amber-600 dark:text-amber-400">
+                <ShieldAlert className="size-3.5" />
+              </TraceIcon>
+              <TraceTitle className="font-mono text-xs text-amber-700 dark:text-amber-300">
+                Denied {tool.toolName}
+              </TraceTitle>
+            </TraceLine>
+          </TraceCollapsibleTrigger>
+          <TraceCollapsibleContent>
+            <div className="rounded-md border border-amber-500/20 bg-amber-500/10 p-2.5 font-mono text-[11px] leading-relaxed text-amber-700 dark:text-amber-300 whitespace-pre-wrap break-words">
+              {tool.summary || "Operation denied by user or policy"}
+            </div>
+          </TraceCollapsibleContent>
+        </TraceCollapsible>
+      </Trace>
+    );
+  }
+
+  if (isFailed) {
+    return (
+      <Trace className="my-1">
+        <TraceCollapsible defaultOpen={true}>
+          <TraceCollapsibleTrigger>
+            <TraceLine status="error">
+              <TraceIcon className="text-destructive">
+                <AlertCircle className="size-3.5" />
+              </TraceIcon>
+              <TraceTitle className="font-mono text-xs text-destructive">
+                Failed {tool.toolName}
+              </TraceTitle>
+            </TraceLine>
+          </TraceCollapsibleTrigger>
+          <TraceCollapsibleContent>
+            <div className="rounded-md border border-destructive/20 bg-destructive/10 p-2.5 font-mono text-[11px] leading-relaxed text-destructive whitespace-pre-wrap break-words">
+              {tool.summary || "Tool execution failed"}
+            </div>
+          </TraceCollapsibleContent>
+        </TraceCollapsible>
+      </Trace>
+    );
+  }
+
+  return null;
 }
+
+// Keep export alias for backward compatibility
+export const ToolStatusChip = ToolTraceItem;

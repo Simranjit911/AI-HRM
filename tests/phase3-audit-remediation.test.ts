@@ -28,11 +28,16 @@ vi.mock("@/lib/prisma", () => {
       create: vi.fn(),
     },
     chatMessage: {
-      create: vi.fn(),
+      create: vi.fn().mockImplementation(({ data }: any) =>
+        Promise.resolve({ id: data?.id || "asst-msg-123", ...data })
+      ),
       findMany: vi.fn(),
+      update: vi.fn().mockImplementation(({ where, data }: any) =>
+        Promise.resolve({ id: where?.id || "asst-msg-123", ...data })
+      ),
     },
     conversation: {
-      update: vi.fn(),
+      update: vi.fn().mockResolvedValue({ id: "conv-1" }),
     },
   };
   return { prisma: mockPrisma, default: mockPrisma };
@@ -255,5 +260,78 @@ describe("Phase 3 AI Chat Audit & Remediation Test Suite", () => {
       expect(response.status).toBe(404);
       expect(data.error).toBe("Confirmation request not found.");
     });
+
+    it("handles explicit denial and records tool as DENIED", async () => {
+      vi.mocked(sessionAuth.getSessionUser).mockResolvedValueOnce({
+        id: "user-1",
+        role: Role.EMPLOYEE,
+        name: "John Doe",
+        email: "john@example.com",
+      } as any);
+
+      vi.mocked(prisma.toolExecution.findUnique).mockResolvedValueOnce({
+        id: "exec-deny-me",
+        userId: "user-1",
+        toolName: "cancelLeaveRequest",
+        status: ToolStatus.CONFIRMATION_REQUIRED,
+      } as any);
+
+      const req = new NextRequest("http://localhost:3000/api/chat/confirm", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ executionId: "exec-deny-me", action: "deny" }),
+      });
+
+      const response = await confirmRouteHandler(req);
+      const data = await response.json();
+
+      expect(response.status).toBe(200);
+      expect(data.success).toBe(true);
+      expect(data.status).toBe("DENIED");
+      expect(prisma.toolExecution.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: "exec-deny-me" },
+          data: expect.objectContaining({
+            status: ToolStatus.DENIED,
+          }),
+        })
+      );
+    });
+  });
+
+  describe("5. Tool to Assistant Message Association", () => {
+    it("emits meta with both userMessageId and assistantMessageId and saves assistant message", async () => {
+      const events: any[] = [];
+      const emit = (event: any) => {
+        events.push(event);
+      };
+
+      const abortController = new AbortController();
+      abortController.abort();
+
+      await runRoleAgent({
+        actor: { id: "u-1", role: Role.EMPLOYEE },
+        conversationId: "conv-1",
+        userMessageId: "msg-user-1",
+        assistantMessageId: "msg-asst-1",
+        history: [],
+        currentInput: "Check my leave balance",
+        emit,
+        signal: abortController.signal,
+      });
+
+      const metaEvent = events.find((e) => e.type === "meta");
+      expect(metaEvent).toBeDefined();
+      expect(metaEvent.userMessageId).toBe("msg-user-1");
+      expect(metaEvent.assistantMessageId).toBe("msg-asst-1");
+
+      // Verify assistant message was updated on abort
+      expect(prisma.chatMessage.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: "msg-asst-1" },
+        })
+      );
+    });
   });
 });
+

@@ -212,7 +212,8 @@ export async function runTool(
  */
 export async function executeConfirmedOperation(
   actor: ToolActor,
-  executionId: string
+  executionId: string,
+  action: "approve" | "deny" = "approve"
 ): Promise<{ success: boolean; status: "SUCCESS" | "FAILED" | "DENIED"; toolName: string; output?: unknown; error?: string }> {
   const start = Date.now();
 
@@ -230,6 +231,26 @@ export async function executeConfirmedOperation(
 
   if (execution.status !== ToolStatus.CONFIRMATION_REQUIRED) {
     throw new Error(`Conflict: This operation is ${execution.status} and cannot be confirmed`);
+  }
+
+  // Handle explicit cancellation / denial by user
+  if (action === "deny") {
+    const durationMs = Date.now() - start;
+    await prisma.toolExecution.update({
+      where: { id: executionId },
+      data: {
+        status: ToolStatus.DENIED,
+        errorMessage: "Cancelled by user",
+        durationMs,
+      },
+    });
+
+    return {
+      success: true,
+      status: "DENIED",
+      toolName: execution.toolName,
+      output: { message: "Action cancelled by user" },
+    };
   }
 
   if (!isToolAllowedForRole(execution.toolName, actor.role)) {
@@ -266,14 +287,39 @@ export async function executeConfirmedOperation(
   }
 
   try {
-    const output = await toolDef.execute(actor, execution.input as any);
+    const rawOutput = await toolDef.execute(actor, execution.input as any);
     const durationMs = Date.now() - start;
+
+    // Check if the service returned a failure ActionResult
+    if (
+      typeof rawOutput === "object" &&
+      rawOutput !== null &&
+      "success" in rawOutput &&
+      (rawOutput as any).success === false
+    ) {
+      const serviceError = (rawOutput as any).error?.message || "Operation failed in service layer";
+      await prisma.toolExecution.update({
+        where: { id: executionId },
+        data: {
+          status: ToolStatus.FAILED,
+          errorMessage: serviceError,
+          durationMs,
+        },
+      });
+
+      return {
+        success: false,
+        status: "FAILED",
+        toolName: execution.toolName,
+        error: serviceError,
+      };
+    }
 
     await prisma.toolExecution.update({
       where: { id: executionId },
       data: {
         status: ToolStatus.SUCCESS,
-        output: output as any,
+        output: rawOutput as any,
         durationMs,
       },
     });
@@ -286,7 +332,7 @@ export async function executeConfirmedOperation(
       resourceId: execution.id,
       changes: {
         input: execution.input,
-        output,
+        output: rawOutput,
       },
       origin: AuditOrigin.AI,
     });
@@ -295,7 +341,7 @@ export async function executeConfirmedOperation(
       success: true,
       status: "SUCCESS",
       toolName: execution.toolName,
-      output,
+      output: rawOutput,
     };
   } catch (err: unknown) {
     const durationMs = Date.now() - start;
@@ -319,6 +365,7 @@ export async function executeConfirmedOperation(
     };
   }
 }
+
 
 function formatSummary(toolName: string, output: any): string {
   if (toolName === "checkIn") return output?.message || "Checked in successfully";

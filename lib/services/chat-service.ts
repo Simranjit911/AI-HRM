@@ -131,7 +131,47 @@ export async function saveUserMessage(
 }
 
 /**
- * Saves final assistant message along with citation source metadata.
+ * Creates an initial durable assistant message for an in-flight turn.
+ */
+export async function createAssistantMessage(
+  conversationId: string,
+  initialContent: string = ""
+) {
+  return prisma.chatMessage.create({
+    data: {
+      conversationId,
+      role: ChatRole.ASSISTANT,
+      content: initialContent,
+    },
+  });
+}
+
+/**
+ * Updates an assistant message as tokens finish streaming or on termination.
+ */
+export async function updateAssistantMessage(
+  messageId: string,
+  content: string,
+  sources?: CitationSource[]
+) {
+  const message = await prisma.chatMessage.update({
+    where: { id: messageId },
+    data: {
+      content,
+      sources: sources && sources.length > 0 ? (sources as any) : Prisma.JsonNull,
+    },
+  });
+
+  await prisma.conversation.update({
+    where: { id: message.conversationId },
+    data: { updatedAt: new Date() },
+  });
+
+  return message;
+}
+
+/**
+ * Saves final assistant message along with citation source metadata (legacy/fallback helper).
  */
 export async function saveAssistantMessage(
   conversationId: string,

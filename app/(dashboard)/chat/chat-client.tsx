@@ -3,8 +3,10 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { Role } from "@prisma/client";
 import { toast } from "sonner";
+import { Sparkles, Menu, Plus, Bot, ShieldCheck } from "lucide-react";
 import {
   ConversationSidebar,
+  ConversationSidebarContent,
   type ConversationSummary,
 } from "@/components/chat/conversation-sidebar";
 import {
@@ -12,6 +14,14 @@ import {
   type UiChatMessage,
 } from "@/components/chat/chat-messages";
 import { ChatComposer } from "@/components/chat/chat-composer";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import type { ChatEvent } from "@/lib/ai/agent";
 
 export interface ChatClientProps {
@@ -26,9 +36,12 @@ export interface ChatClientProps {
 
 function mapToUiMessages(rawMessages: any[], executions: any[]): UiChatMessage[] {
   return rawMessages.map((m: any) => {
-    const relatedExecutions = executions.filter(
-      (e: any) => e.messageId === m.id
-    );
+    const isUser = m.role === "USER";
+
+    // Strictly attach tool executions and confirmations only to assistant messages
+    const relatedExecutions = isUser
+      ? []
+      : executions.filter((e: any) => e.messageId === m.id);
 
     const tools = relatedExecutions
       .filter((e: any) => e.status !== "CONFIRMATION_REQUIRED")
@@ -74,6 +87,7 @@ export function ChatClient({ initialConversations, currentUser }: ChatClientProp
     () => Boolean(initialConversations[0]?.id)
   );
   const [lastUserMessage, setLastUserMessage] = useState<string | null>(null);
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
 
   // Synchronization refs to prevent race conditions and stale closures
   const activeConversationIdRef = useRef<string | null>(activeConversationId);
@@ -319,11 +333,20 @@ export function ChatClient({ initialConversations, currentUser }: ChatClientProp
                 void refreshConversations();
               }
 
-              // Reconcile optimistic user message ID purely
+              // Reconcile BOTH optimistic user and assistant message IDs
+              const resolvedUserId = event.userMessageId || event.messageId;
+              const resolvedAsstId = event.assistantMessageId;
+
               setMessages((prevMessages) =>
-                prevMessages.map((m) =>
-                  m.id === tempUserId ? { ...m, id: event.messageId } : m
-                )
+                prevMessages.map((m) => {
+                  if (m.id === tempUserId && resolvedUserId) {
+                    return { ...m, id: resolvedUserId };
+                  }
+                  if (m.id === tempAssistantId && resolvedAsstId) {
+                    return { ...m, id: resolvedAsstId };
+                  }
+                  return m;
+                })
               );
               continue;
             }
@@ -379,6 +402,20 @@ export function ChatClient({ initialConversations, currentUser }: ChatClientProp
     } catch (err: unknown) {
       // AbortError indicates intentional cancellation by user via Stop button or conversation switch
       if (err instanceof Error && err.name === "AbortError") {
+        setMessages((prev) => {
+          const updated = [...prev];
+          const lastIdx = updated.length - 1;
+          if (lastIdx >= 0 && updated[lastIdx].role === "ASSISTANT") {
+            const current = updated[lastIdx];
+            updated[lastIdx] = {
+              ...current,
+              content: current.content
+                ? `${current.content}\n\n*Response stopped by user.*`
+                : "*Response stopped by user.*",
+            };
+          }
+          return updated;
+        });
         return;
       }
 
@@ -409,20 +446,60 @@ export function ChatClient({ initialConversations, currentUser }: ChatClientProp
   };
 
   const handleConfirmationResolved = (
-    _executionId: string,
+    executionId: string,
     result: { success: boolean; output?: any }
   ) => {
-    // If confirmation completed successfully, refresh conversation to show updated server records
-    if (result.success && activeConversationId) {
+    // Update local assistant message immediately to reflect resolution
+    setMessages((prev) =>
+      prev.map((m) => {
+        if (m.role !== "ASSISTANT") return m;
+
+        // Remove from pending confirmations
+        const updatedConfirmations = (m.confirmations || []).filter(
+          (c) => c.executionId !== executionId
+        );
+
+        // Add or update tool status in the traces
+        const currentTools = m.tools || [];
+        const existingIdx = currentTools.findIndex((t) => t.executionId === executionId);
+        const resolvedToolStatus = result.success ? ("SUCCESS" as const) : ("DENIED" as const);
+        const resolvedSummary = result.output?.summary || (result.success ? "Operation approved & executed" : "Operation denied");
+
+        const updatedTools = [...currentTools];
+        if (existingIdx >= 0) {
+          updatedTools[existingIdx] = {
+            ...updatedTools[existingIdx],
+            status: resolvedToolStatus,
+            summary: resolvedSummary,
+          };
+        } else {
+          updatedTools.push({
+            executionId,
+            toolName: "Operation",
+            status: resolvedToolStatus,
+            summary: resolvedSummary,
+          });
+        }
+
+        return {
+          ...m,
+          confirmations: updatedConfirmations.length > 0 ? updatedConfirmations : undefined,
+          tools: updatedTools.length > 0 ? updatedTools : undefined,
+        };
+      })
+    );
+
+    // Refresh conversation data from server
+    if (activeConversationId) {
       setTimeout(() => {
         loadConversationMessages(activeConversationId);
-      }, 800);
+      }, 600);
     }
   };
 
   return (
     <div className="flex h-full w-full overflow-hidden bg-background">
-      {/* Conversation History Sidebar */}
+      {/* Desktop Docked Sidebar */}
       <ConversationSidebar
         conversations={conversations}
         activeId={activeConversationId || undefined}
@@ -432,8 +509,78 @@ export function ChatClient({ initialConversations, currentUser }: ChatClientProp
         isLoading={isLoadingMessages}
       />
 
-      {/* Main Chat Area */}
-      <div className="flex flex-1 flex-col h-full overflow-hidden">
+      {/* Mobile Drawer (Sheet) */}
+      <Sheet open={mobileDrawerOpen} onOpenChange={setMobileDrawerOpen}>
+        <SheetContent side="left" className="w-80 p-0">
+          <SheetHeader className="sr-only">
+            <SheetTitle>Conversations</SheetTitle>
+          </SheetHeader>
+          <ConversationSidebarContent
+            conversations={conversations}
+            activeId={activeConversationId || undefined}
+            onSelect={(id) => {
+              handleSelectConversation(id);
+              setMobileDrawerOpen(false);
+            }}
+            onNew={() => {
+              handleNewConversation();
+              setMobileDrawerOpen(false);
+            }}
+            onDelete={handleDeleteConversation}
+            isLoading={isLoadingMessages}
+          />
+        </SheetContent>
+      </Sheet>
+
+      {/* Main Chat Shell */}
+      <div className="flex flex-1 flex-col h-full min-h-0 overflow-hidden">
+        {/* Chat Header Bar */}
+        <div className="flex h-13 shrink-0 items-center justify-between border-b px-4 bg-card/40 backdrop-blur-xs">
+          <div className="flex items-center gap-2.5">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setMobileDrawerOpen(true)}
+              className="md:hidden size-8 -ml-1 text-muted-foreground hover:text-foreground"
+            >
+              <Menu className="size-4" />
+              <span className="sr-only">Toggle conversations</span>
+            </Button>
+
+            <div className="flex size-7 items-center justify-center rounded-lg bg-primary/10 text-primary border border-primary/20 shadow-2xs">
+              <Bot className="size-4" />
+            </div>
+
+            <div className="flex flex-col">
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs font-semibold text-foreground">AI HR Assistant</span>
+                <span className="inline-flex size-1.5 rounded-full bg-emerald-500 animate-pulse" />
+              </div>
+              <span className="text-[10px] text-muted-foreground flex items-center gap-1">
+                <ShieldCheck className="size-3 text-primary" />
+                Role-aware & RBAC protected
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Badge variant="outline" className="text-[10px] font-mono capitalize hidden sm:inline-flex">
+              {currentUser.role.toLowerCase().replace("_", " ")}
+            </Badge>
+
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={handleNewConversation}
+              className="h-7.5 gap-1 text-xs px-2.5 shadow-2xs"
+            >
+              <Plus className="size-3.5" />
+              <span className="hidden sm:inline">New Thread</span>
+            </Button>
+          </div>
+        </div>
+
+        {/* Message Thread (Single Bounded Owner) */}
         <ChatMessages
           messages={messages}
           isStreaming={isStreaming}
@@ -441,12 +588,15 @@ export function ChatClient({ initialConversations, currentUser }: ChatClientProp
           onConfirmationResolved={handleConfirmationResolved}
         />
 
-        <ChatComposer
-          onSend={handleSendMessage}
-          onStop={handleStopStreaming}
-          isLoading={isStreaming}
-          role={currentUser.role}
-        />
+        {/* Fixed Bounded Composer */}
+        <div className="w-full shrink-0 max-w-3xl mx-auto">
+          <ChatComposer
+            onSend={handleSendMessage}
+            onStop={handleStopStreaming}
+            isLoading={isStreaming}
+            role={currentUser.role}
+          />
+        </div>
       </div>
     </div>
   );

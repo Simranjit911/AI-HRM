@@ -6,6 +6,7 @@ import {
   getConversation,
   createConversation,
   saveUserMessage,
+  createAssistantMessage,
   getRecentMessagesForContext,
 } from "@/lib/services/chat-service";
 import { runRoleAgent, type ChatEvent } from "@/lib/ai/agent";
@@ -51,7 +52,10 @@ export async function POST(req: NextRequest) {
     // Persist user message
     const userMessage = await saveUserMessage(conversation.id, user.id, message);
 
-    // Fetch conversation context history
+    // Persist durable assistant message for this turn upfront
+    const assistantMessage = await createAssistantMessage(conversation.id, "");
+
+    // Fetch conversation context history (excluding current user turn and newly created assistant message)
     const history = await getRecentMessagesForContext(conversation.id, 10);
 
     const encoder = new TextEncoder();
@@ -71,7 +75,10 @@ export async function POST(req: NextRequest) {
             actor: user,
             conversationId: conversation.id,
             userMessageId: userMessage.id,
-            history: history.filter((h) => h.id !== userMessage.id),
+            assistantMessageId: assistantMessage.id,
+            history: history.filter(
+              (h) => h.id !== userMessage.id && h.id !== assistantMessage.id
+            ),
             currentInput: message,
             emit,
             signal: req.signal,
