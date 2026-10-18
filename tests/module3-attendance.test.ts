@@ -6,6 +6,7 @@ import {
   createCorrectionRequest,
   decideCorrectionRequest,
   getOrgDateTime,
+  parseOrgDateOnly,
 } from "@/lib/services/attendance-service";
 import { prisma } from "@/lib/prisma";
 
@@ -65,6 +66,20 @@ describe("Module 3 — Attendance & Time Tracking Rules", () => {
       expect(orgTime.hour).toBe(9);
       expect(orgTime.minute).toBe(30);
       expect(orgTime.timeMinutes).toBe(9 * 60 + 30);
+    });
+
+    it("parses a YYYY-MM-DD date into UTC-midnight date-only", () => {
+      const parsed = parseOrgDateOnly("2026-10-18");
+      expect(parsed.toISOString()).toBe("2026-10-18T00:00:00.000Z");
+    });
+
+    it("keeps the org-local calendar day for negative UTC offsets", () => {
+      const orgTime = getOrgDateTime(new Date("2026-10-18T05:30:00Z"), "America/New_York");
+      expect(orgTime.year).toBe(2026);
+      expect(orgTime.month).toBe(10);
+      expect(orgTime.day).toBe(18);
+      expect(orgTime.hour).toBe(1);
+      expect(orgTime.minute).toBe(30);
     });
   });
 

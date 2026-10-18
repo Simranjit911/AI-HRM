@@ -5,6 +5,8 @@ import { prisma } from "@/lib/prisma";
 import { listEmployees } from "@/lib/services/employee-service";
 import {
   getTeamAttendance,
+  getOrgDateTime,
+  parseOrgDateOnly,
 } from "@/lib/services/attendance-service";
 import {
   listLeaveRequests,
@@ -104,10 +106,10 @@ export const getTeamAttendanceTool = {
   }),
   requiresConfirmation: false,
   async execute(actor: ToolActor, input: { date?: string }) {
-    const targetDate = input.date ? new Date(input.date) : undefined;
-    const records = await getTeamAttendance(actor, targetDate);
+    const targetDateOnly = input.date ? parseOrgDateOnly(input.date) : undefined;
+    const records = await getTeamAttendance(actor, targetDateOnly);
     return {
-      date: input.date || new Date().toISOString().split("T")[0],
+      date: (targetDateOnly ?? getOrgDateTime().dateOnly).toISOString().split("T")[0],
       totalRecords: records.length,
       attendance: records.map((r) => ({
         employeeName: r.employee.user.name,
@@ -244,8 +246,8 @@ export const getTeamLeaveSummaryTool = {
   description:
     "View team leave calendar for a given month and year to check upcoming leaves and coverage. Returns approved leave (confirmed) and pending requests (provisional, never count them as confirmed leave).",
   schema: z.object({
-    month: z.number().int().min(1).max(12).default(new Date().getMonth() + 1),
-    year: z.number().int().default(new Date().getFullYear()),
+    month: z.number().int().min(1).max(12).default(() => getOrgDateTime().month),
+    year: z.number().int().default(() => getOrgDateTime().year),
   }),
   requiresConfirmation: false,
   async execute(actor: ToolActor, input: { month: number; year: number }) {

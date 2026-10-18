@@ -2,6 +2,7 @@ import "server-only";
 import { Role } from "@prisma/client";
 import { z } from "zod";
 import {
+  getCurrentDateTimeTool,
   getMyProfileTool,
   getMyLeaveBalanceTool,
   getMyLeaveRequestsTool,
@@ -50,6 +51,7 @@ export interface ToolDefinition<T = any> {
 
 export const ALL_TOOLS: Record<string, ToolDefinition> = {
   // Employee tools
+  getCurrentDateTime: getCurrentDateTimeTool,
   getMyProfile: getMyProfileTool,
   getMyLeaveBalance: getMyLeaveBalanceTool,
   getMyLeaveRequests: getMyLeaveRequestsTool,
@@ -83,6 +85,7 @@ export const ALL_TOOLS: Record<string, ToolDefinition> = {
 };
 
 const EMPLOYEE_TOOL_NAMES = [
+  "getCurrentDateTime",
   "getMyProfile",
   "getMyLeaveBalance",
   "getMyLeaveRequests",

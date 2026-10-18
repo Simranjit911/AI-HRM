@@ -56,6 +56,15 @@ export function getOrgDateTime(date: Date = new Date(), timeZone: string = env.O
 }
 
 /**
+ * Parses a YYYY-MM-DD calendar date into the canonical UTC-midnight
+ * representation used by @db.Date attendance records.
+ */
+export function parseOrgDateOnly(value: string): Date {
+  const [year, month, day] = value.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day));
+}
+
+/**
  * Helper to parse "HH:MM" schedule strings into minutes from midnight.
  */
 function parseTimeString(timeStr: string): number {
@@ -357,9 +366,11 @@ export async function getMonthlySummary(employeeId: string, month: number, year:
 
 /**
  * Returns today's team attendance for a manager.
+ * `targetDateOnly` must be a UTC-midnight date-only value (see parseOrgDateOnly);
+ * defaults to today's date in the organization timezone.
  */
-export async function getTeamAttendance(managerActor: AttendanceActor, targetDate?: Date) {
-  const orgDate = targetDate ? getOrgDateTime(targetDate) : getOrgDateTime();
+export async function getTeamAttendance(managerActor: AttendanceActor, targetDateOnly?: Date) {
+  const dateOnly = targetDateOnly ?? getOrgDateTime().dateOnly;
 
   const whereEmployee: Prisma.EmployeeWhereInput =
     managerActor.role === Role.SYSTEM_ADMIN
@@ -368,7 +379,7 @@ export async function getTeamAttendance(managerActor: AttendanceActor, targetDat
 
   return prisma.attendanceRecord.findMany({
     where: {
-      date: orgDate.dateOnly,
+      date: dateOnly,
       employee: whereEmployee,
     },
     include: {

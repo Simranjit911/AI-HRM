@@ -107,7 +107,26 @@ export async function indexDocument(
       }
     }
 
-    // 9. Mark INDEXED
+    // 9. Mark INDEXED only if this version is still the document's current version.
+    // If a newer version was uploaded while this run was in flight, discard this
+    // run's vectors so search results never mix superseded content.
+    const latest = await prisma.document.findUnique({
+      where: { id: doc.id },
+      select: { currentVersionId: true },
+    });
+
+    if (latest?.currentVersionId !== currentVersion.id) {
+      try {
+        await vectorStore.deleteByFilter({
+          documentId: doc.id,
+          versionId: currentVersion.id,
+        });
+      } catch (cleanupErr) {
+        console.error(`Warning: Failed to discard superseded vectors for version ${currentVersion.id}:`, cleanupErr);
+      }
+      return { success: true, chunksCount: 0 };
+    }
+
     await prisma.document.update({
       where: { id: doc.id },
       data: {
@@ -122,12 +141,16 @@ export async function indexDocument(
     const errorMsg = err instanceof Error ? err.message : "Unknown indexing error";
     console.error(`[AI Indexing Error] Failed to index document ${documentId}:`, errorMsg);
 
-    await prisma.document.update({
-      where: { id: doc.id },
-      data: {
-        indexingStatus: DocumentIndexingStatus.FAILED,
-      },
-    });
+    try {
+      await prisma.document.update({
+        where: { id: doc.id },
+        data: {
+          indexingStatus: DocumentIndexingStatus.FAILED,
+        },
+      });
+    } catch (statusErr) {
+      console.error(`[AI Indexing Error] Failed to persist FAILED status for document ${documentId}:`, statusErr);
+    }
 
     throw err;
   }

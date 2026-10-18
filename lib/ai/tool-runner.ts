@@ -516,6 +516,8 @@ export async function executeConfirmedOperation(
 }
 
 function formatSummary(toolName: string, output: any): string {
+  if (toolName === "getCurrentDateTime")
+    return `Current date/time: ${output?.date || ""} ${output?.time || ""} (${output?.dayOfWeek || ""}, ${output?.timezone || "UTC"})`;
   if (toolName === "checkIn") return output?.message || "Checked in successfully";
   if (toolName === "checkOut") return output?.message || "Checked out successfully";
   if (toolName === "searchCompanyDocuments") return `Found ${output?.resultsCount || 0} matching document excerpts`;

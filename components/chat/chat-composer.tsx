@@ -8,15 +8,17 @@ import {
   InputGroupTextarea,
   InputGroupAddon,
 } from "@/components/ui/input-group";
+import { getStaticSuggestions } from "./chat-suggestions";
 
 export interface ChatComposerProps {
   onSend: (message: string) => void;
   onStop?: () => void;
   isLoading: boolean;
   role?: string;
+  suggestions?: string[];
 }
 
-export function ChatComposer({ onSend, onStop, isLoading, role }: ChatComposerProps) {
+export function ChatComposer({ onSend, onStop, isLoading, role, suggestions }: ChatComposerProps) {
   const [input, setInput] = useState("");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -57,29 +59,12 @@ export function ChatComposer({ onSend, onStop, isLoading, role }: ChatComposerPr
     e.target.style.height = `${Math.min(e.target.scrollHeight, 160)}px`;
   };
 
-  const promptSuggestions =
-    role === "SYSTEM_ADMIN"
-      ? [
-          "Check today's leave approval queue",
-          "Search active employees in Engineering",
-          "What company policies are currently indexed?",
-        ]
-      : role === "MANAGER"
-        ? [
-            "Show today's team attendance",
-            "Are there any pending leave requests for my team?",
-            "What is our policy on compassionate leave?",
-          ]
-        : [
-            "What is my remaining leave balance?",
-            "Show my attendance record for this month",
-            "How do I request an attendance correction?",
-          ];
+  const promptSuggestions = suggestions ?? getStaticSuggestions(role);
 
   return (
     <div className="flex flex-col gap-2 p-3 md:p-4 bg-background/95 backdrop-blur-xs border-t">
       {/* Suggestions if input is empty */}
-      {input.length === 0 && (
+      {input.length === 0 && promptSuggestions.length > 0 && (
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
           <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/70 shrink-0 flex items-center gap-1 pl-1">
             <Sparkles className="size-3" />

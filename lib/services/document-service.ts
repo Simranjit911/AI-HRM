@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import { after } from "next/server";
 import { DocumentVisibility, Prisma, Role } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { putObject, getPresignedDownloadUrl, deleteObject } from "./storage-service";
@@ -139,6 +140,24 @@ export async function canAccessDocument(
 }
 
 /**
+ * Schedules vector indexing after the current response finishes (Next.js `after`)
+ * so serverless invocations outlive the upload response. Falls back to
+ * fire-and-forget when called outside a request scope (scripts/tests).
+ */
+function scheduleIndexing(documentId: string, label: string) {
+  const run = () =>
+    indexDocument(documentId).catch((err) => {
+      console.error(`[AI Indexing] ${label} trigger failed for ${documentId}:`, err);
+    });
+
+  try {
+    after(() => run());
+  } catch {
+    void run();
+  }
+}
+
+/**
  * Uploads a new document and initial version.
  * Rolls back S3 upload if database transaction fails.
  */
@@ -215,10 +234,8 @@ export async function uploadDocument(actor: DocumentActor, input: UploadDocument
       return { document: updatedDoc, version };
     });
 
-    // Fire-and-forget indexing after successful upload commit
-    void indexDocument(result.document.id).catch((err) => {
-      console.error(`[AI Indexing] Upload trigger failed for ${result.document.id}:`, err);
-    });
+    // Schedule indexing after the upload response (keeps serverless invocations alive)
+    scheduleIndexing(result.document.id, "Upload");
 
     return result;
   } catch (error) {
@@ -299,10 +316,8 @@ export async function replaceDocument(
       return { document: updatedDoc, version };
     });
 
-    // Fire-and-forget indexing after successful replace commit
-    void indexDocument(result.document.id).catch((err) => {
-      console.error(`[AI Indexing] Replace trigger failed for ${result.document.id}:`, err);
-    });
+    // Schedule indexing after the replace response (keeps serverless invocations alive)
+    scheduleIndexing(result.document.id, "Replace");
 
     return result;
   } catch (error) {

@@ -15,13 +15,40 @@ import {
   checkIn,
   checkOut,
   createCorrectionRequest,
+  getOrgDateTime,
 } from "@/lib/services/attendance-service";
+import { env } from "@/lib/env";
 import {
   createLeaveRequestInputSchema,
   cancelLeaveRequestInputSchema,
   requestAttendanceCorrectionInputSchema,
 } from "@/lib/validations/chat";
+import { resolveLeaveType } from "./resolve";
 import type { ToolActor } from "./rag";
+
+export const getCurrentDateTimeTool = {
+  name: "getCurrentDateTime",
+  description:
+    "Get today's date, current time, and day of the week in the organization's timezone. Use this before resolving relative dates like 'today', 'tomorrow', 'next week', or 'this month' so leave and attendance dates are exact.",
+  schema: z.object({}),
+  requiresConfirmation: false,
+  async execute() {
+    const now = new Date();
+    const org = getOrgDateTime(now);
+    const timezone = env.ORG_TIMEZONE || "UTC";
+    const pad = (value: number) => String(value).padStart(2, "0");
+    const dayOfWeek = new Intl.DateTimeFormat("en-US", { timeZone: timezone, weekday: "long" }).format(now);
+
+    return {
+      date: `${org.year}-${pad(org.month)}-${pad(org.day)}`,
+      time: `${pad(org.hour)}:${pad(org.minute)}`,
+      dayOfWeek,
+      timezone,
+      isoUtc: now.toISOString(),
+      guidance: "Compute relative dates from `date` (YYYY-MM-DD). All HR records use the organization timezone.",
+    };
+  },
+};
 
 export const getMyProfileTool = {
   name: "getMyProfile",
@@ -95,47 +122,6 @@ export const getMyLeaveRequestsTool = {
     };
   },
 };
-
-async function resolveLeaveType(identifier: string) {
-  const trimmed = identifier.trim();
-
-  // 1. Exact ID match
-  let leaveType = await prisma.leaveType.findUnique({
-    where: { id: trimmed },
-  });
-  if (leaveType) return leaveType;
-
-  // 2. Check if identifier is actually a LeaveBalance ID
-  if (prisma.leaveBalance?.findUnique) {
-    const balance = await prisma.leaveBalance.findUnique({
-      where: { id: trimmed },
-      include: { leaveType: true },
-    });
-    if (balance?.leaveType) {
-      return balance.leaveType;
-    }
-  }
-
-  // 3. Exact case-insensitive match on category name
-  if (prisma.leaveType?.findFirst) {
-    leaveType = await prisma.leaveType.findFirst({
-      where: {
-        name: { equals: trimmed, mode: "insensitive" },
-      },
-    });
-    if (leaveType) return leaveType;
-
-    // 4. Partial / contains match on category name (e.g. "casual" -> "Casual Leave")
-    leaveType = await prisma.leaveType.findFirst({
-      where: {
-        name: { contains: trimmed, mode: "insensitive" },
-      },
-    });
-    if (leaveType) return leaveType;
-  }
-
-  return null;
-}
 
 export const createLeaveRequestTool = {
   name: "createLeaveRequest",

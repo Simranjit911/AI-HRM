@@ -12,7 +12,7 @@ import {
   listLeaveRequests,
   decideManyLeaveRequests,
 } from "@/lib/services/leave-service";
-import { getTeamAttendance } from "@/lib/services/attendance-service";
+import { getTeamAttendance, getOrgDateTime, parseOrgDateOnly } from "@/lib/services/attendance-service";
 import {
   softDeleteDocument,
   grantDocumentPermission,
@@ -30,14 +30,48 @@ import {
   manageCompanyDocumentsInputSchema,
 } from "@/lib/validations/chat";
 import type { ToolActor } from "./rag";
+import {
+  resolveDepartment,
+  resolveEmployee,
+  resolveUser,
+  resolveDocument,
+  resolveLeaveType,
+} from "./resolve";
+
+function normalizeEmploymentStatus(value?: string): "ACTIVE" | "INACTIVE" | undefined {
+  if (!value || !value.trim()) return undefined;
+  const normalized = value.trim().toUpperCase();
+  if (normalized !== "ACTIVE" && normalized !== "INACTIVE") {
+    throw new Error(`Invalid status "${value}". Allowed values are ACTIVE or INACTIVE.`);
+  }
+  return normalized;
+}
 
 export const searchEmployeesTool = {
   name: "searchEmployees",
-  description: "Search and filter all employees across the organization by name, email, department, or status.",
+  description:
+    "Search and filter all employees across the organization by name, email, department (name or ID), or status (ACTIVE/INACTIVE).",
   schema: searchEmployeesInputSchema,
   requiresConfirmation: false,
   async execute(actor: ToolActor, input: z.infer<typeof searchEmployeesInputSchema>) {
-    const res = await listEmployees(actor, input);
+    let departmentId: string | undefined;
+    if (input.departmentId) {
+      const department = await resolveDepartment(input.departmentId);
+      if (!department) {
+        throw new Error(
+          `No department found matching "${input.departmentId}". Retry searchEmployees without departmentId or with a valid department name.`
+        );
+      }
+      departmentId = department.id;
+    }
+
+    const res = await listEmployees(actor, {
+      search: input.search,
+      departmentId,
+      status: normalizeEmploymentStatus(input.status),
+      page: input.page,
+      pageSize: input.pageSize,
+    });
     return {
       total: res.total,
       page: res.page,
@@ -59,11 +93,19 @@ export const searchEmployeesTool = {
 
 export const getEmployeeDetailsTool = {
   name: "getEmployeeDetails",
-  description: "View comprehensive details for any employee by employeeId or userId.",
+  description:
+    "View comprehensive details for any employee by employee ID, user ID, employee code (e.g. EMP-0001), or email.",
   schema: getEmployeeDetailsInputSchema,
   requiresConfirmation: false,
   async execute(actor: ToolActor, input: z.infer<typeof getEmployeeDetailsInputSchema>) {
-    const e = await getEmployee(actor, input.idOrUserId);
+    const resolved = await resolveEmployee(input.idOrUserId);
+    if (!resolved) {
+      throw new Error(
+        "Employee not found. Use searchEmployees to find the correct employee ID, employee code, or email."
+      );
+    }
+
+    const e = await getEmployee(actor, resolved.id);
     return {
       id: e.id,
       userId: e.user.id,
@@ -84,10 +126,17 @@ export const getEmployeeDetailsTool = {
 
 export const manageEmployeeTool = {
   name: "manageEmployee",
-  description: "Update employee details (designation, departmentId, phone, dateOfBirth). Requires explicit confirmation.",
+  description:
+    "Update employee details (designation, department name/ID, phone, dateOfBirth). Requires explicit confirmation.",
   schema: manageEmployeeInputSchema,
   requiresConfirmation: true,
   async preflight(actor: ToolActor, input: z.infer<typeof manageEmployeeInputSchema>) {
+    const resolved = await resolveEmployee(input.employeeId);
+    if (!resolved) {
+      throw new Error("Employee not found. Use searchEmployees to find the correct employeeId.");
+    }
+    input.employeeId = resolved.id;
+
     const emp = await prisma.employee.findUnique({
       where: { id: input.employeeId },
       include: { user: true, department: true },
@@ -99,10 +148,11 @@ export const manageEmployeeTool = {
 
     let newDepartmentName: string | null = null;
     if (input.departmentId) {
-      const dept = await prisma.department.findUnique({ where: { id: input.departmentId } });
+      const dept = await resolveDepartment(input.departmentId);
       if (!dept) {
-        throw new Error("Department not found. Verify the departmentId before updating.");
+        throw new Error("Department not found. Verify the department name or departmentId before updating.");
       }
+      input.departmentId = dept.id;
       newDepartmentName = dept.name;
     }
 
@@ -139,10 +189,17 @@ export const manageEmployeeTool = {
 
 export const assignEmployeeRoleTool = {
   name: "assignEmployeeRole",
-  description: "Promote or demote an employee (between EMPLOYEE and MANAGER). Requires explicit confirmation.",
+  description:
+    "Promote or demote an employee (between EMPLOYEE and MANAGER) by user ID, employee ID, employee code, or email. Requires explicit confirmation.",
   schema: assignEmployeeRoleInputSchema,
   requiresConfirmation: true,
   async preflight(actor: ToolActor, input: z.infer<typeof assignEmployeeRoleInputSchema>) {
+    const targetUser = await resolveUser(input.targetUserId);
+    if (!targetUser) {
+      throw new Error("User not found. Use searchEmployees to find the correct targetUserId.");
+    }
+    input.targetUserId = targetUser.id;
+
     if (input.targetUserId === actor.id) {
       throw new Error("You cannot change your own role");
     }
@@ -183,7 +240,8 @@ export const assignEmployeeRoleTool = {
 
 export const manageLeavePolicyTool = {
   name: "manageLeavePolicy",
-  description: "Create, update, or toggle leave policy categories and annual day entitlements. Requires explicit confirmation.",
+  description:
+    "Create, update, or toggle leave policy categories and annual day entitlements by leave type name or ID. Requires explicit confirmation.",
   schema: manageLeavePolicyInputSchema,
   requiresConfirmation: true,
   async preflight(actor: ToolActor, input: z.infer<typeof manageLeavePolicyInputSchema>) {
@@ -212,10 +270,11 @@ export const manageLeavePolicyTool = {
       throw new Error(`leaveTypeId is required for ${input.action}`);
     }
 
-    const existing = await prisma.leaveType.findUnique({ where: { id: input.leaveTypeId } });
+    const existing = await resolveLeaveType(input.leaveTypeId);
     if (!existing) {
-      throw new Error("Leave type not found. Verify the leaveTypeId before proceeding.");
+      throw new Error("Leave type not found. Verify the leave type name or leaveTypeId before proceeding.");
     }
+    input.leaveTypeId = existing.id;
 
     if (input.action === "TOGGLE_ACTIVE") {
       return {
@@ -319,7 +378,7 @@ export const manageLeavePolicyTool = {
 
 export const getTodayLeaveRequestsTool = {
   name: "getTodayLeaveRequests",
-  description: "View organization-wide leave requests that are pending review or active today.",
+  description: "View organization-wide leave requests by status (defaults to pending review). Use this to inspect the approval queue and collect exact leaveRequestIds.",
   schema: z.object({
     status: z.enum(["PENDING", "APPROVED", "REJECTED", "CANCELLED"]).default("PENDING"),
     page: z.number().int().min(1).default(1),
@@ -430,10 +489,10 @@ export const getOrganizationAttendanceTool = {
   }),
   requiresConfirmation: false,
   async execute(actor: ToolActor, input: { date?: string }) {
-    const targetDate = input.date ? new Date(input.date) : undefined;
-    const records = await getTeamAttendance(actor, targetDate);
+    const targetDateOnly = input.date ? parseOrgDateOnly(input.date) : undefined;
+    const records = await getTeamAttendance(actor, targetDateOnly);
     return {
-      date: input.date || new Date().toISOString().split("T")[0],
+      date: (targetDateOnly ?? getOrgDateTime().dateOnly).toISOString().split("T")[0],
       totalRecords: records.length,
       attendance: records.map((r) => ({
         employeeName: r.employee.user.name,
@@ -451,7 +510,8 @@ export const getOrganizationAttendanceTool = {
 
 export const manageCompanyDocumentsTool = {
   name: "manageCompanyDocuments",
-  description: "Manage documents: grant permission, revoke permission, soft-delete, or reindex into Pinecone. Requires explicit confirmation.",
+  description:
+    "Manage documents by ID or title: grant permission, revoke permission, soft-delete, or reindex into Pinecone. Requires explicit confirmation.",
   schema: manageCompanyDocumentsInputSchema,
   requiresConfirmation: true,
   async preflight(actor: ToolActor, input: z.infer<typeof manageCompanyDocumentsInputSchema>) {
@@ -459,23 +519,25 @@ export const manageCompanyDocumentsTool = {
       throw new Error("Only system administrators can manage company documents via this tool");
     }
 
-    const doc = await prisma.document.findUnique({ where: { id: input.documentId } });
+    const doc = await resolveDocument(input.documentId);
     if (!doc) {
-      throw new Error("Document not found. Use searchCompanyDocuments to find the correct documentId.");
+      throw new Error(
+        "Document not found. Use searchCompanyDocuments to find the correct documentId or title."
+      );
     }
+    input.documentId = doc.id;
 
     let targetUser: { name: string; email: string } | null = null;
     if (input.action === "GRANT_PERMISSION" || input.action === "REVOKE_PERMISSION") {
       if (!input.targetUserId) {
         throw new Error(`targetUserId is required for ${input.action}`);
       }
-      targetUser = await prisma.user.findUnique({
-        where: { id: input.targetUserId },
-        select: { name: true, email: true },
-      });
-      if (!targetUser) {
-        throw new Error("Target user not found. Verify the targetUserId before proceeding.");
+      const resolvedTarget = await resolveUser(input.targetUserId);
+      if (!resolvedTarget) {
+        throw new Error("Target user not found. Verify the targetUserId or email before proceeding.");
       }
+      input.targetUserId = resolvedTarget.id;
+      targetUser = { name: resolvedTarget.name, email: resolvedTarget.email };
     }
 
     return {

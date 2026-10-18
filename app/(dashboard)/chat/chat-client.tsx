@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { Role } from "@prisma/client";
 import { toast } from "sonner";
 import { Menu, Plus, Bot, PanelLeftClose, PanelLeftOpen } from "lucide-react";
@@ -15,6 +15,7 @@ import {
 } from "@/components/chat/chat-messages";
 import { mapToUiMessages } from "@/components/chat/message-mapping";
 import { ChatComposer } from "@/components/chat/chat-composer";
+import { buildChatSuggestions } from "@/components/chat/chat-suggestions";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -192,6 +193,11 @@ export function ChatClient({ initialConversations, currentUser }: ChatClientProp
       toast.error("Could not copy the chat to clipboard");
     }
   }, [messages]);
+
+  const dynamicSuggestions = useMemo(
+    () => buildChatSuggestions({ role: currentUser.role, messages }),
+    [currentUser.role, messages]
+  );
 
   const handleDeleteConversation = async (id: string) => {
     try {
@@ -630,6 +636,7 @@ export function ChatClient({ initialConversations, currentUser }: ChatClientProp
             onStop={handleStopStreaming}
             isLoading={isStreaming}
             role={currentUser.role}
+            suggestions={dynamicSuggestions}
           />
         </div>
       </div>

@@ -31,6 +31,11 @@ export const createConversationSchema = z.object({
 });
 
 // Tool Input Schemas
+//
+// Note: tool schemas are serialized to JSON Schema when bound to the LLM.
+// Never use z.preprocess/.transform here — Zod transforms cannot be represented
+// in JSON Schema and break tool binding for the entire role toolset.
+// Tolerant handling of empty strings happens inside the tool executors instead.
 
 export const createLeaveRequestInputSchema = z.object({
   leaveTypeId: z.string().min(1, "leaveTypeId or leave category name is required"),
@@ -41,11 +46,11 @@ export const createLeaveRequestInputSchema = z.object({
 });
 
 export const cancelLeaveRequestInputSchema = z.object({
-  leaveRequestId: z.string().cuid("leaveRequestId must be a valid leave request ID"),
+  leaveRequestId: z.string().trim().min(1, "leaveRequestId is required"),
 });
 
 export const requestAttendanceCorrectionInputSchema = z.object({
-  attendanceRecordId: z.string().cuid("attendanceRecordId must be a valid attendance record ID"),
+  attendanceRecordId: z.string().trim().min(1, "attendanceRecordId is required"),
   requestedCheckIn: z.string().optional(),
   requestedCheckOut: z.string().optional(),
   reason: z.string().min(5, "Reason must be at least 5 characters").max(500),
@@ -57,7 +62,7 @@ export const searchCompanyDocumentsInputSchema = z.object({
 });
 
 export const managerDecideLeaveInputSchema = z.object({
-  leaveRequestId: z.string().cuid("leaveRequestId must be a valid leave request ID"),
+  leaveRequestId: z.string().trim().min(1, "leaveRequestId is required"),
   comment: z.string().max(500).optional(),
 });
 
@@ -71,31 +76,32 @@ export const findPendingLeaveRequestInputSchema = z.object({
 
 export const searchEmployeesInputSchema = z.object({
   search: z.string().optional(),
-  departmentId: z.string().cuid().optional(),
+  departmentId: z.string().optional(),
+  status: z.string().optional(),
   page: z.number().int().min(1).default(1),
   pageSize: z.number().int().min(1).max(50).default(10),
 });
 
 export const getEmployeeDetailsInputSchema = z.object({
-  idOrUserId: z.string().cuid("idOrUserId must be a valid employee or user ID"),
+  idOrUserId: z.string().trim().min(1, "idOrUserId is required"),
 });
 
 export const manageEmployeeInputSchema = z.object({
-  employeeId: z.string().cuid("employeeId must be a valid employee ID"),
+  employeeId: z.string().trim().min(1, "employeeId is required"),
   designation: z.string().optional(),
-  departmentId: z.string().cuid().nullable().optional(),
+  departmentId: z.string().nullable().optional(),
   phone: z.string().optional(),
   dateOfBirth: z.string().optional(),
 });
 
 export const assignEmployeeRoleInputSchema = z.object({
-  targetUserId: z.string().cuid("targetUserId must be a valid user ID"),
+  targetUserId: z.string().trim().min(1, "targetUserId is required"),
   newRole: z.enum([Role.EMPLOYEE, Role.MANAGER]),
 });
 
 export const manageLeavePolicyInputSchema = z.object({
   action: z.enum(["CREATE", "UPDATE", "TOGGLE_ACTIVE"]),
-  leaveTypeId: z.string().cuid("leaveTypeId must be a valid leave type ID").optional(),
+  leaveTypeId: z.string().optional(),
   name: z.string().optional(),
   defaultDaysPerYear: z.number().min(0).max(365).optional(),
   halfDaySupported: z.boolean().optional(),
@@ -105,7 +111,7 @@ export const manageLeavePolicyInputSchema = z.object({
 
 export const decideLeaveRequestsInputSchema = z.object({
   leaveRequestIds: z
-    .array(z.string().cuid("Each leaveRequestId must be a valid leave request ID"))
+    .array(z.string().trim().min(1, "Each leaveRequestId is required"))
     .min(1, "At least one leaveRequestId is required"),
   decision: z.enum(["APPROVE", "REJECT"]),
   comment: z.string().max(500).optional(),
@@ -113,6 +119,6 @@ export const decideLeaveRequestsInputSchema = z.object({
 
 export const manageCompanyDocumentsInputSchema = z.object({
   action: z.enum(["GRANT_PERMISSION", "REVOKE_PERMISSION", "SOFT_DELETE", "REINDEX"]),
-  documentId: z.string().cuid("documentId must be a valid document ID"),
-  targetUserId: z.string().cuid("targetUserId must be a valid user ID").optional(),
+  documentId: z.string().trim().min(1, "documentId is required"),
+  targetUserId: z.string().optional(),
 });
