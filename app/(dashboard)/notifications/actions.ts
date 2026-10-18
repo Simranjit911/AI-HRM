@@ -38,6 +38,7 @@ export async function markAnnouncementReadAction(announcementId: string): Promis
     await markAnnouncementRead(actor.id, announcementId);
 
     revalidatePath("/dashboard");
+    revalidatePath("/announcement");
     return ok(undefined);
   } catch (error: unknown) {
     return fail(error instanceof Error ? error.message : "Failed to mark announcement as read");

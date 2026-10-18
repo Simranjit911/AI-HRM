@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { NotificationType } from "@prisma/client";
 import { toast } from "sonner";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -48,6 +49,7 @@ export function NotificationsClient({
 }) {
   const [items, setItems] = useState(notifications);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const router = useRouter();
 
   const unreadCount = items.filter((n) => !n.isRead).length;
 
@@ -55,19 +57,30 @@ export function NotificationsClient({
     setItems((prev) =>
       prev.map((n) => (n.id === id ? { ...n, isRead: true } : n))
     );
-    await markNotificationReadAction(id);
+    const res = await markNotificationReadAction(id);
+    if (!res.success) {
+      setItems((prev) =>
+        prev.map((n) => (n.id === id ? { ...n, isRead: false } : n))
+      );
+      toast.error(res.error);
+      return;
+    }
+    router.refresh();
   };
 
   const handleMarkAllRead = async () => {
+    const previous = items;
     setIsSubmitting(true);
     setItems((prev) => prev.map((n) => ({ ...n, isRead: true })));
     const res = await markAllNotificationsReadAction();
     setIsSubmitting(false);
 
     if (!res.success) {
+      setItems(previous);
       toast.error(res.error);
     } else {
       toast.success(res.message);
+      router.refresh();
     }
   };
 
@@ -181,7 +194,12 @@ export function NotificationsClient({
                   <div className="ml-4 flex shrink-0 items-center gap-1.5">
                     {n.linkUrl && (
                       <Button asChild variant="ghost" size="sm">
-                        <Link href={n.linkUrl}>
+                        <Link
+                          href={n.linkUrl}
+                          onClick={() => {
+                            if (!n.isRead) void handleMarkRead(n.id);
+                          }}
+                        >
                           <ExternalLink data-icon="inline-start" />
                           View
                         </Link>

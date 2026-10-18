@@ -377,7 +377,7 @@ export async function getTeamAttendance(managerActor: AttendanceActor, targetDat
       ? {}
       : { manager: { userId: managerActor.id } };
 
-  return prisma.attendanceRecord.findMany({
+  const records = await prisma.attendanceRecord.findMany({
     where: {
       date: dateOnly,
       employee: whereEmployee,
@@ -392,6 +392,26 @@ export async function getTeamAttendance(managerActor: AttendanceActor, targetDat
       events: { orderBy: { occurredAt: "asc" } },
     },
     orderBy: { checkInAt: "asc" },
+  });
+
+  // Prefer the latest CORRECTED record over the ORIGINAL for each employee
+  const byEmployee = new Map<string, (typeof records)[number]>();
+  for (const record of records) {
+    const existing = byEmployee.get(record.employeeId);
+    if (
+      !existing ||
+      (record.source === AttendanceSource.CORRECTED &&
+        (existing.source !== AttendanceSource.CORRECTED ||
+          record.createdAt > existing.createdAt))
+    ) {
+      byEmployee.set(record.employeeId, record);
+    }
+  }
+
+  return Array.from(byEmployee.values()).sort((a, b) => {
+    if (!a.checkInAt) return 1;
+    if (!b.checkInAt) return -1;
+    return a.checkInAt.getTime() - b.checkInAt.getTime();
   });
 }
 
@@ -409,7 +429,14 @@ export async function createCorrectionRequest(
 ) {
   const record = await prisma.attendanceRecord.findUnique({
     where: { id: input.attendanceRecordId },
-    include: { employee: true },
+    include: {
+      employee: {
+        include: {
+          user: { select: { name: true } },
+          manager: { select: { userId: true } },
+        },
+      },
+    },
   });
 
   if (!record) {
@@ -431,15 +458,37 @@ export async function createCorrectionRequest(
     throw new Error("Requested checkout cannot be earlier than requested checkin");
   }
 
-  return prisma.attendanceCorrectionRequest.create({
-    data: {
-      attendanceRecordId: input.attendanceRecordId,
-      requestedById: actor.id,
-      requestedCheckIn,
-      requestedCheckOut,
-      reason: input.reason.trim(),
-      status: CorrectionStatus.PENDING,
-    },
+  return prisma.$transaction(async (tx) => {
+    const correction = await tx.attendanceCorrectionRequest.create({
+      data: {
+        attendanceRecordId: input.attendanceRecordId,
+        requestedById: actor.id,
+        requestedCheckIn,
+        requestedCheckOut,
+        reason: input.reason.trim(),
+        status: CorrectionStatus.PENDING,
+      },
+    });
+
+    const managerUserId = record.employee.manager?.userId;
+    if (managerUserId && managerUserId !== actor.id) {
+      await notify(
+        {
+          recipientUserId: managerUserId,
+          type: NotificationType.CORRECTION_DECISION,
+          title: "Attendance Correction Requested",
+          body: `${record.employee.user.name} requested an attendance correction for ${record.date.toISOString().split("T")[0]}.`,
+          linkUrl: "/attendance",
+          actorUserId: actor.id,
+          resourceType: "AttendanceCorrectionRequest",
+          resourceId: correction.id,
+          dedupeKey: `correction_request_${correction.id}`,
+        },
+        tx
+      );
+    }
+
+    return correction;
   });
 }
 

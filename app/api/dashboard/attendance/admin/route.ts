@@ -1,8 +1,17 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth/session";
 import { getAdminAttendanceOverview } from "@/lib/services/dashboard-service";
+import { parseOrgDateOnly } from "@/lib/services/attendance-service";
 
-export async function GET() {
+const DATE_ONLY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+function parseDateParam(value: string | null): Date | undefined {
+  if (!value || !DATE_ONLY_PATTERN.test(value)) return undefined;
+  const date = parseOrgDateOnly(value);
+  return date.toISOString().slice(0, 10) === value ? date : undefined;
+}
+
+export async function GET(request: NextRequest) {
   try {
     const user = await getSessionUser();
     if (!user) {
@@ -16,7 +25,12 @@ export async function GET() {
       );
     }
 
-    const data = await getAdminAttendanceOverview({ id: user.id, role: user.role });
+    const dateOnly = parseDateParam(request.nextUrl.searchParams.get("date"));
+
+    const data = await getAdminAttendanceOverview(
+      { id: user.id, role: user.role },
+      dateOnly
+    );
     return NextResponse.json(data);
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "Failed to load admin attendance data";

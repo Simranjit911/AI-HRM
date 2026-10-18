@@ -24,6 +24,7 @@ export interface CreateLeaveInput {
 export interface ListLeaveFilters {
   status?: LeaveRequestStatus;
   employeeId?: string;
+  search?: string;
   year?: number;
   startDate?: Date;
   endDate?: Date;
@@ -549,6 +550,26 @@ export async function listLeaveRequests(actor: LeaveActor, filters: ListLeaveFil
 
   if (filters.status) {
     where.status = filters.status;
+  }
+
+  const search = filters.search?.trim();
+  if (search) {
+    const existingEmployeeFilter =
+      where.employee && typeof where.employee === "object" && !("is" in where.employee)
+        ? (where.employee as Prisma.EmployeeWhereInput)
+        : {};
+    where.employee = {
+      AND: [
+        existingEmployeeFilter,
+        {
+          OR: [
+            { employeeCode: { contains: search, mode: "insensitive" } },
+            { user: { name: { contains: search, mode: "insensitive" } } },
+            { user: { email: { contains: search, mode: "insensitive" } } },
+          ],
+        },
+      ],
+    };
   }
 
   if (filters.year) {

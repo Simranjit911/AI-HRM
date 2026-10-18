@@ -4,6 +4,8 @@ import {
   createAnnouncement,
   listForUser,
   markRead,
+  updateAnnouncement,
+  setAnnouncementActive,
 } from "@/lib/services/announcement-service";
 import {
   notify,
@@ -18,6 +20,8 @@ vi.mock("@/lib/prisma", () => {
     announcement: {
       create: vi.fn(),
       findMany: vi.fn(),
+      findUnique: vi.fn(),
+      update: vi.fn(),
     },
     announcementRead: {
       upsert: vi.fn(),
@@ -83,6 +87,109 @@ describe("Module 5 — Announcements & Notifications", () => {
 
       expect(res.id).toBe("ann-1");
       expect(prisma.notification.create).toHaveBeenCalledTimes(2);
+    });
+
+    it("forces manager announcements to their own department", async () => {
+      vi.mocked(prisma.employee.findUnique).mockResolvedValueOnce({
+        departmentId: "dept-engineering",
+      } as any);
+
+      vi.mocked(prisma.announcement.create).mockResolvedValueOnce({
+        id: "ann-mgr-1",
+        title: "Team Update",
+        body: "Standup moved to 10am",
+        audience: AnnouncementAudience.DEPARTMENT,
+      } as any);
+      vi.mocked(prisma.user.findMany).mockResolvedValueOnce([] as any);
+
+      await createAnnouncement(managerActor, {
+        title: "Team Update",
+        body: "Standup moved to 10am",
+        audience: AnnouncementAudience.ALL_EMPLOYEES,
+      });
+
+      expect(prisma.announcement.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            audience: AnnouncementAudience.DEPARTMENT,
+            departmentId: "dept-engineering",
+          }),
+        })
+      );
+      expect(prisma.user.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            employee: { departmentId: "dept-engineering" },
+          }),
+        })
+      );
+    });
+
+    it("rejects manager announcements when they have no department", async () => {
+      vi.mocked(prisma.employee.findUnique).mockResolvedValueOnce({
+        departmentId: null,
+      } as any);
+
+      await expect(
+        createAnnouncement(managerActor, {
+          title: "Team Update",
+          body: "Standup moved to 10am",
+        })
+      ).rejects.toThrow(
+        "Managers without an assigned department cannot publish announcements"
+      );
+    });
+
+    it("prevents managers from editing announcements created by others", async () => {
+      vi.mocked(prisma.announcement.findUnique).mockResolvedValueOnce({
+        id: "ann-other",
+        title: "Other",
+        body: "Other body",
+        audience: AnnouncementAudience.DEPARTMENT,
+        departmentId: "dept-engineering",
+        createdById: "u-other-manager",
+        expiresAt: null,
+      } as any);
+
+      vi.mocked(prisma.employee.findUnique).mockResolvedValueOnce({
+        departmentId: "dept-engineering",
+      } as any);
+
+      await expect(
+        updateAnnouncement(managerActor, "ann-other", { title: "Hijacked" })
+      ).rejects.toThrow("You do not have permission to manage this announcement");
+    });
+
+    it("allows administrators to archive announcements with an audit entry", async () => {
+      vi.mocked(prisma.announcement.findUnique).mockResolvedValueOnce({
+        id: "ann-admin-1",
+        title: "Old News",
+        body: "Old body",
+        audience: AnnouncementAudience.ALL_EMPLOYEES,
+        departmentId: null,
+        createdById: adminActor.id,
+        isActive: true,
+      } as any);
+
+      vi.mocked(prisma.announcement.update).mockResolvedValueOnce({
+        id: "ann-admin-1",
+        isActive: false,
+      } as any);
+
+      await setAnnouncementActive(adminActor, "ann-admin-1", false);
+
+      expect(prisma.announcement.update).toHaveBeenCalledWith({
+        where: { id: "ann-admin-1" },
+        data: { isActive: false },
+      });
+      expect(prisma.auditLog.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            action: "announcement.archived",
+            resourceId: "ann-admin-1",
+          }),
+        })
+      );
     });
 
     it("filters announcements by user's department or org-wide", async () => {

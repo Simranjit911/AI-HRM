@@ -5,20 +5,39 @@ import {
   getTodayAttendance,
   getMyAttendance,
   getMonthlySummary,
+  getOrgDateTime,
+  parseOrgDateOnly,
 } from "@/lib/services/attendance-service";
 import { getAdminAttendanceOverview } from "@/lib/services/dashboard-service";
 import { AttendanceClient } from "./attendance-client";
 
-export default async function AttendancePage() {
+const DATE_ONLY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+function isValidDateOnly(value: string): boolean {
+  if (!DATE_ONLY_PATTERN.test(value)) return false;
+  const date = parseOrgDateOnly(value);
+  return date.toISOString().slice(0, 10) === value;
+}
+
+export default async function AttendancePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ date?: string }>;
+}) {
   const actor = await assertAuth();
+  const params = await searchParams;
 
   const employee = await prisma.employee.findUnique({
     where: { userId: actor.id },
   });
 
-  const now = new Date();
-  const month = now.getMonth() + 1;
-  const year = now.getFullYear();
+  const orgNow = getOrgDateTime();
+  const month = orgNow.month;
+  const year = orgNow.year;
+  const orgDate = orgNow.dateOnly.toISOString().slice(0, 10);
+
+  const selectedDate =
+    params.date && isValidDateOnly(params.date) ? params.date : orgDate;
 
   const [todayRecord, myAttendanceData, summary, adminAttendance] = await Promise.all([
     getTodayAttendance(actor),
@@ -36,7 +55,7 @@ export default async function AttendancePage() {
           totalWorkedHours: "0.0",
         },
     actor.role === Role.SYSTEM_ADMIN
-      ? getAdminAttendanceOverview(actor).catch((err) => {
+      ? getAdminAttendanceOverview(actor, parseOrgDateOnly(selectedDate)).catch((err) => {
           console.error("[Attendance Page] Admin attendance preload failed:", err);
           return null;
         })
@@ -50,6 +69,7 @@ export default async function AttendancePage() {
       records={myAttendanceData.items as any}
       summary={summary}
       adminAttendance={adminAttendance}
+      adminDate={selectedDate}
     />
   );
 }

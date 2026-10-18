@@ -24,6 +24,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { AttendanceStatusBadge } from "@/components/ui/status-badge";
+import { DatePicker } from "@/components/ui/date-picker";
 import {
   Table,
   TableBody,
@@ -59,10 +60,41 @@ const STATUS_CHART_COLORS: Record<string, string> = {
   muted: "var(--color-muted-foreground)",
 };
 
+function parseDateOnly(value: string | undefined): Date | undefined {
+  if (!value) return undefined;
+  const [year, month, day] = value.split("-").map(Number);
+  if (!year || !month || !day) return undefined;
+  return new Date(year, month - 1, day);
+}
+
+function toDateOnly(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function formatDateLabel(value: string): string {
+  const date = parseDateOnly(value);
+  if (!date) return value;
+  return date.toLocaleDateString([], {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
 export function AdminAttendanceMonitor({
   initialData,
+  scope = "organization",
+  selectedDate,
+  onDateChange,
 }: {
   initialData: AdminAttendanceData | null;
+  scope?: "organization" | "team";
+  selectedDate?: string;
+  onDateChange?: (date: string) => void;
 }) {
   const router = useRouter();
   const [isRefreshing, startRefresh] = useTransition();
@@ -74,15 +106,23 @@ export function AdminAttendanceMonitor({
     startRefresh(() => router.refresh());
   };
 
+  const isTeam = scope === "team";
+
   if (!initialData) {
     return (
       <SectionErrorBox
-        message="Failed to load live organization attendance records."
+        message={
+          isTeam
+            ? "Failed to load team attendance records."
+            : "Failed to load live organization attendance records."
+        }
         onRetry={refresh}
       />
     );
   }
 
+  const activeDate = selectedDate ?? initialData.date.slice(0, 10);
+  const activeDateLabel = formatDateLabel(activeDate);
   const records = initialData.records;
   const stats = initialData.stats;
   const chartData = initialData.chartData;
@@ -128,25 +168,36 @@ export function AdminAttendanceMonitor({
           <div>
             <CardTitle className="text-base font-semibold flex items-center gap-2">
               <Clock className="h-4 w-4 text-primary" />
-              Real-Time Attendance Analytics & Punctuality
+              Real-Time {isTeam ? "Team" : "Organization"} Attendance Analytics & Punctuality
             </CardTitle>
             <CardDescription>
-              Organization-wide attendance distribution, punctuality breakdown, and daily rates.
+              {isTeam
+                ? "Direct-report attendance distribution, punctuality breakdown, and daily rates"
+                : "Organization-wide attendance distribution, punctuality breakdown, and daily rates"}{" "}
+              for {activeDateLabel}.
             </CardDescription>
           </div>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={isRefreshing}
-            onClick={refresh}
-            className="self-start sm:self-auto"
-          >
-            <RefreshCw
-              data-icon="inline-start"
-              className={isRefreshing ? "animate-spin text-primary" : undefined}
+          <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+            <DatePicker
+              value={parseDateOnly(activeDate)}
+              onChange={(date) => {
+                if (date) onDateChange?.(toDateOnly(date));
+              }}
+              className="w-44"
             />
-            <span>{isRefreshing ? "Updating..." : "Update Live"}</span>
-          </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={isRefreshing}
+              onClick={refresh}
+            >
+              <RefreshCw
+                data-icon="inline-start"
+                className={isRefreshing ? "animate-spin text-primary" : undefined}
+              />
+              <span>{isRefreshing ? "Updating..." : "Update Live"}</span>
+            </Button>
+          </div>
         </CardHeader>
 
         <CardContent className="space-y-6">
@@ -156,7 +207,8 @@ export function AdminAttendanceMonitor({
               <span className="text-xs font-medium text-muted-foreground">Attendance Rate</span>
               <div className="mt-1 text-xl font-semibold tabular-nums text-foreground">{stats.attendanceRate}%</div>
               <span className="text-[11px] text-muted-foreground">
-                {stats.presentTotal} / {stats.totalEmployees} employees active
+                {stats.presentTotal} / {stats.totalEmployees}{" "}
+                {isTeam ? "team members" : "employees"} active
               </span>
             </div>
 
@@ -222,7 +274,7 @@ export function AdminAttendanceMonitor({
                 </>
               ) : (
                 <div className="flex h-full w-full items-center justify-center rounded-full border border-dashed border-border/60 p-6 text-center text-xs text-muted-foreground">
-                  No attendance data yet
+                  {isTeam ? "No team attendance data yet" : "No attendance data yet"}
                 </div>
               )}
             </div>
@@ -262,10 +314,11 @@ export function AdminAttendanceMonitor({
           <div>
             <CardTitle className="text-base font-semibold flex items-center gap-2">
               <Clock className="h-4 w-4 text-primary" />
-              Employee Check-In Times & Attendance Ledger
+              {isTeam ? "Team" : "Employee"} Check-In Times & Attendance Ledger
             </CardTitle>
             <CardDescription>
-              Real-time server check-in stamps, check-out timestamps, worked duration, and current status.
+              {isTeam ? "Direct-report" : "Real-time server"} check-in stamps, check-out
+              timestamps, worked duration, and current status for {activeDateLabel}.
             </CardDescription>
           </div>
 

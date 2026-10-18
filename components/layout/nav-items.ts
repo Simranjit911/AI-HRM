@@ -18,6 +18,7 @@ export interface NavItem {
     | "Bell"
     | "ShieldCheck"
     | "Clock"
+    | "Megaphone"
     | "Sparkles";
   badge?: string;
   items?: NavSubItem[];
@@ -63,7 +64,6 @@ export const NAV_GROUPS: Record<Role, NavGroup[]> = {
             { title: "Overview", href: "/leaves" },
             { title: "Approval Queue", href: "/leaves/approvals" },
             { title: "Team Calendar", href: "/leaves/calendar" },
-            { title: "Leave Types", href: "/leaves/types" },
             { title: "Work Schedules", href: "/leaves/schedules" },
             { title: "Holidays", href: "/leaves/holidays" },
           ],
@@ -74,6 +74,7 @@ export const NAV_GROUPS: Record<Role, NavGroup[]> = {
       label: "Workspace",
       items: [
         { title: "Documents", href: "/documents", iconName: "FileText" },
+        { title: "Announcements", href: "/announcement", iconName: "Megaphone" },
         { title: "Notifications", href: "/notifications", iconName: "Bell" },
       ],
     },
@@ -126,6 +127,7 @@ export const NAV_GROUPS: Record<Role, NavGroup[]> = {
       label: "Workspace",
       items: [
         { title: "Documents", href: "/documents", iconName: "FileText" },
+        { title: "Announcements", href: "/announcement", iconName: "Megaphone" },
         { title: "Notifications", href: "/notifications", iconName: "Bell" },
       ],
     },
@@ -155,6 +157,7 @@ export const NAV_GROUPS: Record<Role, NavGroup[]> = {
       label: "Workspace",
       items: [
         { title: "Documents", href: "/documents", iconName: "FileText" },
+        { title: "Announcements", href: "/announcement", iconName: "Megaphone" },
         { title: "Notifications", href: "/notifications", iconName: "Bell" },
       ],
     },

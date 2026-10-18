@@ -60,14 +60,20 @@ describe("Route Architecture & Navigation Hierarchy", () => {
       expect(calendarMatch).toBeDefined();
       expect(calendarMatch?.subItem?.href).toBe("/leaves/calendar");
 
+      // Standalone Leave Types page is retired (redirects to /leaves)
       const typesMatch = findActiveNav(Role.SYSTEM_ADMIN, "/leaves/types");
-      expect(typesMatch?.subItem?.href).toBe("/leaves/types");
+      expect(typesMatch?.subItem?.href).toBe("/leaves");
+      expect(typesMatch?.item.href).toBe("/leaves");
 
       const schedulesMatch = findActiveNav(Role.SYSTEM_ADMIN, "/leaves/schedules");
       expect(schedulesMatch?.subItem?.href).toBe("/leaves/schedules");
 
       const holidaysMatch = findActiveNav(Role.SYSTEM_ADMIN, "/leaves/holidays");
       expect(holidaysMatch?.subItem?.href).toBe("/leaves/holidays");
+
+      const announcementMatch = findActiveNav(Role.SYSTEM_ADMIN, "/announcement");
+      expect(announcementMatch?.groupLabel).toBe("Workspace");
+      expect(announcementMatch?.item.href).toBe("/announcement");
     });
 
     it("ensures Manager has scoped team and approval routes", () => {
@@ -78,9 +84,11 @@ describe("Route Architecture & Navigation Hierarchy", () => {
       expect(allHrefs).toContain("/employees/invite");
       expect(allHrefs).toContain("/leaves/approvals");
       expect(allHrefs).toContain("/leaves/calendar");
+      expect(allHrefs).toContain("/announcement");
       // Manager should not have admin-only schedule or holiday config
       expect(allHrefs).not.toContain("/leaves/schedules");
       expect(allHrefs).not.toContain("/leaves/holidays");
+      expect(allHrefs).not.toContain("/leaves/types");
       expect(allHrefs).not.toContain("/departments");
     });
 
@@ -93,6 +101,7 @@ describe("Route Architecture & Navigation Hierarchy", () => {
       expect(allHrefs).toContain("/leaves");
       expect(allHrefs).toContain("/attendance");
       expect(allHrefs).toContain("/documents");
+      expect(allHrefs).toContain("/announcement");
       expect(allHrefs).not.toContain("/leaves/approvals");
       expect(allHrefs).not.toContain("/employees");
     });

@@ -4,6 +4,7 @@ import {
   Clock,
   FileText,
   LayoutDashboard,
+  Megaphone,
   ShieldCheck,
   Sparkles,
   UserPlus,
@@ -21,6 +22,7 @@ export const NAV_ICONS: Record<NavItem["iconName"], LucideIcon> = {
   Bell,
   ShieldCheck,
   Clock,
+  Megaphone,
   Sparkles,
 };
 

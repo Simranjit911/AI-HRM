@@ -13,20 +13,43 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useApp } from "@/context/app-context";
+import { markNotificationReadAction } from "@/app/(dashboard)/notifications/actions";
 
 interface NotificationBellProps {
   initialUnreadCount: number;
 }
 
+interface BellNotificationItem {
+  id: string;
+  title: string;
+  body: string;
+  linkUrl: string | null;
+  isRead: boolean;
+}
+
 export function NotificationBell({ initialUnreadCount }: NotificationBellProps) {
-  const { notifications, fetchNotifications, notificationsLoading } = useApp();
+  const {
+    notifications,
+    notificationsError,
+    fetchNotifications,
+    notificationsLoading,
+    setUnreadCountOptimistic,
+  } = useApp();
   const unreadCount = notifications ? notifications.unreadCount : initialUnreadCount;
 
   const handleOpenChange = (open: boolean) => {
-    if (open && !notifications) {
-      fetchNotifications();
+    if (open) {
+      void fetchNotifications();
     }
   };
+
+  const handleItemClick = (item: BellNotificationItem) => {
+    if (item.isRead) return;
+    setUnreadCountOptimistic(Math.max(0, unreadCount - 1));
+    void markNotificationReadAction(item.id);
+  };
+
+  const items = (notifications?.items ?? []) as BellNotificationItem[];
 
   return (
     <DropdownMenu onOpenChange={handleOpenChange}>
@@ -45,7 +68,7 @@ export function NotificationBell({ initialUnreadCount }: NotificationBellProps) 
           )}
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent className="w-72" align="end">
+      <DropdownMenuContent className="w-80" align="end">
         <DropdownMenuLabel className="flex items-center justify-between text-xs py-2">
           <span className="font-semibold">Notifications</span>
           {unreadCount > 0 ? (
@@ -65,13 +88,42 @@ export function NotificationBell({ initialUnreadCount }: NotificationBellProps) 
           </div>
         )}
 
-        {notifications?.items && notifications.items.length > 0 ? (
-          <div className="max-h-56 overflow-y-auto divide-y divide-border/40">
-            {notifications.items.slice(0, 3).map((item) => (
-              <div key={item.id} className="p-2 text-xs hover:bg-muted/30 transition-colors">
-                <p className="font-medium text-foreground truncate">{item.title}</p>
-                <p className="text-[11px] text-muted-foreground line-clamp-1 mt-0.5">{item.body}</p>
-              </div>
+        {notificationsError && !notificationsLoading && (
+          <div className="px-3 py-4 text-center text-xs text-muted-foreground">
+            Could not load notifications. Try again shortly.
+          </div>
+        )}
+
+        {!notificationsLoading && items.length === 0 && !notificationsError && (
+          <div className="px-3 py-4 text-center text-xs text-muted-foreground">
+            You have no notifications yet.
+          </div>
+        )}
+
+        {items.length > 0 ? (
+          <div className="max-h-72 overflow-y-auto divide-y divide-border/40">
+            {items.slice(0, 5).map((item) => (
+              <DropdownMenuItem key={item.id} asChild className="p-0">
+                <Link
+                  href={item.linkUrl || "/notifications"}
+                  onClick={() => handleItemClick(item)}
+                  className="flex w-full items-start gap-2 px-3 py-2.5 text-xs hover:bg-muted/30 transition-colors"
+                >
+                  <span
+                    className={`mt-1.5 size-1.5 shrink-0 rounded-full ${
+                      item.isRead ? "bg-transparent" : "bg-primary"
+                    }`}
+                  />
+                  <span className="flex min-w-0 flex-col">
+                    <span className="font-medium text-foreground truncate">
+                      {item.title}
+                    </span>
+                    <span className="text-[11px] text-muted-foreground line-clamp-2 mt-0.5">
+                      {item.body}
+                    </span>
+                  </span>
+                </Link>
+              </DropdownMenuItem>
             ))}
           </div>
         ) : null}

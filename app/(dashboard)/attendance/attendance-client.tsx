@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { AttendanceSource, CorrectionStatus, Role } from "@prisma/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -79,14 +80,19 @@ export function AttendanceClient({
   todayRecord,
   records,
   summary,
-  adminAttendance = null,
+  attendanceOverview = null,
+  overviewScope,
+  selectedDate,
 }: {
   role?: Role;
   todayRecord: any;
   records: AttendanceRecordItem[];
   summary: MonthlySummaryData;
-  adminAttendance?: AdminAttendanceData | null;
+  attendanceOverview?: AdminAttendanceData | null;
+  overviewScope?: "organization" | "team";
+  selectedDate?: string;
 }) {
+  const router = useRouter();
   const [correctionTarget, setCorrectionTarget] = useState<AttendanceRecordItem | null>(null);
   const [requestedIn, setRequestedIn] = useState("");
   const [requestedOut, setRequestedOut] = useState("");
@@ -127,23 +133,39 @@ export function AttendanceClient({
   };
 
   const isSuperAdmin = role === Role.SYSTEM_ADMIN;
+  const isManager = role === Role.MANAGER;
+  const canViewTeamAttendance = isSuperAdmin || isManager;
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Attendance & Time Tracking"
-        description="View daily check-in logs, track cumulative work hours, and manage organization or personal attendance."
-        badge={isSuperAdmin ? "Organization Live Ledger" : "My Attendance"}
+        description={
+          isSuperAdmin
+            ? "View organization-wide check-in logs and track daily attendance, work hours, and punctuality."
+            : isManager
+              ? "View your direct reports' check-in logs and track team attendance, work hours, and punctuality."
+              : "View daily check-in logs, track cumulative work hours, and manage your personal attendance."
+        }
+        badge={isSuperAdmin ? "Organization Live Ledger" : isManager ? "Team Attendance" : "My Attendance"}
         pageKey="attendance"
       />
 
-      {isSuperAdmin && <AdminAttendanceMonitor initialData={adminAttendance} />}
+      {canViewTeamAttendance && (
+        <AdminAttendanceMonitor
+          initialData={attendanceOverview}
+          scope={overviewScope ?? (isSuperAdmin ? "organization" : "team")}
+          selectedDate={selectedDate}
+          onDateChange={(date) => router.push(`/attendance?date=${date}`)}
+        />
+      )}
 
-      <div className="grid gap-6 md:grid-cols-3">
+    {!isSuperAdmin &&   <div className="grid gap-6 md:grid-cols-3">
         {/* Today's Widget */}
-        <div className="md:col-span-1">
+       
+          <div className="md:col-span-1">
           <AttendanceWidget todayRecord={todayRecord} />
-        </div>
+        </div> 
 
         {/* Monthly Summary */}
         <div className="md:col-span-2">
@@ -185,10 +207,10 @@ export function AttendanceClient({
             </CardContent>
           </Card>
         </div>
-      </div>
+      </div>}
 
       {/* Attendance History Table */}
-      <Card>
+   {!isSuperAdmin &&    <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base font-semibold">
             <History className="size-4 text-primary" />
@@ -304,7 +326,7 @@ export function AttendanceClient({
             </div>
           )}
         </CardContent>
-      </Card>
+      </Card> }
 
       {/* Request Correction Dialog */}
       <Dialog open={!!correctionTarget} onOpenChange={(open) => !open && setCorrectionTarget(null)}>

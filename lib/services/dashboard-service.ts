@@ -64,22 +64,27 @@ export interface AdminAttendanceData {
 }
 
 /**
- * Builds the organization-wide attendance overview for the current day.
+ * Builds the organization-wide attendance overview for a given day
+ * (defaults to today in the organization timezone).
  * Restricted to SYSTEM_ADMIN actors; orchestrates the three parallel reads
- * (active employees, today's attendance records, approved leaves) and derives
+ * (active employees, attendance records, approved leaves) and derives
  * status counts plus chart series for the dashboard.
+ * When an approved correction exists, the CORRECTED record wins over ORIGINAL.
  */
-export async function getAdminAttendanceOverview(actor: {
-  id: string;
-  role: Role;
-}): Promise<AdminAttendanceData> {
+export async function getAdminAttendanceOverview(
+  actor: {
+    id: string;
+    role: Role;
+  },
+  targetDateOnly?: Date
+): Promise<AdminAttendanceData> {
   if (actor.role !== Role.SYSTEM_ADMIN) {
     throw new Error("Forbidden: Super Administrator access required");
   }
 
-  const orgTime = getOrgDateTime();
+  const dateOnly = targetDateOnly ?? getOrgDateTime().dateOnly;
 
-  const [activeEmployees, todayRecords, todayLeaves] = await Promise.all([
+  const [activeEmployees, dayRecords, dayLeaves] = await Promise.all([
     prisma.employee.findMany({
       where: { status: EmploymentStatus.ACTIVE },
       include: {
@@ -96,8 +101,7 @@ export async function getAdminAttendanceOverview(actor: {
     }),
     prisma.attendanceRecord.findMany({
       where: {
-        date: orgTime.dateOnly,
-        source: AttendanceSource.ORIGINAL,
+        date: dateOnly,
       },
       include: {
         events: {
@@ -108,8 +112,8 @@ export async function getAdminAttendanceOverview(actor: {
     prisma.leaveRequest.findMany({
       where: {
         status: LeaveRequestStatus.APPROVED,
-        startDate: { lte: orgTime.dateOnly },
-        endDate: { gte: orgTime.dateOnly },
+        startDate: { lte: dateOnly },
+        endDate: { gte: dateOnly },
       },
       select: {
         employeeId: true,
@@ -118,8 +122,19 @@ export async function getAdminAttendanceOverview(actor: {
     }),
   ]);
 
-  const recordsByEmpId = new Map(todayRecords.map((r) => [r.employeeId, r]));
-  const leavesByEmpId = new Map(todayLeaves.map((l) => [l.employeeId, l.leaveType.name]));
+  const recordsByEmpId = new Map<string, (typeof dayRecords)[number]>();
+  for (const record of dayRecords) {
+    const existing = recordsByEmpId.get(record.employeeId);
+    if (
+      !existing ||
+      (record.source === AttendanceSource.CORRECTED &&
+        (existing.source !== AttendanceSource.CORRECTED ||
+          record.createdAt > existing.createdAt))
+    ) {
+      recordsByEmpId.set(record.employeeId, record);
+    }
+  }
+  const leavesByEmpId = new Map(dayLeaves.map((l) => [l.employeeId, l.leaveType.name]));
 
   let onTimeCount = 0;
   let lateCount = 0;
@@ -226,7 +241,7 @@ export async function getAdminAttendanceOverview(actor: {
   ];
 
   return {
-    date: orgTime.dateOnly.toISOString(),
+    date: dateOnly.toISOString(),
     records: formattedRecords,
     stats,
     chartData,

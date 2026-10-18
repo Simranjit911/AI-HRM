@@ -1,12 +1,18 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { HalfDay, LeaveRequestStatus } from "@prisma/client";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { HalfDay, LeaveRequestStatus, Role } from "@prisma/client";
 import { toast } from "sonner";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from "@/components/ui/input-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DatePicker } from "@/components/ui/date-picker";
 import { LeaveStatusBadge } from "@/components/ui/status-badge";
@@ -36,7 +42,15 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { PageHeader } from "@/components/layout/page-header";
-import { CalendarDays, Plus, Clock, Calendar } from "lucide-react";
+import {
+  CalendarDays,
+  Plus,
+  Clock,
+  Calendar,
+  Search,
+  ChevronLeft,
+  ChevronRight,
+} from "lucide-react";
 import {
   createLeaveAction,
   cancelLeaveAction,
@@ -73,6 +87,11 @@ interface LeaveRequestItem {
   reason: string | null;
   status: LeaveRequestStatus;
   createdAt: Date;
+  employee?: {
+    employeeCode: string;
+    department: { name: string } | null;
+    user: { name: string; email: string };
+  };
   leaveType: {
     name: string;
   };
@@ -89,17 +108,64 @@ interface LeaveTypeOption {
   requiresNote: boolean;
 }
 
+interface LeaveFilters {
+  status: LeaveRequestStatus | "";
+  q: string;
+}
+
+interface LeavePagination {
+  page: number;
+  pageSize: number;
+  total: number;
+  totalPages: number;
+}
+
 export function LeaveClient({
+  role,
+  hasEmployeeProfile,
   balances,
   requests,
   totalPendingDays,
   leaveTypes,
+  filters,
+  pagination,
 }: {
+  role: Role;
+  hasEmployeeProfile: boolean;
   balances: LeaveBalanceItem[];
   requests: LeaveRequestItem[];
   totalPendingDays: number;
   leaveTypes: LeaveTypeOption[];
+  filters: LeaveFilters;
+  pagination: LeavePagination;
 }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  const isAdmin = role === Role.SYSTEM_ADMIN;
+  const hasActiveFilters = Boolean(filters.status || filters.q);
+
+  const updateQuery = (updates: Record<string, string | null>) => {
+    const next = new URLSearchParams(searchParams.toString());
+    for (const [key, value] of Object.entries(updates)) {
+      if (value === null || value === "") {
+        next.delete(key);
+      } else {
+        next.set(key, value);
+      }
+    }
+    const qs = next.toString();
+    router.push(qs ? `${pathname}?${qs}` : pathname);
+  };
+
+  const handleSearchSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const formData = new FormData(e.currentTarget);
+    const q = String(formData.get("q") ?? "").trim();
+    updateQuery({ q: q || null, page: null });
+  };
+
   const [applyOpen, setApplyOpen] = useState(false);
   const [selectedType, setSelectedType] = useState<string>(leaveTypes[0]?.id || "");
   const [startDate, setStartDate] = useState("");
@@ -150,6 +216,7 @@ export function LeaveClient({
       setHalfDay(HalfDay.NONE);
       setReason("");
       setPreviewDays(null);
+      router.refresh();
     }
   };
 
@@ -167,50 +234,114 @@ export function LeaveClient({
     } else {
       toast.success(res.message || "Leave request cancelled");
       setCancelTarget(null);
+      router.refresh();
     }
   };
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Leave & PTO Management"
-        description="Track your leave entitlements, view request statuses, and submit time-off applications."
+        title={isAdmin ? "Leave Management" : "Leave & PTO Management"}
+        description={
+          isAdmin
+            ? "Review organization-wide leave records, filter by status, and inspect request details."
+            : "Track your leave entitlements, view request statuses, and submit time-off applications."
+        }
         badge="Leave & PTO"
         pageKey="leave"
       >
-        <Button onClick={() => setApplyOpen(true)}>
-          <Plus data-icon="inline-start" />
-          Apply for Leave
-        </Button>
+        {hasEmployeeProfile && (
+          <Button onClick={() => setApplyOpen(true)}>
+            <Plus data-icon="inline-start" />
+            Apply for Leave
+          </Button>
+        )}
       </PageHeader>
 
       {/* Balance Cards */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {balances.map((b) => (
-          <StatCard
-            key={b.id}
-            title={b.leaveTypeName}
-            value={b.remainingDays.toFixed(1)}
-            hint={`${b.usedDays.toFixed(1)} used of ${b.entitledDays.toFixed(1)}`}
-            icon={CalendarDays}
-          />
-        ))}
+      {hasEmployeeProfile && balances.length > 0 && (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {balances.map((b) => (
+            <StatCard
+              key={b.id}
+              title={b.leaveTypeName}
+              value={b.remainingDays.toFixed(1)}
+              hint={`${b.usedDays.toFixed(1)} used of ${b.entitledDays.toFixed(1)}`}
+              icon={CalendarDays}
+            />
+          ))}
 
-        <StatCard
-          title="Pending Approvals"
-          value={totalPendingDays.toFixed(1)}
-          hint="Days currently awaiting review"
-          icon={Clock}
-          tone="warning"
-          coloredValue
-        />
-      </div>
+          <StatCard
+            title="Pending Approvals"
+            value={totalPendingDays.toFixed(1)}
+            hint="Days currently awaiting review"
+            icon={Clock}
+            tone="warning"
+            coloredValue
+          />
+        </div>
+      )}
 
       {/* Requests History */}
       <Card>
-        <CardHeader>
-          <CardTitle className="text-base font-semibold">My Leave Requests</CardTitle>
-          <CardDescription>All applications submitted for the current period</CardDescription>
+        <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <CardTitle className="text-base font-semibold">
+              {isAdmin ? "Organization Leave Requests" : "My Leave Requests"}
+            </CardTitle>
+            <CardDescription>
+              {isAdmin
+                ? "All leave applications submitted across the organization"
+                : "All applications submitted for the current period"}
+            </CardDescription>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <form onSubmit={handleSearchSubmit}>
+              <InputGroup className="w-52">
+                <InputGroupAddon>
+                  <Search />
+                </InputGroupAddon>
+                <InputGroupInput
+                  key={filters.q}
+                  name="q"
+                  placeholder={isAdmin ? "Search employee..." : "Search requests..."}
+                  defaultValue={filters.q}
+                />
+              </InputGroup>
+            </form>
+
+            <Select
+              value={filters.status || "ALL"}
+              onValueChange={(value) =>
+                updateQuery({
+                  status: value === "ALL" ? null : value,
+                  page: null,
+                })
+              }
+            >
+              <SelectTrigger className="w-40">
+                <SelectValue placeholder="Filter status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ALL">All Statuses</SelectItem>
+                <SelectItem value={LeaveRequestStatus.PENDING}>Pending</SelectItem>
+                <SelectItem value={LeaveRequestStatus.APPROVED}>Approved</SelectItem>
+                <SelectItem value={LeaveRequestStatus.REJECTED}>Rejected</SelectItem>
+                <SelectItem value={LeaveRequestStatus.CANCELLED}>Cancelled</SelectItem>
+              </SelectContent>
+            </Select>
+
+            {hasActiveFilters && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => updateQuery({ q: null, status: null, page: null })}
+              >
+                Clear
+              </Button>
+            )}
+          </div>
         </CardHeader>
         <CardContent>
           {requests.length === 0 ? (
@@ -219,27 +350,37 @@ export function LeaveClient({
                 <EmptyMedia variant="icon">
                   <CalendarDays />
                 </EmptyMedia>
-                <EmptyTitle>No leave applications yet</EmptyTitle>
+                <EmptyTitle>
+                  {hasActiveFilters ? "No matching leave requests" : "No leave applications yet"}
+                </EmptyTitle>
                 <EmptyDescription>
-                  Submit an application to request vacation, sick days, or time off.
+                  {hasActiveFilters
+                    ? "Try adjusting the search term or status filter."
+                    : isAdmin
+                      ? "Leave requests submitted by employees will appear here."
+                      : "Submit an application to request vacation, sick days, or time off."}
                 </EmptyDescription>
               </EmptyHeader>
-              <EmptyContent>
-                <Button size="sm" onClick={() => setApplyOpen(true)}>
-                  <Plus data-icon="inline-start" />
-                  Apply for Leave
-                </Button>
-              </EmptyContent>
+              {!hasActiveFilters && hasEmployeeProfile && (
+                <EmptyContent>
+                  <Button size="sm" onClick={() => setApplyOpen(true)}>
+                    <Plus data-icon="inline-start" />
+                    Apply for Leave
+                  </Button>
+                </EmptyContent>
+              )}
             </Empty>
           ) : (
             <div className="rounded-md border">
               <Table>
                 <TableHeader>
                   <TableRow>
+                    {isAdmin && <TableHead>Employee</TableHead>}
                     <TableHead>Type</TableHead>
                     <TableHead>Period</TableHead>
                     <TableHead>Days</TableHead>
                     <TableHead>Reason</TableHead>
+                    <TableHead>Submitted</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead>Review</TableHead>
                     <TableHead className="text-right">Actions</TableHead>
@@ -255,6 +396,21 @@ export function LeaveClient({
 
                     return (
                       <TableRow key={req.id}>
+                        {isAdmin && (
+                          <TableCell>
+                            <div className="flex flex-col">
+                              <span className="text-xs font-semibold text-foreground">
+                                {req.employee?.user.name ?? "—"}
+                              </span>
+                              <span className="text-[11px] text-muted-foreground">
+                                {req.employee?.employeeCode ?? ""}
+                                {req.employee?.department
+                                  ? ` · ${req.employee.department.name}`
+                                  : ""}
+                              </span>
+                            </div>
+                          </TableCell>
+                        )}
                         <TableCell className="font-medium text-foreground">
                           {req.leaveType.name}
                           {req.halfDay !== HalfDay.NONE && (
@@ -271,6 +427,9 @@ export function LeaveClient({
                         </TableCell>
                         <TableCell className="text-xs text-muted-foreground max-w-xs truncate">
                           {req.reason || "—"}
+                        </TableCell>
+                        <TableCell className="text-xs text-muted-foreground">
+                          {new Date(req.createdAt).toLocaleDateString()}
                         </TableCell>
                         <TableCell>
                           <LeaveStatusBadge status={req.status} />
@@ -306,6 +465,47 @@ export function LeaveClient({
                   })}
                 </TableBody>
               </Table>
+            </div>
+          )}
+
+          {pagination.total > 0 && (
+            <div className="mt-4 flex flex-col items-center justify-between gap-2 sm:flex-row">
+              <span className="text-xs text-muted-foreground">
+                Showing {(pagination.page - 1) * pagination.pageSize + 1}–
+                {Math.min(pagination.page * pagination.pageSize, pagination.total)} of{" "}
+                {pagination.total} request(s)
+              </span>
+              {pagination.totalPages > 1 && (
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={pagination.page <= 1}
+                    onClick={() =>
+                      updateQuery({ page: String(Math.max(1, pagination.page - 1)) })
+                    }
+                  >
+                    <ChevronLeft data-icon="inline-start" />
+                    Previous
+                  </Button>
+                  <span className="text-xs font-medium text-muted-foreground">
+                    Page {pagination.page} of {pagination.totalPages}
+                  </span>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={pagination.page >= pagination.totalPages}
+                    onClick={() =>
+                      updateQuery({
+                        page: String(Math.min(pagination.totalPages, pagination.page + 1)),
+                      })
+                    }
+                  >
+                    Next
+                    <ChevronRight data-icon="inline-end" />
+                  </Button>
+                </div>
+              )}
             </div>
           )}
         </CardContent>

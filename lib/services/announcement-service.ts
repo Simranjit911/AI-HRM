@@ -38,7 +38,7 @@ export async function createAnnouncement(
     throw new Error("Title and body are required for an announcement");
   }
 
-  const audience = input.audience ?? AnnouncementAudience.ALL_EMPLOYEES;
+  let audience = input.audience ?? AnnouncementAudience.ALL_EMPLOYEES;
   let departmentId = input.departmentId ?? null;
 
   // If manager, enforce that audience is their department only
@@ -50,7 +50,15 @@ export async function createAnnouncement(
     if (!managerEmp?.departmentId) {
       throw new Error("Managers without an assigned department cannot publish announcements");
     }
+    audience = AnnouncementAudience.DEPARTMENT;
     departmentId = managerEmp.departmentId;
+  }
+
+  if (audience === AnnouncementAudience.DEPARTMENT && !departmentId) {
+    throw new Error("Select a department for department-targeted announcements");
+  }
+  if (audience === AnnouncementAudience.ALL_EMPLOYEES) {
+    departmentId = null;
   }
 
   const expiresAt = input.expiresAt ? new Date(input.expiresAt) : null;
@@ -97,7 +105,7 @@ export async function createAnnouncement(
       type: NotificationType.ANNOUNCEMENT,
       title: "New Announcement",
       body: title,
-      linkUrl: "/dashboard",
+      linkUrl: "/announcement",
       actorUserId: actor.id,
       resourceType: "Announcement",
       resourceId: announcement.id,
@@ -174,4 +182,193 @@ export async function markRead(userId: string, announcementId: string) {
       readAt: new Date(),
     },
   });
+}
+
+export interface UpdateAnnouncementInput {
+  title?: string;
+  body?: string;
+  audience?: AnnouncementAudience;
+  departmentId?: string | null;
+  expiresAt?: Date | string | null;
+}
+
+/**
+ * Lists announcements the actor can manage:
+ * - SYSTEM_ADMIN: all announcements (including archived).
+ * - MANAGER: announcements they published.
+ * - EMPLOYEE: none.
+ */
+export async function listManagedAnnouncements(actor: AnnouncementActor) {
+  if (actor.role === Role.EMPLOYEE) {
+    return [];
+  }
+
+  const where =
+    actor.role === Role.SYSTEM_ADMIN ? {} : { createdById: actor.id };
+
+  return prisma.announcement.findMany({
+    where,
+    include: {
+      department: true,
+      createdBy: { select: { name: true } },
+    },
+    orderBy: { publishedAt: "desc" },
+    take: 50,
+  });
+}
+
+async function assertCanManageAnnouncement(
+  actor: AnnouncementActor,
+  announcement: { createdById: string; departmentId: string | null }
+) {
+  if (actor.role === Role.SYSTEM_ADMIN) return;
+
+  if (actor.role !== Role.MANAGER) {
+    throw new Error("Only administrators and managers can manage announcements");
+  }
+
+  const managerEmp = await prisma.employee.findUnique({
+    where: { userId: actor.id },
+    select: { departmentId: true },
+  });
+
+  if (!managerEmp?.departmentId) {
+    throw new Error("Managers without an assigned department cannot manage announcements");
+  }
+
+  const isOwn = announcement.createdById === actor.id;
+  const isDepartmentScoped =
+    announcement.departmentId === managerEmp.departmentId;
+
+  if (!isOwn || !isDepartmentScoped) {
+    throw new Error("You do not have permission to manage this announcement");
+  }
+}
+
+/**
+ * Updates an existing announcement. Managers are restricted to their own
+ * department-scoped announcements; administrators may target any audience.
+ */
+export async function updateAnnouncement(
+  actor: AnnouncementActor,
+  announcementId: string,
+  input: UpdateAnnouncementInput
+) {
+  const existing = await prisma.announcement.findUnique({
+    where: { id: announcementId },
+  });
+
+  if (!existing) {
+    throw new Error("Announcement not found");
+  }
+
+  await assertCanManageAnnouncement(actor, existing);
+
+  const title = input.title !== undefined ? input.title.trim() : existing.title;
+  const body = input.body !== undefined ? input.body.trim() : existing.body;
+
+  if (!title || !body) {
+    throw new Error("Title and body are required for an announcement");
+  }
+
+  let audience = input.audience ?? existing.audience;
+  let departmentId =
+    input.departmentId !== undefined
+      ? input.departmentId
+      : existing.departmentId;
+
+  if (actor.role !== Role.SYSTEM_ADMIN) {
+    const managerEmp = await prisma.employee.findUnique({
+      where: { userId: actor.id },
+      select: { departmentId: true },
+    });
+    if (!managerEmp?.departmentId) {
+      throw new Error("Managers without an assigned department cannot manage announcements");
+    }
+    audience = AnnouncementAudience.DEPARTMENT;
+    departmentId = managerEmp.departmentId;
+  }
+
+  if (audience === AnnouncementAudience.DEPARTMENT && !departmentId) {
+    throw new Error("Select a department for department-targeted announcements");
+  }
+  if (audience === AnnouncementAudience.ALL_EMPLOYEES) {
+    departmentId = null;
+  }
+
+  const expiresAt =
+    input.expiresAt !== undefined
+      ? input.expiresAt
+        ? new Date(input.expiresAt)
+        : null
+      : existing.expiresAt;
+
+  const updated = await prisma.announcement.update({
+    where: { id: announcementId },
+    data: {
+      title,
+      body,
+      audience,
+      departmentId,
+      expiresAt,
+    },
+    include: {
+      department: true,
+      createdBy: { select: { name: true } },
+    },
+  });
+
+  await recordAudit({
+    actorUserId: actor.id,
+    action: "announcement.updated",
+    resourceType: "Announcement",
+    resourceId: updated.id,
+    changes: {
+      title: existing.title !== title ? { from: existing.title, to: title } : undefined,
+      audience:
+        existing.audience !== audience
+          ? { from: existing.audience, to: audience }
+          : undefined,
+      departmentId:
+        existing.departmentId !== departmentId
+          ? { from: existing.departmentId, to: departmentId }
+          : undefined,
+    },
+  });
+
+  return updated;
+}
+
+/**
+ * Archives or restores an announcement without deleting audit/read history.
+ */
+export async function setAnnouncementActive(
+  actor: AnnouncementActor,
+  announcementId: string,
+  isActive: boolean
+) {
+  const existing = await prisma.announcement.findUnique({
+    where: { id: announcementId },
+  });
+
+  if (!existing) {
+    throw new Error("Announcement not found");
+  }
+
+  await assertCanManageAnnouncement(actor, existing);
+
+  const updated = await prisma.announcement.update({
+    where: { id: announcementId },
+    data: { isActive },
+  });
+
+  await recordAudit({
+    actorUserId: actor.id,
+    action: isActive ? "announcement.restored" : "announcement.archived",
+    resourceType: "Announcement",
+    resourceId: updated.id,
+    changes: { isActive: { from: existing.isActive, to: isActive } },
+  });
+
+  return updated;
 }

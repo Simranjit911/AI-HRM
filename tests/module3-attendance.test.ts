@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { AttendanceEventType, AttendanceSource, CorrectionStatus, Role } from "@prisma/client";
+import { AttendanceEventType, AttendanceSource, CorrectionStatus, NotificationType, Role } from "@prisma/client";
 import {
   checkIn,
   checkOut,
@@ -203,6 +203,63 @@ describe("Module 3 — Attendance & Time Tracking Rules", () => {
       });
 
       expect(res.status).toBe(CorrectionStatus.PENDING);
+    });
+
+    it("notifies the employee's manager when a correction is requested", async () => {
+      vi.mocked(prisma.attendanceRecord.findUnique).mockResolvedValueOnce({
+        id: "rec-1",
+        date: new Date("2026-10-14T00:00:00Z"),
+        employee: {
+          userId: employeeActor.id,
+          user: { name: "Aarav Sharma" },
+          manager: { userId: managerActor.id },
+        },
+      } as any);
+
+      vi.mocked(prisma.attendanceCorrectionRequest.create).mockResolvedValueOnce({
+        id: "corr-1",
+        status: CorrectionStatus.PENDING,
+      } as any);
+
+      await createCorrectionRequest(employeeActor, {
+        attendanceRecordId: "rec-1",
+        reason: "Forgot to clock out before leaving office",
+      });
+
+      expect(prisma.notification.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            recipientUserId: managerActor.id,
+            type: NotificationType.CORRECTION_DECISION,
+            linkUrl: "/attendance",
+            dedupeKey: "correction_request_corr-1",
+          }),
+        })
+      );
+    });
+
+    it("does not notify when the employee has no manager", async () => {
+      vi.mocked(prisma.attendanceRecord.findUnique).mockResolvedValueOnce({
+        id: "rec-1",
+        date: new Date("2026-10-14T00:00:00Z"),
+        employee: {
+          userId: employeeActor.id,
+          user: { name: "Aarav Sharma" },
+          manager: null,
+        },
+      } as any);
+
+      vi.mocked(prisma.attendanceCorrectionRequest.create).mockResolvedValueOnce({
+        id: "corr-1",
+        status: CorrectionStatus.PENDING,
+      } as any);
+
+      await createCorrectionRequest(employeeActor, {
+        attendanceRecordId: "rec-1",
+        reason: "Forgot to clock out before leaving office",
+      });
+
+      expect(prisma.notification.create).not.toHaveBeenCalled();
     });
 
     it("on correction approval: preserves original and creates linked CORRECTED record", async () => {
