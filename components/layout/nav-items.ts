@@ -68,6 +68,7 @@ export const NAV_GROUPS: Record<Role, NavGroup[]> = {
             { title: "Holidays", href: "/leaves/holidays" },
           ],
         },
+        { title: "Attendance", href: "/attendance", iconName: "Clock" },
       ],
     },
     {

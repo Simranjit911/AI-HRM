@@ -74,6 +74,10 @@ describe("Route Architecture & Navigation Hierarchy", () => {
       const announcementMatch = findActiveNav(Role.SYSTEM_ADMIN, "/announcement");
       expect(announcementMatch?.groupLabel).toBe("Workspace");
       expect(announcementMatch?.item.href).toBe("/announcement");
+
+      const attendanceMatch = findActiveNav(Role.SYSTEM_ADMIN, "/attendance");
+      expect(attendanceMatch?.groupLabel).toBe("Leave & Attendance");
+      expect(attendanceMatch?.item.href).toBe("/attendance");
     });
 
     it("ensures Manager has scoped team and approval routes", () => {
@@ -85,6 +89,7 @@ describe("Route Architecture & Navigation Hierarchy", () => {
       expect(allHrefs).toContain("/leaves/approvals");
       expect(allHrefs).toContain("/leaves/calendar");
       expect(allHrefs).toContain("/announcement");
+      expect(allHrefs).toContain("/attendance");
       // Manager should not have admin-only schedule or holiday config
       expect(allHrefs).not.toContain("/leaves/schedules");
       expect(allHrefs).not.toContain("/leaves/holidays");

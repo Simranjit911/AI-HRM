@@ -18,8 +18,8 @@ import { checkInAction, checkOutAction } from "@/app/(dashboard)/attendance/acti
 
 interface AttendanceRecordProp {
   id: string;
-  checkInAt: Date | null;
-  checkOutAt: Date | null;
+  checkInAt: Date | string | null;
+  checkOutAt: Date | string | null;
   workedMinutes: number;
   isLate: boolean;
   isEarlyDeparture: boolean;

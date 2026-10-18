@@ -1,8 +1,5 @@
-import { Role, EmploymentStatus, LeaveRequestStatus } from "@prisma/client";
+import { Role, LeaveRequestStatus } from "@prisma/client";
 import { requireAuth } from "@/lib/auth/session";
-import { prisma } from "@/lib/prisma";
-import { listDepartments } from "@/lib/services/department-service";
-import { listEmployees } from "@/lib/services/employee-service";
 import {
   getLeaveSummary,
   getTeamLeaveCalendar,
@@ -10,12 +7,20 @@ import {
 } from "@/lib/services/leave-service";
 import {
   getTodayAttendance,
-  getTeamAttendance,
+  getMyAttendance,
   getOrgDateTime,
 } from "@/lib/services/attendance-service";
 import { listForUser } from "@/lib/services/announcement-service";
-import { listNotifications } from "@/lib/services/notification-service";
-import { getAdminAttendanceOverview, getAdminHRAnalytics } from "@/lib/services/dashboard-service";
+import {
+  getUnreadCount,
+  listNotifications,
+} from "@/lib/services/notification-service";
+import {
+  getAdminAttendanceOverview,
+  getAdminHRAnalytics,
+  getManagerAttendanceOverview,
+  getRecentAuditActivity,
+} from "@/lib/services/dashboard-service";
 import { EmployeeDashboard } from "@/components/dashboard/employee-dashboard";
 import { ManagerDashboard } from "@/components/dashboard/manager-dashboard";
 import { AdminHRAnalyticsDashboard } from "@/components/dashboard/admin-hr-analytics-dashboard";
@@ -31,110 +36,122 @@ export default async function DashboardPage(props: DashboardPageProps) {
   const user = await requireAuth();
   const searchParams = await props.searchParams;
 
-  const now = new Date();
+  const orgTime = getOrgDateTime();
   const parsedMonth = parseInt(searchParams.calMonth || "", 10);
   const parsedYear = parseInt(searchParams.calYear || "", 10);
   const calMonth =
     Number.isFinite(parsedMonth) && parsedMonth >= 1 && parsedMonth <= 12
       ? parsedMonth
-      : now.getMonth() + 1;
+      : orgTime.month;
   const calYear =
     Number.isFinite(parsedYear) && parsedYear >= 2000 && parsedYear <= 2100
       ? parsedYear
-      : now.getFullYear();
+      : orgTime.year;
+  const todayIso = orgTime.dateOnly.toISOString().slice(0, 10);
 
   if (user.role === Role.SYSTEM_ADMIN) {
-    const [analytics, calEvents] = await Promise.all([
-      getAdminHRAnalytics(user),
-      getTeamLeaveCalendar(user, calMonth, calYear),
-    ]);
+    const [analytics, attendanceOverview, calEvents, announcements, auditActivity] =
+      await Promise.all([
+        getAdminHRAnalytics(user),
+        getAdminAttendanceOverview(user),
+        getTeamLeaveCalendar(user, calMonth, calYear),
+        listForUser(user),
+        getRecentAuditActivity(user),
+      ]);
 
     return (
       <AdminHRAnalyticsDashboard
         user={user}
         analytics={analytics}
+        attendanceOverview={attendanceOverview}
+        announcements={announcements}
+        auditActivity={auditActivity}
         calMonth={calMonth}
         calYear={calYear}
-        calEvents={calEvents as any}
+        calEvents={calEvents}
+        todayIso={todayIso}
       />
     );
   }
 
   if (user.role === Role.MANAGER) {
-    const [
-      teamData,
-      pendingApprovalsData,
-      todayTeamAttendance,
-      calEvents,
-    ] = await Promise.all([
-      listEmployees(user, { pageSize: 100 }),
-      listLeaveRequests(user, {
-        status: LeaveRequestStatus.PENDING,
-        pageSize: 10,
-      }),
-      getTeamAttendance(user),
-      getTeamLeaveCalendar(user, calMonth, calYear),
-    ]);
+    const [attendanceOverview, pendingApprovalsData, calEvents, announcements] =
+      await Promise.all([
+        getManagerAttendanceOverview(user),
+        listLeaveRequests(user, {
+          status: LeaveRequestStatus.PENDING,
+          pageSize: 10,
+        }),
+        getTeamLeaveCalendar(user, calMonth, calYear),
+        listForUser(user),
+      ]);
 
-    const activeCount = teamData.items.filter(
-      (e) => e.status === EmploymentStatus.ACTIVE
-    ).length;
-
-    const serializedPending = pendingApprovalsData.items.map((item) => ({
-      ...item,
+    const pendingApprovals = pendingApprovalsData.items.map((item) => ({
+      id: item.id,
+      startDate: item.startDate,
+      endDate: item.endDate,
       days: Number(item.days),
-      leaveType: {
-        ...item.leaveType,
-        defaultDaysPerYear: Number(item.leaveType.defaultDaysPerYear),
+      employee: {
+        user: {
+          name: item.employee.user.name,
+          email: item.employee.user.email,
+        },
       },
+      leaveType: { name: item.leaveType.name },
     }));
 
     return (
       <ManagerDashboard
         user={user}
-        teamHeadcount={teamData.total}
-        activeHeadcount={activeCount}
-        pendingApprovals={serializedPending as any}
-        todayTeamAttendance={todayTeamAttendance as any}
+        attendanceOverview={attendanceOverview}
+        pendingApprovals={pendingApprovals}
+        pendingApprovalsTotal={pendingApprovalsData.total}
+        announcements={announcements}
         calMonth={calMonth}
         calYear={calYear}
-        calEvents={calEvents as any}
+        calEvents={calEvents}
+        todayIso={todayIso}
       />
     );
   }
 
-  // Role.EMPLOYEE
   const [
     todayRecord,
     leaveSummary,
     recentLeavesData,
+    attendanceHistoryData,
     announcements,
     notifications,
+    unreadCount,
   ] = await Promise.all([
     getTodayAttendance(user),
     getLeaveSummary(user),
     listLeaveRequests(user, { pageSize: 5 }),
+    getMyAttendance(user, { pageSize: 5 }),
     listForUser(user),
     listNotifications(user.id, 5),
+    getUnreadCount(user.id),
   ]);
 
-  const serializedRecent = recentLeavesData.items.map((item) => ({
-    ...item,
+  const recentLeaves = recentLeavesData.items.map((item) => ({
+    id: item.id,
+    startDate: item.startDate,
+    endDate: item.endDate,
     days: Number(item.days),
-    leaveType: {
-      ...item.leaveType,
-      defaultDaysPerYear: Number(item.leaveType.defaultDaysPerYear),
-    },
+    status: item.status,
+    leaveType: { name: item.leaveType.name },
   }));
 
   return (
     <EmployeeDashboard
       user={user}
-      todayRecord={todayRecord as any}
+      todayRecord={todayRecord}
       leaveSummary={leaveSummary}
-      recentLeaves={serializedRecent as any}
-      announcements={announcements as any}
-      recentNotifications={notifications as any}
+      recentLeaves={recentLeaves}
+      attendanceHistory={attendanceHistoryData.items}
+      announcements={announcements}
+      recentNotifications={notifications}
+      unreadCount={unreadCount}
     />
   );
 }

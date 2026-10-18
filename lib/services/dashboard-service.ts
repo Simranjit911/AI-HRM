@@ -4,6 +4,7 @@ import {
   EmploymentStatus,
   LeaveRequestStatus,
   AttendanceSource,
+  Prisma,
 } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { env } from "@/lib/env";
@@ -64,29 +65,22 @@ export interface AdminAttendanceData {
 }
 
 /**
- * Builds the organization-wide attendance overview for a given day
+ * Builds a role-scoped attendance overview for a given day
  * (defaults to today in the organization timezone).
- * Restricted to SYSTEM_ADMIN actors; orchestrates the three parallel reads
- * (active employees, attendance records, approved leaves) and derives
- * status counts plus chart series for the dashboard.
+ * The `employeeScope` filter is applied to employees, attendance records,
+ * and approved leaves so callers cannot widen their own visibility.
  * When an approved correction exists, the CORRECTED record wins over ORIGINAL.
  */
-export async function getAdminAttendanceOverview(
-  actor: {
-    id: string;
-    role: Role;
-  },
-  targetDateOnly?: Date
+async function buildAttendanceOverview(
+  actor: { id: string; role: Role },
+  targetDateOnly: Date | undefined,
+  employeeScope: Prisma.EmployeeWhereInput
 ): Promise<AdminAttendanceData> {
-  if (actor.role !== Role.SYSTEM_ADMIN) {
-    throw new Error("Forbidden: Super Administrator access required");
-  }
-
   const dateOnly = targetDateOnly ?? getOrgDateTime().dateOnly;
 
   const [activeEmployees, dayRecords, dayLeaves] = await Promise.all([
     prisma.employee.findMany({
-      where: { status: EmploymentStatus.ACTIVE },
+      where: { status: EmploymentStatus.ACTIVE, ...employeeScope },
       include: {
         user: {
           select: { id: true, name: true, email: true },
@@ -102,6 +96,7 @@ export async function getAdminAttendanceOverview(
     prisma.attendanceRecord.findMany({
       where: {
         date: dateOnly,
+        employee: employeeScope,
       },
       include: {
         events: {
@@ -114,6 +109,7 @@ export async function getAdminAttendanceOverview(
         status: LeaveRequestStatus.APPROVED,
         startDate: { lte: dateOnly },
         endDate: { gte: dateOnly },
+        employee: employeeScope,
       },
       select: {
         employeeId: true,
@@ -248,6 +244,37 @@ export async function getAdminAttendanceOverview(
   };
 }
 
+/**
+ * Organization-wide attendance overview. Restricted to SYSTEM_ADMIN.
+ */
+export async function getAdminAttendanceOverview(
+  actor: { id: string; role: Role },
+  targetDateOnly?: Date
+): Promise<AdminAttendanceData> {
+  if (actor.role !== Role.SYSTEM_ADMIN) {
+    throw new Error("Forbidden: Super Administrator access required");
+  }
+
+  return buildAttendanceOverview(actor, targetDateOnly, {});
+}
+
+/**
+ * Team attendance overview. Restricted to MANAGER and limited to direct
+ * reports (employees whose manager is the actor).
+ */
+export async function getManagerAttendanceOverview(
+  actor: { id: string; role: Role },
+  targetDateOnly?: Date
+): Promise<AdminAttendanceData> {
+  if (actor.role !== Role.MANAGER) {
+    throw new Error("Forbidden: Manager access required");
+  }
+
+  return buildAttendanceOverview(actor, targetDateOnly, {
+    manager: { userId: actor.id },
+  });
+}
+
 export interface DailyAttendanceChartPoint {
   date: string;
   formattedDate: string;
@@ -278,6 +305,14 @@ export interface PendingApprovalItem {
   days: number;
   status: string;
   reason: string | null;
+  createdAt: string;
+}
+
+export interface RecentAuditActivityItem {
+  id: string;
+  action: string;
+  resourceType: string;
+  actorName: string | null;
   createdAt: string;
 }
 
@@ -601,4 +636,34 @@ export async function getAdminHRAnalytics(actor: {
     pendingApprovals,
     upcomingHolidays,
   };
+}
+
+/**
+ * Returns the most recent audit events for the administrator dashboard.
+ * Read-only and restricted to SYSTEM_ADMIN.
+ */
+export async function getRecentAuditActivity(
+  actor: { id: string; role: Role },
+  limit = 6
+): Promise<RecentAuditActivityItem[]> {
+  if (actor.role !== Role.SYSTEM_ADMIN) {
+    throw new Error("Forbidden: Super Administrator access required");
+  }
+
+  const safeLimit = Math.min(20, Math.max(1, limit));
+  const logs = await prisma.auditLog.findMany({
+    orderBy: { createdAt: "desc" },
+    take: safeLimit,
+    include: {
+      actor: { select: { name: true } },
+    },
+  });
+
+  return logs.map((log) => ({
+    id: log.id,
+    action: log.action,
+    resourceType: log.resourceType,
+    actorName: log.actor?.name ?? null,
+    createdAt: log.createdAt.toISOString(),
+  }));
 }

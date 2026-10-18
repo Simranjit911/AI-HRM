@@ -8,7 +8,10 @@ import {
   getOrgDateTime,
   parseOrgDateOnly,
 } from "@/lib/services/attendance-service";
-import { getAdminAttendanceOverview } from "@/lib/services/dashboard-service";
+import {
+  getAdminAttendanceOverview,
+  getManagerAttendanceOverview,
+} from "@/lib/services/dashboard-service";
 import { AttendanceClient } from "./attendance-client";
 
 const DATE_ONLY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -39,7 +42,10 @@ export default async function AttendancePage({
   const selectedDate =
     params.date && isValidDateOnly(params.date) ? params.date : orgDate;
 
-  const [todayRecord, myAttendanceData, summary, adminAttendance] = await Promise.all([
+  const isSuperAdmin = actor.role === Role.SYSTEM_ADMIN;
+  const isManager = actor.role === Role.MANAGER;
+
+  const [todayRecord, myAttendanceData, summary, attendanceOverview] = await Promise.all([
     getTodayAttendance(actor),
     getMyAttendance(actor, { pageSize: 50 }),
     employee
@@ -54,12 +60,17 @@ export default async function AttendancePage({
           totalWorkedMinutes: 0,
           totalWorkedHours: "0.0",
         },
-    actor.role === Role.SYSTEM_ADMIN
+    isSuperAdmin
       ? getAdminAttendanceOverview(actor, parseOrgDateOnly(selectedDate)).catch((err) => {
           console.error("[Attendance Page] Admin attendance preload failed:", err);
           return null;
         })
-      : Promise.resolve(null),
+      : isManager
+        ? getManagerAttendanceOverview(actor, parseOrgDateOnly(selectedDate)).catch((err) => {
+            console.error("[Attendance Page] Manager attendance preload failed:", err);
+            return null;
+          })
+        : Promise.resolve(null),
   ]);
 
   return (
@@ -68,8 +79,9 @@ export default async function AttendancePage({
       todayRecord={todayRecord as any}
       records={myAttendanceData.items as any}
       summary={summary}
-      adminAttendance={adminAttendance}
-      adminDate={selectedDate}
+      attendanceOverview={attendanceOverview}
+      overviewScope={isSuperAdmin ? "organization" : isManager ? "team" : undefined}
+      selectedDate={selectedDate}
     />
   );
 }

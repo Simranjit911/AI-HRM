@@ -35,6 +35,7 @@ interface TeamCalendarCardProps {
   monthParam?: string;
   yearParam?: string;
   className?: string;
+  todayIso?: string;
 }
 
 const DOT_COLORS = [
@@ -63,6 +64,17 @@ function formatMonth(month: number, year: number): string {
   });
 }
 
+function toDateOnly(value: Date | string): Date {
+  const iso = value instanceof Date ? value.toISOString().slice(0, 10) : value.slice(0, 10);
+  const [year, month, day] = iso.split("-").map(Number);
+  return new Date(year, month - 1, day);
+}
+
+function toDateKey(iso: string): string {
+  const [year, month, day] = iso.slice(0, 10).split("-").map(Number);
+  return `${year}-${month}-${day}`;
+}
+
 export function TeamCalendarCard({
   events,
   month,
@@ -72,6 +84,7 @@ export function TeamCalendarCard({
   monthParam = "month",
   yearParam = "year",
   className,
+  todayIso,
 }: TeamCalendarCardProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -95,8 +108,8 @@ export function TeamCalendarCard({
   const eventsByDay = useMemo(() => {
     const map = new Map<string, TeamLeaveEvent[]>();
     for (const event of events) {
-      const start = new Date(event.startDate);
-      const end = new Date(event.endDate);
+      const start = toDateOnly(event.startDate);
+      const end = toDateOnly(event.endDate);
       const cursor = new Date(start.getFullYear(), start.getMonth(), start.getDate());
       const last = new Date(end.getFullYear(), end.getMonth(), end.getDate());
       while (cursor <= last) {
@@ -122,6 +135,9 @@ export function TeamCalendarCard({
   const daysInMonth = new Date(year, month, 0).getDate();
   const firstDayOfWeek = new Date(year, month - 1, 1).getDay();
   const today = new Date();
+  const todayKey = todayIso
+    ? toDateKey(todayIso)
+    : `${today.getFullYear()}-${today.getMonth() + 1}-${today.getDate()}`;
 
   const calendarDays: Array<number | null> = [];
   for (let i = 0; i < firstDayOfWeek; i++) calendarDays.push(null);
@@ -183,10 +199,7 @@ export function TeamCalendarCard({
 
             const dayKey = `${year}-${month}-${day}`;
             const dayEvents = eventsByDay.get(dayKey) ?? [];
-            const isToday =
-              today.getDate() === day &&
-              today.getMonth() === month - 1 &&
-              today.getFullYear() === year;
+            const isToday = todayKey === dayKey;
             const visible = dayEvents.slice(0, 3);
             const hiddenCount = dayEvents.length - visible.length;
 
