@@ -1,22 +1,34 @@
-"use client";
+"use client"
 
-import { useState, useEffect } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { HalfDay, LeaveRequestStatus, Role } from "@prisma/client";
-import { toast } from "sonner";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { useState, useEffect } from "react"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
+import { HalfDay, LeaveRequestStatus, Role } from "@prisma/client"
+import { toast } from "sonner"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
+import { Button } from "@/components/ui/button"
+import { Label } from "@/components/ui/label"
+import { Textarea } from "@/components/ui/textarea"
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
-} from "@/components/ui/input-group";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { DatePicker } from "@/components/ui/date-picker";
-import { LeaveStatusBadge } from "@/components/ui/status-badge";
-import { StatCard } from "@/components/dashboard/stat-card";
+} from "@/components/ui/input-group"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import { DatePicker } from "@/components/ui/date-picker"
+import { LeaveStatusBadge } from "@/components/ui/status-badge"
+import { StatCard } from "@/components/dashboard/stat-card"
 import {
   Empty,
   EmptyContent,
@@ -24,7 +36,7 @@ import {
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
-} from "@/components/ui/empty";
+} from "@/components/ui/empty"
 import {
   Dialog,
   DialogContent,
@@ -32,7 +44,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
+} from "@/components/ui/dialog"
 import {
   Table,
   TableBody,
@@ -40,8 +52,8 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
-import { PageHeader } from "@/components/layout/page-header";
+} from "@/components/ui/table"
+import { PageHeader } from "@/components/layout/page-header"
 import {
   CalendarDays,
   Plus,
@@ -50,74 +62,74 @@ import {
   Search,
   ChevronLeft,
   ChevronRight,
-} from "lucide-react";
+} from "lucide-react"
 import {
   createLeaveAction,
   cancelLeaveAction,
   previewLeaveDaysAction,
-} from "./actions";
+} from "./actions"
 
 function toDateString(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, "0")
+  const day = String(date.getDate()).padStart(2, "0")
+  return `${year}-${month}-${day}`
 }
 
 function parseDateString(value: string): Date {
-  const [year, month, day] = value.split("-").map(Number);
-  return new Date(year, month - 1, day);
+  const [year, month, day] = value.split("-").map(Number)
+  return new Date(year, month - 1, day)
 }
 
 interface LeaveBalanceItem {
-  id: string;
-  leaveTypeName: string;
-  entitledDays: number;
-  usedDays: number;
-  remainingDays: number;
-  halfDaySupported: boolean;
+  id: string
+  leaveTypeName: string
+  entitledDays: number
+  usedDays: number
+  remainingDays: number
+  halfDaySupported: boolean
 }
 
 interface LeaveRequestItem {
-  id: string;
-  startDate: Date;
-  endDate: Date;
-  halfDay: HalfDay;
-  days: any;
-  reason: string | null;
-  status: LeaveRequestStatus;
-  createdAt: Date;
+  id: string
+  startDate: Date
+  endDate: Date
+  halfDay: HalfDay
+  days: any
+  reason: string | null
+  status: LeaveRequestStatus
+  createdAt: Date
   employee?: {
-    employeeCode: string;
-    department: { name: string } | null;
-    user: { name: string; email: string };
-  };
+    employeeCode: string
+    department: { name: string } | null
+    user: { name: string; email: string }
+  }
   leaveType: {
-    name: string;
-  };
+    name: string
+  }
   reviewedBy: {
-    name: string;
-  } | null;
-  reviewComment: string | null;
+    name: string
+  } | null
+  reviewComment: string | null
 }
 
 interface LeaveTypeOption {
-  id: string;
-  name: string;
-  halfDaySupported: boolean;
-  requiresNote: boolean;
+  id: string
+  name: string
+  halfDaySupported: boolean
+  requiresNote: boolean
 }
 
 interface LeaveFilters {
-  status: LeaveRequestStatus | "";
-  q: string;
+  status: LeaveRequestStatus | ""
+  q: string
 }
 
 interface LeavePagination {
-  page: number;
-  pageSize: number;
-  total: number;
-  totalPages: number;
+  page: number
+  pageSize: number
+  total: number
+  totalPages: number
 }
 
 export function LeaveClient({
@@ -130,120 +142,124 @@ export function LeaveClient({
   filters,
   pagination,
 }: {
-  role: Role;
-  hasEmployeeProfile: boolean;
-  balances: LeaveBalanceItem[];
-  requests: LeaveRequestItem[];
-  totalPendingDays: number;
-  leaveTypes: LeaveTypeOption[];
-  filters: LeaveFilters;
-  pagination: LeavePagination;
+  role: Role
+  hasEmployeeProfile: boolean
+  balances: LeaveBalanceItem[]
+  requests: LeaveRequestItem[]
+  totalPendingDays: number
+  leaveTypes: LeaveTypeOption[]
+  filters: LeaveFilters
+  pagination: LeavePagination
 }) {
-  const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
+  const router = useRouter()
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
 
-  const isAdmin = role === Role.SYSTEM_ADMIN;
+  const isAdmin = role === Role.SYSTEM_ADMIN
   const formatDays = (value: number) =>
-    `${value.toFixed(1)} ${value === 1 ? "day" : "days"}`;
-  const hasActiveFilters = Boolean(filters.status || filters.q);
+    `${value.toFixed(1)} ${value === 1 ? "day" : "days"}`
+  const hasActiveFilters = Boolean(filters.status || filters.q)
 
   const updateQuery = (updates: Record<string, string | null>) => {
-    const next = new URLSearchParams(searchParams.toString());
+    const next = new URLSearchParams(searchParams.toString())
     for (const [key, value] of Object.entries(updates)) {
       if (value === null || value === "") {
-        next.delete(key);
+        next.delete(key)
       } else {
-        next.set(key, value);
+        next.set(key, value)
       }
     }
-    const qs = next.toString();
-    router.push(qs ? `${pathname}?${qs}` : pathname);
-  };
+    const qs = next.toString()
+    router.push(qs ? `${pathname}?${qs}` : pathname)
+  }
 
   const handleSearchSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const formData = new FormData(e.currentTarget);
-    const q = String(formData.get("q") ?? "").trim();
-    updateQuery({ q: q || null, page: null });
-  };
+    e.preventDefault()
+    const formData = new FormData(e.currentTarget)
+    const q = String(formData.get("q") ?? "").trim()
+    updateQuery({ q: q || null, page: null })
+  }
 
-  const [applyOpen, setApplyOpen] = useState(false);
-  const [selectedType, setSelectedType] = useState<string>(leaveTypes[0]?.id || "");
-  const [startDate, setStartDate] = useState("");
-  const [endDate, setEndDate] = useState("");
-  const [halfDay, setHalfDay] = useState<HalfDay>(HalfDay.NONE);
-  const [reason, setReason] = useState("");
-  const [previewDays, setPreviewDays] = useState<number | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [cancelTarget, setCancelTarget] = useState<LeaveRequestItem | null>(null);
+  const [applyOpen, setApplyOpen] = useState(false)
+  const [selectedType, setSelectedType] = useState<string>(
+    leaveTypes[0]?.id || ""
+  )
+  const [startDate, setStartDate] = useState("")
+  const [endDate, setEndDate] = useState("")
+  const [halfDay, setHalfDay] = useState<HalfDay>(HalfDay.NONE)
+  const [reason, setReason] = useState("")
+  const [previewDays, setPreviewDays] = useState<number | null>(null)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [cancelTarget, setCancelTarget] = useState<LeaveRequestItem | null>(
+    null
+  )
 
-  const selectedTypeObj = leaveTypes.find((lt) => lt.id === selectedType);
+  const selectedTypeObj = leaveTypes.find((lt) => lt.id === selectedType)
 
   // Live day preview calculation
   useEffect(() => {
-    let active = true;
+    let active = true
     if (startDate && endDate) {
       previewLeaveDaysAction(startDate, endDate, halfDay).then((res) => {
-        if (active) setPreviewDays(res.days);
-      });
+        if (active) setPreviewDays(res.days)
+      })
     }
     return () => {
-      active = false;
-    };
-  }, [startDate, endDate, halfDay]);
+      active = false
+    }
+  }, [startDate, endDate, halfDay])
 
-  const activePreviewDays = startDate && endDate ? previewDays : null;
+  const activePreviewDays = startDate && endDate ? previewDays : null
 
   const handleApply = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsSubmitting(true);
-    const formData = new FormData();
-    formData.set("leaveTypeId", selectedType);
-    formData.set("startDate", startDate);
-    formData.set("endDate", endDate);
-    formData.set("halfDay", halfDay);
-    formData.set("reason", reason);
+    e.preventDefault()
+    setIsSubmitting(true)
+    const formData = new FormData()
+    formData.set("leaveTypeId", selectedType)
+    formData.set("startDate", startDate)
+    formData.set("endDate", endDate)
+    formData.set("halfDay", halfDay)
+    formData.set("reason", reason)
 
-    const res = await createLeaveAction(undefined, formData);
-    setIsSubmitting(false);
+    const res = await createLeaveAction(undefined, formData)
+    setIsSubmitting(false)
 
     if (!res.success) {
-      toast.error(res.error);
+      toast.error(res.error)
     } else {
-      toast.success(res.message || "Leave request submitted");
-      setApplyOpen(false);
-      setStartDate("");
-      setEndDate("");
-      setHalfDay(HalfDay.NONE);
-      setReason("");
-      setPreviewDays(null);
-      router.refresh();
+      toast.success(res.message || "Leave request submitted")
+      setApplyOpen(false)
+      setStartDate("")
+      setEndDate("")
+      setHalfDay(HalfDay.NONE)
+      setReason("")
+      setPreviewDays(null)
+      router.refresh()
     }
-  };
+  }
 
   const handleCancel = async () => {
-    if (!cancelTarget) return;
-    setIsSubmitting(true);
-    const formData = new FormData();
-    formData.set("id", cancelTarget.id);
+    if (!cancelTarget) return
+    setIsSubmitting(true)
+    const formData = new FormData()
+    formData.set("id", cancelTarget.id)
 
-    const res = await cancelLeaveAction(formData);
-    setIsSubmitting(false);
+    const res = await cancelLeaveAction(formData)
+    setIsSubmitting(false)
 
     if (!res.success) {
-      toast.error(res.error);
+      toast.error(res.error)
     } else {
-      toast.success(res.message || "Leave request cancelled");
-      setCancelTarget(null);
-      router.refresh();
+      toast.success(res.message || "Leave request cancelled")
+      setCancelTarget(null)
+      router.refresh()
     }
-  };
+  }
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title={isAdmin ? "Leave Management" : "My Leave"}
+        title={isAdmin ? "Leave management" : "My leave"}
         description={
           isAdmin
             ? "Review leave requests across the organization."
@@ -306,7 +322,9 @@ export function LeaveClient({
                 <InputGroupInput
                   key={filters.q}
                   name="q"
-                  placeholder={isAdmin ? "Search employee..." : "Search requests..."}
+                  placeholder={
+                    isAdmin ? "Search employee..." : "Search requests..."
+                  }
                   defaultValue={filters.q}
                 />
               </InputGroup>
@@ -326,10 +344,18 @@ export function LeaveClient({
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="ALL">All statuses</SelectItem>
-                <SelectItem value={LeaveRequestStatus.PENDING}>Pending</SelectItem>
-                <SelectItem value={LeaveRequestStatus.APPROVED}>Approved</SelectItem>
-                <SelectItem value={LeaveRequestStatus.REJECTED}>Rejected</SelectItem>
-                <SelectItem value={LeaveRequestStatus.CANCELLED}>Cancelled</SelectItem>
+                <SelectItem value={LeaveRequestStatus.PENDING}>
+                  Pending
+                </SelectItem>
+                <SelectItem value={LeaveRequestStatus.APPROVED}>
+                  Approved
+                </SelectItem>
+                <SelectItem value={LeaveRequestStatus.REJECTED}>
+                  Rejected
+                </SelectItem>
+                <SelectItem value={LeaveRequestStatus.CANCELLED}>
+                  Cancelled
+                </SelectItem>
               </SelectContent>
             </Select>
 
@@ -337,7 +363,9 @@ export function LeaveClient({
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={() => updateQuery({ q: null, status: null, page: null })}
+                onClick={() =>
+                  updateQuery({ q: null, status: null, page: null })
+                }
               >
                 Clear
               </Button>
@@ -352,7 +380,9 @@ export function LeaveClient({
                   <CalendarDays />
                 </EmptyMedia>
                 <EmptyTitle>
-                  {hasActiveFilters ? "No matching leave requests" : "No leave requests yet"}
+                  {hasActiveFilters
+                    ? "No matching leave requests"
+                    : "No leave requests yet"}
                 </EmptyTitle>
                 <EmptyDescription>
                   {hasActiveFilters
@@ -383,17 +413,19 @@ export function LeaveClient({
                     <TableHead>Reason</TableHead>
                     <TableHead>Submitted</TableHead>
                     <TableHead>Status</TableHead>
-                    <TableHead>Review</TableHead>
+                    <TableHead>Reviewed by</TableHead>
                     <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {requests.map((req) => {
-                    const startStr = new Date(req.startDate).toLocaleDateString();
-                    const endStr = new Date(req.endDate).toLocaleDateString();
+                    const startStr = new Date(
+                      req.startDate
+                    ).toLocaleDateString()
+                    const endStr = new Date(req.endDate).toLocaleDateString()
                     const canCancel =
                       req.status === LeaveRequestStatus.PENDING ||
-                      req.status === LeaveRequestStatus.APPROVED;
+                      req.status === LeaveRequestStatus.APPROVED
 
                     return (
                       <TableRow key={req.id}>
@@ -415,18 +447,24 @@ export function LeaveClient({
                         <TableCell className="font-medium text-foreground">
                           {req.leaveType.name}
                           {req.halfDay !== HalfDay.NONE && (
-                            <span className="text-[10px] text-muted-foreground block">
-                              Half day ({req.halfDay})
+                            <span className="block text-[10px] text-muted-foreground">
+                              Half day (
+                              {req.halfDay === HalfDay.AM
+                                ? "morning"
+                                : "afternoon"}
+                              )
                             </span>
                           )}
                         </TableCell>
                         <TableCell className="text-xs">
-                          {startStr === endStr ? startStr : `${startStr} – ${endStr}`}
+                          {startStr === endStr
+                            ? startStr
+                            : `${startStr} – ${endStr}`}
                         </TableCell>
-                        <TableCell className="font-semibold text-xs">
+                        <TableCell className="text-xs font-semibold">
                           {Number(req.days).toFixed(1)}
                         </TableCell>
-                        <TableCell className="text-xs text-muted-foreground max-w-xs truncate">
+                        <TableCell className="max-w-xs truncate text-xs text-muted-foreground">
                           {req.reason || "—"}
                         </TableCell>
                         <TableCell className="text-xs text-muted-foreground">
@@ -440,7 +478,7 @@ export function LeaveClient({
                             <div>
                               <span>{req.reviewedBy.name}</span>
                               {req.reviewComment && (
-                                <p className="text-[11px] italic text-muted-foreground">
+                                <p className="text-[11px] text-muted-foreground italic">
                                   &quot;{req.reviewComment}&quot;
                                 </p>
                               )}
@@ -462,7 +500,7 @@ export function LeaveClient({
                           )}
                         </TableCell>
                       </TableRow>
-                    );
+                    )
                   })}
                 </TableBody>
               </Table>
@@ -473,9 +511,12 @@ export function LeaveClient({
             <div className="mt-4 flex flex-col items-center justify-between gap-2 sm:flex-row">
               <span className="text-xs text-muted-foreground">
                 Showing {(pagination.page - 1) * pagination.pageSize + 1}–
-                {Math.min(pagination.page * pagination.pageSize, pagination.total)} of{" "}
-                {pagination.total}{" "}
-            {pagination.total === 1 ? "request" : "requests"}
+                {Math.min(
+                  pagination.page * pagination.pageSize,
+                  pagination.total
+                )}{" "}
+                of {pagination.total}{" "}
+                {pagination.total === 1 ? "request" : "requests"}
               </span>
               {pagination.totalPages > 1 && (
                 <div className="flex items-center gap-2">
@@ -484,7 +525,9 @@ export function LeaveClient({
                     size="sm"
                     disabled={pagination.page <= 1}
                     onClick={() =>
-                      updateQuery({ page: String(Math.max(1, pagination.page - 1)) })
+                      updateQuery({
+                        page: String(Math.max(1, pagination.page - 1)),
+                      })
                     }
                   >
                     <ChevronLeft data-icon="inline-start" />
@@ -499,7 +542,9 @@ export function LeaveClient({
                     disabled={pagination.page >= pagination.totalPages}
                     onClick={() =>
                       updateQuery({
-                        page: String(Math.min(pagination.totalPages, pagination.page + 1)),
+                        page: String(
+                          Math.min(pagination.totalPages, pagination.page + 1)
+                        ),
                       })
                     }
                   >
@@ -520,8 +565,8 @@ export function LeaveClient({
             <DialogHeader>
               <DialogTitle>Request leave</DialogTitle>
               <DialogDescription>
-                Choose your dates and leave type. Working days and holidays are calculated
-                automatically.
+                Choose your dates and leave type. Working days and holidays are
+                calculated automatically.
               </DialogDescription>
             </DialogHeader>
 
@@ -549,10 +594,10 @@ export function LeaveClient({
                     id="startDate"
                     value={startDate ? parseDateString(startDate) : null}
                     onChange={(date) => {
-                      const value = date ? toDateString(date) : "";
-                      setStartDate(value);
+                      const value = date ? toDateString(date) : ""
+                      setStartDate(value)
                       if (value && (!endDate || endDate < value)) {
-                        setEndDate(value);
+                        setEndDate(value)
                       }
                     }}
                   />
@@ -562,7 +607,9 @@ export function LeaveClient({
                   <DatePicker
                     id="endDate"
                     value={endDate ? parseDateString(endDate) : null}
-                    onChange={(date) => setEndDate(date ? toDateString(date) : "")}
+                    onChange={(date) =>
+                      setEndDate(date ? toDateString(date) : "")
+                    }
                   />
                 </div>
               </div>
@@ -573,10 +620,10 @@ export function LeaveClient({
                   <Select
                     value={halfDay}
                     onValueChange={(val) => {
-                      const typed = val as HalfDay;
-                      setHalfDay(typed);
+                      const typed = val as HalfDay
+                      setHalfDay(typed)
                       if (typed !== HalfDay.NONE && startDate) {
-                        setEndDate(startDate); // Force single day
+                        setEndDate(startDate) // Force single day
                       }
                     }}
                   >
@@ -632,7 +679,10 @@ export function LeaveClient({
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={isSubmitting || activePreviewDays === 0}>
+              <Button
+                type="submit"
+                disabled={isSubmitting || activePreviewDays === 0}
+              >
                 {isSubmitting ? "Submitting..." : "Submit request"}
               </Button>
             </DialogFooter>
@@ -641,7 +691,10 @@ export function LeaveClient({
       </Dialog>
 
       {/* Cancel Confirmation Dialog */}
-      <Dialog open={!!cancelTarget} onOpenChange={(open) => !open && setCancelTarget(null)}>
+      <Dialog
+        open={!!cancelTarget}
+        onOpenChange={(open) => !open && setCancelTarget(null)}
+      >
         <DialogContent>
           {cancelTarget && (
             <div>
@@ -653,8 +706,8 @@ export function LeaveClient({
               </DialogHeader>
               <div className="py-4 text-sm text-muted-foreground">
                 If the request was already approved,{" "}
-                {formatDays(Number(cancelTarget.days))} will be restored to your leave
-                balance.
+                {formatDays(Number(cancelTarget.days))} will be restored to your
+                leave balance.
               </div>
               <DialogFooter>
                 <Button
@@ -677,5 +730,5 @@ export function LeaveClient({
         </DialogContent>
       </Dialog>
     </div>
-  );
+  )
 }

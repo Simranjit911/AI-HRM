@@ -1,6 +1,6 @@
-"use client";
+"use client"
 
-import Link from "next/link";
+import Link from "next/link"
 import {
   ArrowRight,
   Bell,
@@ -12,95 +12,102 @@ import {
   FileText,
   Sparkles,
   type LucideIcon,
-} from "lucide-react";
+} from "lucide-react"
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { LeaveStatusBadge, StatusBadge } from "@/components/ui/status-badge";
+} from "@/components/ui/card"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { LeaveStatusBadge, StatusBadge } from "@/components/ui/status-badge"
 import {
   Empty,
   EmptyDescription,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
-} from "@/components/ui/empty";
-import { PageHeader } from "@/components/layout/page-header";
-import { AttendanceWidget } from "./attendance-widget";
-import { StatCard } from "./stat-card";
-import { AnnouncementsCard, type DashboardAnnouncement } from "./announcements-card";
-import type { LeaveRequestStatus, NotificationType } from "@prisma/client";
+} from "@/components/ui/empty"
+import { PageHeader } from "@/components/layout/page-header"
+import { AttendanceWidget } from "./attendance-widget"
+import { StatCard } from "./stat-card"
+import {
+  AnnouncementsCard,
+  type DashboardAnnouncement,
+} from "./announcements-card"
+import type { LeaveRequestStatus, NotificationType } from "@prisma/client"
 
-const EMPLOYEE_SHORTCUTS: Array<{ href: string; label: string; icon: LucideIcon }> = [
+const EMPLOYEE_SHORTCUTS: Array<{
+  href: string
+  label: string
+  icon: LucideIcon
+}> = [
   { href: "/leaves", label: "Apply for leave", icon: Calendar },
   { href: "/attendance", label: "My attendance", icon: Clock },
   { href: "/documents", label: "Documents", icon: FileText },
   { href: "/ai-assistant", label: "AI assistant", icon: Sparkles },
-];
+]
 
 interface EmployeeDashboardProps {
   user: {
-    id: string;
-    name: string;
-    email: string;
-  };
+    id: string
+    name: string
+    email: string
+  }
   todayRecord: {
-    id: string;
-    checkInAt: Date | string | null;
-    checkOutAt: Date | string | null;
-    workedMinutes: number;
-    isLate: boolean;
-    isEarlyDeparture: boolean;
-  } | null;
+    id: string
+    checkInAt: Date | string | null
+    checkOutAt: Date | string | null
+    workedMinutes: number
+    isLate: boolean
+    isEarlyDeparture: boolean
+  } | null
   leaveSummary: {
     balances: Array<{
-      id: string;
-      leaveTypeName: string;
-      remainingDays: number;
-      usedDays: number;
-      entitledDays: number;
-    }>;
-    totalPendingDays: number;
-  };
+      id: string
+      leaveTypeName: string
+      remainingDays: number
+      usedDays: number
+      entitledDays: number
+    }>
+    totalPendingDays: number
+  }
   recentLeaves: Array<{
-    id: string;
-    startDate: Date | string;
-    endDate: Date | string;
-    days: number;
-    status: LeaveRequestStatus;
-    leaveType: { name: string };
-  }>;
+    id: string
+    startDate: Date | string
+    endDate: Date | string
+    days: number
+    status: LeaveRequestStatus
+    leaveType: { name: string }
+  }>
   attendanceHistory: Array<{
-    id: string;
-    date: Date | string;
-    checkInAt: Date | string | null;
-    checkOutAt: Date | string | null;
-    workedMinutes: number;
-    isLate: boolean;
-    isEarlyDeparture: boolean;
-    missingCheckout: boolean;
+    id: string
+    date: Date | string
+    checkInAt: Date | string | null
+    checkOutAt: Date | string | null
+    workedMinutes: number
+    isLate: boolean
+    isEarlyDeparture: boolean
+    missingCheckout: boolean
     corrections: Array<{
-      id: string;
-      status: "PENDING" | "APPROVED" | "REJECTED";
-      createdAt: Date | string;
-    }>;
-  }>;
-  announcements: DashboardAnnouncement[];
+      id: string
+      status: "PENDING" | "APPROVED" | "REJECTED"
+      createdAt: Date | string
+    }>
+  }>
+  announcements: DashboardAnnouncement[]
   recentNotifications: Array<{
-    id: string;
-    title: string;
-    body: string;
-    type: NotificationType;
-    isRead: boolean;
-    createdAt: Date | string;
-    linkUrl: string | null;
-  }>;
-  unreadCount: number;
+    id: string
+    title: string
+    body: string
+    type: NotificationType
+    isRead: boolean
+    createdAt: Date | string
+    linkUrl: string | null
+  }>
+  unreadCount: number
 }
 
 function formatDateOnly(
@@ -110,35 +117,35 @@ function formatDateOnly(
   return new Date(value).toLocaleDateString(undefined, {
     ...options,
     timeZone: "UTC",
-  });
+  })
 }
 
 function formatRange(start: Date | string, end: Date | string): string {
-  const startLabel = formatDateOnly(start);
-  const endLabel = formatDateOnly(end);
-  return startLabel === endLabel ? startLabel : `${startLabel} – ${endLabel}`;
+  const startLabel = formatDateOnly(start)
+  const endLabel = formatDateOnly(end)
+  return startLabel === endLabel ? startLabel : `${startLabel} – ${endLabel}`
 }
 
 function formatTime(value: Date | string | null): string {
-  if (!value) return "—";
+  if (!value) return "—"
   return new Date(value).toLocaleTimeString([], {
     hour: "2-digit",
     minute: "2-digit",
-  });
+  })
 }
 
 function CorrectionBadge({
   status,
 }: {
-  status: "PENDING" | "APPROVED" | "REJECTED";
+  status: "PENDING" | "APPROVED" | "REJECTED"
 }) {
   if (status === "PENDING") {
-    return <Badge variant="warning">Correction pending</Badge>;
+    return <Badge variant="warning">Correction pending</Badge>
   }
   if (status === "APPROVED") {
-    return <Badge variant="success">Correction approved</Badge>;
+    return <Badge variant="success">Correction approved</Badge>
   }
-  return <Badge variant="destructive">Correction rejected</Badge>;
+  return <Badge variant="destructive">Correction rejected</Badge>
 }
 
 export function EmployeeDashboard({
@@ -154,12 +161,12 @@ export function EmployeeDashboard({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Employee Dashboard"
+        title="Employee dashboard"
         description={
           <>
             Welcome back,{" "}
-            <span className="font-medium text-foreground">{user.name}</span>. Here is
-            what is happening today.
+            <span className="font-medium text-foreground">{user.name}</span>.
+            Here is today&apos;s overview.
           </>
         }
         pageKey="dashboard"
@@ -189,7 +196,8 @@ export function EmployeeDashboard({
                     No leave balances yet
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    Balances are created automatically for the current leave year.
+                    Balances are created automatically for the current leave
+                    year.
                   </p>
                   <Button asChild variant="outline" size="sm">
                     <Link href="/leaves">View leave</Link>
@@ -224,7 +232,7 @@ export function EmployeeDashboard({
                 Recent leave requests
               </CardTitle>
               <CardDescription className="text-xs">
-                Your latest applications
+                Your latest requests
               </CardDescription>
             </div>
             <Button asChild variant="ghost" size="sm" className="shrink-0">
@@ -242,7 +250,7 @@ export function EmployeeDashboard({
                   </EmptyMedia>
                   <EmptyTitle>No leave requests</EmptyTitle>
                   <EmptyDescription>
-                    Your leave applications will appear here.
+                    Your leave requests will appear here.
                   </EmptyDescription>
                 </EmptyHeader>
               </Empty>
@@ -304,7 +312,7 @@ export function EmployeeDashboard({
             ) : (
               <div className="flex flex-col gap-2">
                 {attendanceHistory.slice(0, 4).map((record) => {
-                  const latestCorrection = record.corrections[0];
+                  const latestCorrection = record.corrections[0]
 
                   return (
                     <div
@@ -321,7 +329,7 @@ export function EmployeeDashboard({
                         </p>
                         <span className="text-[11px] text-muted-foreground tabular-nums">
                           {record.workedMinutes > 0
-                             ? `${(record.workedMinutes / 60).toFixed(1)} h`
+                            ? `${(record.workedMinutes / 60).toFixed(1)} h`
                             : "—"}
                         </span>
                       </div>
@@ -348,7 +356,7 @@ export function EmployeeDashboard({
                         ) : null}
                       </div>
                     </div>
-                  );
+                  )
                 })}
               </div>
             )}
@@ -385,7 +393,9 @@ export function EmployeeDashboard({
                     <Bell />
                   </EmptyMedia>
                   <EmptyTitle>No notifications</EmptyTitle>
-                  <EmptyDescription>You are all caught up.</EmptyDescription>
+                  <EmptyDescription>
+                    New notifications will appear here.
+                  </EmptyDescription>
                 </EmptyHeader>
               </Empty>
             ) : (
@@ -406,11 +416,13 @@ export function EmployeeDashboard({
                           {notification.body}
                         </span>
                         <span className="mt-0.5 block text-[11px] text-muted-foreground">
-                          {new Date(notification.createdAt).toLocaleDateString()}
+                          {new Date(
+                            notification.createdAt
+                          ).toLocaleDateString()}
                         </span>
                       </span>
                     </>
-                  );
+                  )
 
                   return (
                     <li key={notification.id}>
@@ -427,7 +439,7 @@ export function EmployeeDashboard({
                         </div>
                       )}
                     </li>
-                  );
+                  )
                 })}
               </ul>
             )}
@@ -472,5 +484,5 @@ export function EmployeeDashboard({
         </Card>
       </div>
     </div>
-  );
+  )
 }

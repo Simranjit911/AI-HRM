@@ -1,17 +1,17 @@
-"use client";
+"use client"
 
-import { useActionState, useState } from "react";
-import Link from "next/link";
-import { loginAction } from "@/app/(auth)/actions";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { CircleAlert, Eye, EyeOff, Loader2 } from "lucide-react";
+import { useActionState, useState } from "react"
+import Link from "next/link"
+import { loginAction } from "@/app/(auth)/actions"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Alert, AlertDescription } from "@/components/ui/alert"
+import { CircleAlert, Eye, EyeOff, Loader2 } from "lucide-react"
 
 export function LoginForm() {
-  const [state, formAction, isPending] = useActionState(loginAction, undefined);
-  const [showPassword, setShowPassword] = useState(false);
+  const [state, formAction, isPending] = useActionState(loginAction, undefined)
+  const [showPassword, setShowPassword] = useState(false)
 
   return (
     <form action={formAction} className="grid gap-4">
@@ -40,7 +40,7 @@ export function LoginForm() {
           <Label htmlFor="password">Password</Label>
           <Link
             href="/forgot-password"
-            className="text-xs text-primary hover:underline underline-offset-4"
+            className="text-xs text-primary underline-offset-4 hover:underline"
           >
             Forgot password?
           </Link>
@@ -77,9 +77,9 @@ export function LoginForm() {
             Signing in...
           </>
         ) : (
-          "Sign In"
+          "Sign in"
         )}
       </Button>
     </form>
-  );
+  )
 }

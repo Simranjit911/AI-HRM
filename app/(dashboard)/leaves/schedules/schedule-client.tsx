@@ -1,36 +1,46 @@
-"use client";
+"use client"
 
-import { useState } from "react";
-import { toast } from "sonner";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Clock, Save } from "lucide-react";
-import { PageHeader } from "@/components/layout/page-header";
-import { updateScheduleAction } from "./actions";
+import { useState } from "react"
+import { toast } from "sonner"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Clock, Save } from "lucide-react"
+import { PageHeader } from "@/components/layout/page-header"
+import { updateScheduleAction } from "./actions"
 
 interface ScheduleItem {
-  id: string;
-  name: string;
-  startTime: string;
-  endTime: string;
-  graceMinutes: number;
-  breakMinutes: number;
-  workingDays: number[];
-  isActive: boolean;
+  id: string
+  name: string
+  startTime: string
+  endTime: string
+  graceMinutes: number
+  breakMinutes: number
+  workingDays: number[]
+  isActive: boolean
 }
 
-export function ScheduleClient({ schedule }: { schedule: ScheduleItem | null }) {
-  const [name, setName] = useState(schedule?.name || "Standard Work Hours");
-  const [startTime, setStartTime] = useState(schedule?.startTime || "09:00");
-  const [endTime, setEndTime] = useState(schedule?.endTime || "17:00");
-  const [graceMinutes, setGraceMinutes] = useState(schedule?.graceMinutes ?? 10);
-  const [breakMinutes, setBreakMinutes] = useState(schedule?.breakMinutes ?? 0);
+export function ScheduleClient({
+  schedule,
+}: {
+  schedule: ScheduleItem | null
+}) {
+  const [name, setName] = useState(schedule?.name || "Standard Work Hours")
+  const [startTime, setStartTime] = useState(schedule?.startTime || "09:00")
+  const [endTime, setEndTime] = useState(schedule?.endTime || "17:00")
+  const [graceMinutes, setGraceMinutes] = useState(schedule?.graceMinutes ?? 10)
+  const [breakMinutes, setBreakMinutes] = useState(schedule?.breakMinutes ?? 0)
   const [workingDays, setWorkingDays] = useState<number[]>(
     schedule?.workingDays || [1, 2, 3, 4, 5]
-  );
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  )
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
   const dayOptions = [
     { label: "Mon", value: 1 },
@@ -40,40 +50,40 @@ export function ScheduleClient({ schedule }: { schedule: ScheduleItem | null }) 
     { label: "Fri", value: 5 },
     { label: "Sat", value: 6 },
     { label: "Sun", value: 7 },
-  ];
+  ]
 
   const toggleDay = (day: number) => {
     setWorkingDays((prev) =>
       prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day].sort()
-    );
-  };
+    )
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsSubmitting(true);
-    const formData = new FormData();
-    if (schedule?.id) formData.set("id", schedule.id);
-    formData.set("name", name);
-    formData.set("startTime", startTime);
-    formData.set("endTime", endTime);
-    formData.set("graceMinutes", String(graceMinutes));
-    formData.set("breakMinutes", String(breakMinutes));
-    workingDays.forEach((d) => formData.append("workingDays", String(d)));
+    e.preventDefault()
+    setIsSubmitting(true)
+    const formData = new FormData()
+    if (schedule?.id) formData.set("id", schedule.id)
+    formData.set("name", name)
+    formData.set("startTime", startTime)
+    formData.set("endTime", endTime)
+    formData.set("graceMinutes", String(graceMinutes))
+    formData.set("breakMinutes", String(breakMinutes))
+    workingDays.forEach((d) => formData.append("workingDays", String(d)))
 
-    const res = await updateScheduleAction(undefined, formData);
-    setIsSubmitting(false);
+    const res = await updateScheduleAction(undefined, formData)
+    setIsSubmitting(false)
 
     if (!res.success) {
-      toast.error(res.error);
+      toast.error(res.error)
     } else {
-      toast.success(res.message);
+      toast.success(res.message)
     }
-  };
+  }
 
   return (
     <div className="flex max-w-2xl flex-col gap-6">
       <PageHeader
-        title="Work Schedule"
+        title="Work schedule"
         description="Set working hours, break time, and operating days for the organization."
         pageKey="schedule"
       />
@@ -91,7 +101,7 @@ export function ScheduleClient({ schedule }: { schedule: ScheduleItem | null }) 
         <CardContent>
           <form onSubmit={handleSubmit} className="flex flex-col gap-5">
             <div className="flex flex-col gap-2">
-              <Label htmlFor="schedule-name">Schedule Title</Label>
+              <Label htmlFor="schedule-name">Schedule title</Label>
               <Input
                 id="schedule-name"
                 value={name}
@@ -102,7 +112,7 @@ export function ScheduleClient({ schedule }: { schedule: ScheduleItem | null }) 
 
             <div className="grid grid-cols-2 gap-4">
               <div className="flex flex-col gap-2">
-                <Label htmlFor="startTime">Shift Start Time</Label>
+                <Label htmlFor="startTime">Shift start time</Label>
                 <Input
                   id="startTime"
                   type="time"
@@ -113,7 +123,7 @@ export function ScheduleClient({ schedule }: { schedule: ScheduleItem | null }) 
               </div>
 
               <div className="flex flex-col gap-2">
-                <Label htmlFor="endTime">Shift End Time</Label>
+                <Label htmlFor="endTime">Shift end time</Label>
                 <Input
                   id="endTime"
                   type="time"
@@ -133,7 +143,9 @@ export function ScheduleClient({ schedule }: { schedule: ScheduleItem | null }) 
                   min="0"
                   max="120"
                   value={graceMinutes}
-                  onChange={(e) => setGraceMinutes(parseInt(e.target.value || "0", 10))}
+                  onChange={(e) =>
+                    setGraceMinutes(parseInt(e.target.value || "0", 10))
+                  }
                   required
                 />
                 <span className="block text-xs text-muted-foreground">
@@ -149,7 +161,9 @@ export function ScheduleClient({ schedule }: { schedule: ScheduleItem | null }) 
                   min="0"
                   max="120"
                   value={breakMinutes}
-                  onChange={(e) => setBreakMinutes(parseInt(e.target.value || "0", 10))}
+                  onChange={(e) =>
+                    setBreakMinutes(parseInt(e.target.value || "0", 10))
+                  }
                   required
                 />
                 <span className="block text-xs text-muted-foreground">
@@ -162,7 +176,7 @@ export function ScheduleClient({ schedule }: { schedule: ScheduleItem | null }) 
               <Label>Working days</Label>
               <div className="flex gap-2">
                 {dayOptions.map((opt) => {
-                  const isSelected = workingDays.includes(opt.value);
+                  const isSelected = workingDays.includes(opt.value)
                   return (
                     <button
                       key={opt.value}
@@ -177,7 +191,7 @@ export function ScheduleClient({ schedule }: { schedule: ScheduleItem | null }) 
                     >
                       {opt.label}
                     </button>
-                  );
+                  )
                 })}
               </div>
             </div>
@@ -190,5 +204,5 @@ export function ScheduleClient({ schedule }: { schedule: ScheduleItem | null }) 
         </CardContent>
       </Card>
     </div>
-  );
+  )
 }

@@ -1,14 +1,14 @@
-"use client";
+"use client"
 
-import * as React from "react";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { Role } from "@prisma/client";
-import { NAV_GROUPS, findActiveNav } from "./nav-items";
-import { ROLE_LABELS } from "@/lib/authorization/rbac";
-import { NavIcon } from "./nav-icon";
-import { UserMenu } from "./user-menu";
-import { cn } from "@/lib/utils";
+import * as React from "react"
+import Link from "next/link"
+import { usePathname } from "next/navigation"
+import { Role } from "@prisma/client"
+import { NAV_GROUPS, findActiveNav } from "./nav-items"
+import { ROLE_LABELS } from "@/lib/authorization/rbac"
+import { NavIcon } from "./nav-icon"
+import { UserMenu } from "./user-menu"
+import { cn } from "@/lib/utils"
 import {
   Sidebar as ShadcnSidebar,
   SidebarContent,
@@ -25,35 +25,35 @@ import {
   SidebarMenuSubItem,
   SidebarRail,
   useSidebar,
-} from "@/components/ui/sidebar";
+} from "@/components/ui/sidebar"
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
-} from "@/components/ui/collapsible";
-import { ChevronRight, Layers } from "lucide-react";
+} from "@/components/ui/collapsible"
+import { ChevronRight, Layers } from "lucide-react"
 
 interface SidebarProps {
   user: {
-    id: string;
-    name: string;
-    email: string;
-    role: Role;
-  };
+    id: string
+    name: string
+    email: string
+    role: Role
+  }
 }
 
 export function Sidebar({ user }: SidebarProps) {
-  const pathname = usePathname();
-  const { isMobile, setOpenMobile } = useSidebar();
-  const [expandedItems, setExpandedItems] = React.useState<string[]>([]);
-  const groups = NAV_GROUPS[user.role] || [];
-  const activeMatch = findActiveNav(user.role, pathname);
+  const pathname = usePathname()
+  const { isMobile, setOpenMobile } = useSidebar()
+  const [expandedItems, setExpandedItems] = React.useState<string[]>([])
+  const groups = NAV_GROUPS[user.role] || []
+  const activeMatch = findActiveNav(user.role, pathname)
 
   const closeMobileSidebar = () => {
     if (isMobile) {
-      setOpenMobile(false);
+      setOpenMobile(false)
     }
-  };
+  }
 
   const setItemOpen = (href: string, open: boolean) => {
     setExpandedItems((current) =>
@@ -62,8 +62,8 @@ export function Sidebar({ user }: SidebarProps) {
           ? current
           : [...current, href]
         : current.filter((item) => item !== href)
-    );
-  };
+    )
+  }
 
   return (
     <ShadcnSidebar
@@ -80,10 +80,10 @@ export function Sidebar({ user }: SidebarProps) {
             <Layers className="size-4" />
           </div>
           <div className="flex min-w-0 flex-col group-data-[collapsible=icon]:hidden">
-            <span className="truncate text-[13px] font-semibold leading-tight tracking-tight">
+            <span className="truncate text-[13px] leading-tight font-semibold tracking-tight">
               HR Portal
             </span>
-            <span className="truncate text-[10px] font-medium uppercase tracking-[0.12em] text-sidebar-foreground/45">
+            <span className="truncate text-[10px] font-medium tracking-[0.12em] text-sidebar-foreground/45 uppercase">
               {ROLE_LABELS[user.role]}
             </span>
           </div>
@@ -93,18 +93,20 @@ export function Sidebar({ user }: SidebarProps) {
       <SidebarContent className="gap-0 py-2">
         {groups.map((group) => (
           <SidebarGroup key={group.label} className="px-2.5 py-1">
-            <SidebarGroupLabel className="h-7 px-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-sidebar-foreground/40">
+            <SidebarGroupLabel className="h-7 px-2 text-[10px] font-semibold tracking-[0.14em] text-sidebar-foreground/40 uppercase">
               {group.label}
             </SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu className="gap-0.5">
                 {group.items.map((item) => {
-                  const hasSubItems = Boolean(item.items && item.items.length > 0);
-                  const isItemActive = activeMatch?.item.href === item.href;
+                  const hasSubItems = Boolean(
+                    item.items && item.items.length > 0
+                  )
+                  const isItemActive = activeMatch?.item.href === item.href
 
                   if (hasSubItems) {
                     const isOpen =
-                      isItemActive || expandedItems.includes(item.href);
+                      isItemActive || expandedItems.includes(item.href)
 
                     return (
                       <Collapsible
@@ -124,24 +126,22 @@ export function Sidebar({ user }: SidebarProps) {
                                 "hover:bg-sidebar-accent/70 hover:text-sidebar-foreground",
                                 "data-active:bg-sidebar-primary data-active:font-semibold data-active:text-sidebar-primary-foreground data-active:shadow-sm",
                                 "data-active:hover:bg-sidebar-primary/90 data-active:hover:text-sidebar-primary-foreground",
-                                "data-active:[&_svg]:text-sidebar-primary-foreground",
-                                "before:absolute before:left-1.5 before:top-1/2 before:h-4 before:w-[3px] before:-translate-y-1/2 before:rounded-full before:bg-sidebar-primary-foreground/80 before:opacity-0 before:transition-opacity",
-                                "data-active:before:opacity-100"
+                                "data-active:[&_svg]:text-sidebar-primary-foreground"
                               )}
                             >
                               <NavIcon name={item.iconName} />
                               <span>{item.title}</span>
-                              <ChevronRight className="ml-auto size-4 transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90 group-data-[collapsible=icon]:hidden" />
+                              <ChevronRight className="ml-auto size-4 transition-transform duration-200 group-data-[collapsible=icon]:hidden group-data-[state=open]/collapsible:rotate-90" />
                             </SidebarMenuButton>
                           </CollapsibleTrigger>
                           <CollapsibleContent className="group-data-[collapsible=icon]:hidden">
-                            <SidebarMenuSub className="my-1 ml-4 mr-0 border-l border-sidebar-border/70 pl-2">
+                            <SidebarMenuSub className="my-1 mr-0 ml-4 border-l border-sidebar-border/70 pl-2">
                               {item.items!.map((subItem) => {
                                 const isSubActive =
                                   activeMatch?.subItem?.href === subItem.href ||
                                   (!activeMatch?.subItem &&
                                     isItemActive &&
-                                    subItem.href === item.href);
+                                    subItem.href === item.href)
 
                                 return (
                                   <SidebarMenuSubItem key={subItem.href}>
@@ -161,13 +161,13 @@ export function Sidebar({ user }: SidebarProps) {
                                       </Link>
                                     </SidebarMenuSubButton>
                                   </SidebarMenuSubItem>
-                                );
+                                )
                               })}
                             </SidebarMenuSub>
                           </CollapsibleContent>
                         </SidebarMenuItem>
                       </Collapsible>
-                    );
+                    )
                   }
 
                   return (
@@ -181,9 +181,7 @@ export function Sidebar({ user }: SidebarProps) {
                           "hover:bg-sidebar-accent/70 hover:text-sidebar-foreground",
                           "data-active:bg-sidebar-primary data-active:font-semibold data-active:text-sidebar-primary-foreground data-active:shadow-sm",
                           "data-active:hover:bg-sidebar-primary/90 data-active:hover:text-sidebar-primary-foreground",
-                          "data-active:[&_svg]:text-sidebar-primary-foreground",
-                          "before:absolute before:left-1.5 before:top-1/2 before:h-4 before:w-[3px] before:-translate-y-1/2 before:rounded-full before:bg-sidebar-primary-foreground/80 before:opacity-0 before:transition-opacity",
-                          "data-active:before:opacity-100"
+                          "data-active:[&_svg]:text-sidebar-primary-foreground"
                         )}
                       >
                         <Link
@@ -198,7 +196,7 @@ export function Sidebar({ user }: SidebarProps) {
                         </Link>
                       </SidebarMenuButton>
                     </SidebarMenuItem>
-                  );
+                  )
                 })}
               </SidebarMenu>
             </SidebarGroupContent>
@@ -212,5 +210,5 @@ export function Sidebar({ user }: SidebarProps) {
 
       <SidebarRail />
     </ShadcnSidebar>
-  );
+  )
 }

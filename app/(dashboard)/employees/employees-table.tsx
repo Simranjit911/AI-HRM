@@ -1,10 +1,10 @@
-"use client";
+"use client"
 
-import { useState, useTransition } from "react";
-import { useRouter, useSearchParams, usePathname } from "next/navigation";
-import Link from "next/link";
-import { Role, EmploymentStatus } from "@prisma/client";
-import { toast } from "sonner";
+import { useState, useTransition } from "react"
+import { useRouter, useSearchParams, usePathname } from "next/navigation"
+import Link from "next/link"
+import { Role, EmploymentStatus } from "@prisma/client"
+import { toast } from "sonner"
 import {
   Table,
   TableBody,
@@ -12,28 +12,28 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { ROLE_LABELS } from "@/lib/authorization/rbac";
+} from "@/components/ui/table"
+import { Button } from "@/components/ui/button"
+import { Badge } from "@/components/ui/badge"
+import { ROLE_LABELS } from "@/lib/authorization/rbac"
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
-} from "@/components/ui/input-group";
+} from "@/components/ui/input-group"
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@/components/ui/select"
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-} from "@/components/ui/tooltip";
-import { EmploymentStatusBadge } from "@/components/ui/status-badge";
+} from "@/components/ui/tooltip"
+import { EmploymentStatusBadge } from "@/components/ui/status-badge"
 import {
   Dialog,
   DialogContent,
@@ -41,8 +41,8 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
+} from "@/components/ui/dialog"
+import { Label } from "@/components/ui/label"
 import {
   Search,
   UserCheck,
@@ -51,45 +51,45 @@ import {
   Eye,
   ChevronLeft,
   ChevronRight,
-} from "lucide-react";
+} from "lucide-react"
 import {
   assignRoleAction,
   deactivateEmployeeAction,
   activateEmployeeAction,
-} from "./actions";
+} from "./actions"
 
 interface EmployeeRow {
-  id: string;
-  employeeCode: string;
-  designation: string | null;
-  status: EmploymentStatus;
+  id: string
+  employeeCode: string
+  designation: string | null
+  status: EmploymentStatus
   user: {
-    id: string;
-    name: string;
-    email: string;
-    role: Role;
-    isActive: boolean;
-  };
+    id: string
+    name: string
+    email: string
+    role: Role
+    isActive: boolean
+  }
   department: {
-    id: string;
-    name: string;
-  } | null;
+    id: string
+    name: string
+  } | null
   manager: {
-    id: string;
+    id: string
     user: {
-      name: string;
-    };
-  } | null;
+      name: string
+    }
+  } | null
 }
 
 interface EmployeesTableProps {
-  employees: EmployeeRow[];
-  total: number;
-  page: number;
-  pageSize: number;
-  totalPages: number;
-  departments: Array<{ id: string; name: string }>;
-  currentUserId: string;
+  employees: EmployeeRow[]
+  total: number
+  page: number
+  pageSize: number
+  totalPages: number
+  departments: Array<{ id: string; name: string }>
+  currentUserId: string
 }
 
 export function EmployeesTable({
@@ -100,108 +100,115 @@ export function EmployeesTable({
   departments,
   currentUserId,
 }: EmployeesTableProps) {
-  const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const [, startTransition] = useTransition();
+  const router = useRouter()
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
+  const [, startTransition] = useTransition()
 
   // Search input state
-  const [searchInput, setSearchInput] = useState(searchParams.get("search") || "");
+  const [searchInput, setSearchInput] = useState(
+    searchParams.get("search") || ""
+  )
 
   // Modal dialog states
-  const [roleModalUser, setRoleModalUser] = useState<EmployeeRow | null>(null);
-  const [selectedRole, setSelectedRole] = useState<Role>(Role.EMPLOYEE);
-  const [deactivateTarget, setDeactivateTarget] = useState<EmployeeRow | null>(null);
-  const [activateTarget, setActivateTarget] = useState<EmployeeRow | null>(null);
-  const [actionLoading, setActionLoading] = useState(false);
+  const [roleModalUser, setRoleModalUser] = useState<EmployeeRow | null>(null)
+  const [selectedRole, setSelectedRole] = useState<Role>(Role.EMPLOYEE)
+  const [deactivateTarget, setDeactivateTarget] = useState<EmployeeRow | null>(
+    null
+  )
+  const [activateTarget, setActivateTarget] = useState<EmployeeRow | null>(null)
+  const [actionLoading, setActionLoading] = useState(false)
 
   const updateParam = (key: string, value: string | null) => {
-    const params = new URLSearchParams(searchParams.toString());
+    const params = new URLSearchParams(searchParams.toString())
     if (value && value.trim()) {
-      params.set(key, value);
+      params.set(key, value)
     } else {
-      params.delete(key);
+      params.delete(key)
     }
     // Reset to page 1 on search/filter changes
     if (key !== "page") {
-      params.delete("page");
+      params.delete("page")
     }
     startTransition(() => {
-      router.push(`${pathname}?${params.toString()}`);
-    });
-  };
+      router.push(`${pathname}?${params.toString()}`)
+    })
+  }
 
   const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    updateParam("search", searchInput);
-  };
+    e.preventDefault()
+    updateParam("search", searchInput)
+  }
 
   const handleRoleChange = async () => {
-    if (!roleModalUser) return;
-    setActionLoading(true);
-    const formData = new FormData();
-    formData.set("targetUserId", roleModalUser.user.id);
-    formData.set("employeeId", roleModalUser.id);
-    formData.set("role", selectedRole);
+    if (!roleModalUser) return
+    setActionLoading(true)
+    const formData = new FormData()
+    formData.set("targetUserId", roleModalUser.user.id)
+    formData.set("employeeId", roleModalUser.id)
+    formData.set("role", selectedRole)
 
-    const res = await assignRoleAction(undefined, formData);
-    setActionLoading(false);
+    const res = await assignRoleAction(undefined, formData)
+    setActionLoading(false)
 
     if (!res.success) {
-      toast.error(res.error);
+      toast.error(res.error)
     } else {
-      toast.success(res.message || "Role updated successfully");
-      setRoleModalUser(null);
+      toast.success(res.message || "Role updated")
+      setRoleModalUser(null)
     }
-  };
+  }
 
   const handleDeactivate = async () => {
-    if (!deactivateTarget) return;
-    setActionLoading(true);
-    const formData = new FormData();
-    formData.set("employeeId", deactivateTarget.id);
+    if (!deactivateTarget) return
+    setActionLoading(true)
+    const formData = new FormData()
+    formData.set("employeeId", deactivateTarget.id)
 
-    const res = await deactivateEmployeeAction(undefined, formData);
-    setActionLoading(false);
+    const res = await deactivateEmployeeAction(undefined, formData)
+    setActionLoading(false)
 
     if (!res.success) {
-      toast.error(res.error);
+      toast.error(res.error)
     } else {
-      toast.success(res.message || "Employee deactivated");
-      setDeactivateTarget(null);
+      toast.success(res.message || "Employee deactivated")
+      setDeactivateTarget(null)
     }
-  };
+  }
 
   const handleActivate = async () => {
-    if (!activateTarget) return;
-    setActionLoading(true);
-    const formData = new FormData();
-    formData.set("employeeId", activateTarget.id);
+    if (!activateTarget) return
+    setActionLoading(true)
+    const formData = new FormData()
+    formData.set("employeeId", activateTarget.id)
 
-    const res = await activateEmployeeAction(undefined, formData);
-    setActionLoading(false);
+    const res = await activateEmployeeAction(undefined, formData)
+    setActionLoading(false)
 
     if (!res.success) {
-      toast.error(res.error);
+      toast.error(res.error)
     } else {
-      toast.success(res.message || "Employee activated");
-      setActivateTarget(null);
+      toast.success(res.message || "Employee activated")
+      setActivateTarget(null)
     }
-  };
+  }
 
-  const ALL = "all";
+  const ALL = "all"
 
   return (
     <div className="flex flex-col gap-4">
       {/* Search and Filters Toolbar */}
       <div className="flex flex-col items-stretch justify-between gap-3 sm:flex-row sm:items-center">
-        <form onSubmit={handleSearchSubmit} className="flex max-w-md flex-1 gap-2">
+        <form
+          onSubmit={handleSearchSubmit}
+          className="flex max-w-md flex-1 gap-2"
+        >
           <InputGroup className="flex-1">
             <InputGroupAddon>
               <Search />
             </InputGroupAddon>
             <InputGroupInput
-              placeholder="Search by name, email, code..."
+              placeholder="Search by name, email, or ID..."
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
             />
@@ -215,8 +222,8 @@ export function EmployeesTable({
               variant="ghost"
               size="sm"
               onClick={() => {
-                setSearchInput("");
-                updateParam("search", null);
+                setSearchInput("")
+                updateParam("search", null)
               }}
             >
               Clear
@@ -227,13 +234,15 @@ export function EmployeesTable({
         <div className="flex flex-wrap items-center gap-2">
           <Select
             value={searchParams.get("department") || ALL}
-            onValueChange={(value) => updateParam("department", value === ALL ? null : value)}
+            onValueChange={(value) =>
+              updateParam("department", value === ALL ? null : value)
+            }
           >
             <SelectTrigger className="w-44">
-              <SelectValue placeholder="All Departments" />
+              <SelectValue placeholder="All departments" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value={ALL}>All Departments</SelectItem>
+              <SelectItem value={ALL}>All departments</SelectItem>
               {departments.map((dept) => (
                 <SelectItem key={dept.id} value={dept.id}>
                   {dept.name}
@@ -244,15 +253,19 @@ export function EmployeesTable({
 
           <Select
             value={searchParams.get("status") || ALL}
-            onValueChange={(value) => updateParam("status", value === ALL ? null : value)}
+            onValueChange={(value) =>
+              updateParam("status", value === ALL ? null : value)
+            }
           >
             <SelectTrigger className="w-36">
-              <SelectValue placeholder="All Statuses" />
+              <SelectValue placeholder="All statuses" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value={ALL}>All Statuses</SelectItem>
+              <SelectItem value={ALL}>All statuses</SelectItem>
               <SelectItem value={EmploymentStatus.ACTIVE}>Active</SelectItem>
-              <SelectItem value={EmploymentStatus.INACTIVE}>Inactive</SelectItem>
+              <SelectItem value={EmploymentStatus.INACTIVE}>
+                Inactive
+              </SelectItem>
             </SelectContent>
           </Select>
 
@@ -261,13 +274,13 @@ export function EmployeesTable({
             onValueChange={(value) => updateParam("sortBy", value)}
           >
             <SelectTrigger className="w-44">
-              <SelectValue placeholder="Sort" />
+              <SelectValue placeholder="Sort by" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="createdAt">Sort: Recent</SelectItem>
-              <SelectItem value="name">Sort: Name</SelectItem>
-              <SelectItem value="employeeCode">Sort: Code</SelectItem>
-              <SelectItem value="joinedAt">Sort: Joined Date</SelectItem>
+              <SelectItem value="createdAt">Newest first</SelectItem>
+              <SelectItem value="name">Name</SelectItem>
+              <SelectItem value="employeeCode">Employee ID</SelectItem>
+              <SelectItem value="joinedAt">Joined date</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -279,7 +292,7 @@ export function EmployeesTable({
           <TableHeader>
             <TableRow>
               <TableHead>Employee</TableHead>
-              <TableHead>Code</TableHead>
+              <TableHead>Employee ID</TableHead>
               <TableHead>Department</TableHead>
               <TableHead>Designation</TableHead>
               <TableHead>Manager</TableHead>
@@ -291,26 +304,46 @@ export function EmployeesTable({
           <TableBody>
             {employees.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={8} className="py-8 text-center text-muted-foreground">
-                  No employees found matching the filters.
+                <TableCell
+                  colSpan={8}
+                  className="py-8 text-center text-muted-foreground"
+                >
+                  No employees match these filters.
                 </TableCell>
               </TableRow>
             ) : (
               employees.map((emp) => {
-                const isSelf = emp.user.id === currentUserId;
-                const isAdmin = emp.user.role === Role.SYSTEM_ADMIN;
+                const isSelf = emp.user.id === currentUserId
+                const isAdmin = emp.user.role === Role.SYSTEM_ADMIN
 
                 return (
-                  <TableRow key={emp.id} className={!emp.user.isActive ? "opacity-60" : ""}>
+                  <TableRow
+                    key={emp.id}
+                    className={!emp.user.isActive ? "opacity-60" : ""}
+                  >
                     <TableCell>
                       <div>
-                        <div className="font-medium text-foreground">{emp.user.name}</div>
-                        <div className="text-xs text-muted-foreground">{emp.user.email}</div>
+                        <div className="font-medium text-foreground">
+                          {emp.user.name}
+                        </div>
+                        <div className="text-xs text-muted-foreground">
+                          {emp.user.email}
+                        </div>
                       </div>
                     </TableCell>
-                    <TableCell className="font-mono text-xs">{emp.employeeCode}</TableCell>
-                    <TableCell>{emp.department?.name || <span className="text-muted-foreground">—</span>}</TableCell>
-                    <TableCell>{emp.designation || <span className="text-muted-foreground">—</span>}</TableCell>
+                    <TableCell className="font-mono text-xs">
+                      {emp.employeeCode}
+                    </TableCell>
+                    <TableCell>
+                      {emp.department?.name || (
+                        <span className="text-muted-foreground">—</span>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      {emp.designation || (
+                        <span className="text-muted-foreground">—</span>
+                      )}
+                    </TableCell>
                     <TableCell>
                       {emp.manager ? (
                         emp.manager.user.name
@@ -324,8 +357,8 @@ export function EmployeesTable({
                           emp.user.role === Role.SYSTEM_ADMIN
                             ? "default"
                             : emp.user.role === Role.MANAGER
-                            ? "secondary"
-                            : "outline"
+                              ? "secondary"
+                              : "outline"
                         }
                       >
                         {ROLE_LABELS[emp.user.role]}
@@ -338,7 +371,12 @@ export function EmployeesTable({
                       <div className="flex items-center justify-end gap-1">
                         <Tooltip>
                           <TooltipTrigger asChild>
-                            <Button asChild variant="ghost" size="icon-sm" aria-label="View and edit details">
+                            <Button
+                              asChild
+                              variant="ghost"
+                              size="icon-sm"
+                              aria-label="View and edit details"
+                            >
                               <Link href={`/employees/${emp.id}`}>
                                 <Eye />
                               </Link>
@@ -354,15 +392,15 @@ export function EmployeesTable({
                                 variant="ghost"
                                 size="icon-sm"
                                 onClick={() => {
-                                  setRoleModalUser(emp);
-                                  setSelectedRole(emp.user.role);
+                                  setRoleModalUser(emp)
+                                  setSelectedRole(emp.user.role)
                                 }}
                                 aria-label="Change role"
                               >
                                 <Shield />
                               </Button>
                             </TooltipTrigger>
-                            <TooltipContent>Change Role</TooltipContent>
+                            <TooltipContent>Change role</TooltipContent>
                           </Tooltip>
                         )}
 
@@ -379,7 +417,7 @@ export function EmployeesTable({
                                 <UserX />
                               </Button>
                             </TooltipTrigger>
-                            <TooltipContent>Deactivate Employee</TooltipContent>
+                            <TooltipContent>Deactivate employee</TooltipContent>
                           </Tooltip>
                         )}
 
@@ -396,13 +434,13 @@ export function EmployeesTable({
                                 <UserCheck />
                               </Button>
                             </TooltipTrigger>
-                            <TooltipContent>Reactivate Employee</TooltipContent>
+                            <TooltipContent>Reactivate employee</TooltipContent>
                           </Tooltip>
                         )}
                       </div>
                     </TableCell>
                   </TableRow>
-                );
+                )
               })
             )}
           </TableBody>
@@ -448,8 +486,8 @@ export function EmployeesTable({
           <DialogHeader>
             <DialogTitle>Change role: {roleModalUser?.user.name}</DialogTitle>
             <DialogDescription>
-              Switch this employee between Employee and Manager access. Administrator
-              access cannot be assigned here.
+              Switch this employee between Employee and Manager access.
+              Administrator access cannot be assigned here.
             </DialogDescription>
           </DialogHeader>
 
@@ -480,7 +518,7 @@ export function EmployeesTable({
               Cancel
             </Button>
             <Button onClick={handleRoleChange} disabled={actionLoading}>
-              {actionLoading ? "Updating..." : "Confirm Role"}
+              {actionLoading ? "Updating..." : "Confirm role"}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -495,8 +533,8 @@ export function EmployeesTable({
           <DialogHeader>
             <DialogTitle>Deactivate employee</DialogTitle>
             <DialogDescription>
-              Deactivate <strong>{deactivateTarget?.user.name}</strong>? They will lose
-              access immediately.
+              Deactivate <strong>{deactivateTarget?.user.name}</strong>? They
+              will lose access immediately.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -527,8 +565,8 @@ export function EmployeesTable({
           <DialogHeader>
             <DialogTitle>Reactivate employee</DialogTitle>
             <DialogDescription>
-              Reactivate <strong>{activateTarget?.user.name}</strong>? Their login access
-              and active status will be restored.
+              Reactivate <strong>{activateTarget?.user.name}</strong>? Their
+              login access and active status will be restored.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -550,5 +588,5 @@ export function EmployeesTable({
         </DialogContent>
       </Dialog>
     </div>
-  );
+  )
 }

@@ -1,30 +1,30 @@
-"use client";
+"use client"
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { Role } from "@prisma/client";
-import { NotificationBell } from "./notification-bell";
-import { ThemeToggle } from "./theme-toggle";
-import { SidebarTrigger } from "@/components/ui/sidebar";
-import { Separator } from "@/components/ui/separator";
-import { findActiveNav } from "./nav-items";
-import { NavIcon } from "./nav-icon";
-import { cn } from "@/lib/utils";
-import { ChevronRight } from "lucide-react";
+import Link from "next/link"
+import { usePathname } from "next/navigation"
+import { Role } from "@prisma/client"
+import { NotificationBell } from "./notification-bell"
+import { ThemeToggle } from "./theme-toggle"
+import { SidebarTrigger } from "@/components/ui/sidebar"
+import { Separator } from "@/components/ui/separator"
+import { findActiveNav } from "./nav-items"
+import { NavIcon } from "./nav-icon"
+import { cn } from "@/lib/utils"
+import { ChevronRight } from "lucide-react"
 
 interface TopbarProps {
   user: {
-    id: string;
-    name: string;
-    email: string;
-    role: string;
-  };
-  unreadCount?: number;
+    id: string
+    name: string
+    email: string
+    role: string
+  }
+  unreadCount?: number
 }
 
 export function Topbar({ user, unreadCount = 0 }: TopbarProps) {
-  const pathname = usePathname();
-  const active = findActiveNav(user.role as Role, pathname);
+  const pathname = usePathname()
+  const active = findActiveNav(user.role as Role, pathname)
 
   return (
     <header className="sticky top-0 z-30 flex h-16 w-full items-center justify-between gap-4 border-b border-border/60 bg-background/80 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/60 md:px-6">
@@ -39,8 +39,11 @@ export function Topbar({ user, unreadCount = 0 }: TopbarProps) {
           ) : null}
           <div className="flex min-w-0 flex-col justify-center">
             {active ? (
-              <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                <span className="hidden text-[10px] font-semibold uppercase tracking-[0.1em] text-muted-foreground/60 md:inline">
+              <nav
+                aria-label="Breadcrumb"
+                className="flex items-center gap-1.5 text-xs text-muted-foreground"
+              >
+                <span className="hidden text-[10px] font-semibold tracking-[0.1em] text-muted-foreground/60 uppercase md:inline">
                   {active.groupLabel}
                 </span>
                 <ChevronRight className="hidden size-3 text-muted-foreground/40 md:inline" />
@@ -65,7 +68,7 @@ export function Topbar({ user, unreadCount = 0 }: TopbarProps) {
                 ) : null}
               </nav>
             ) : (
-              <span className="truncate text-sm font-semibold leading-tight tracking-tight">
+              <span className="truncate text-sm leading-tight font-semibold tracking-tight">
                 HR Portal
               </span>
             )}
@@ -78,5 +81,5 @@ export function Topbar({ user, unreadCount = 0 }: TopbarProps) {
         <NotificationBell initialUnreadCount={unreadCount} />
       </div>
     </header>
-  );
+  )
 }

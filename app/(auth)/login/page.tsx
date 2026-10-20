@@ -1,33 +1,41 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { CheckCircle2 } from "lucide-react";
-import { LoginForm } from "./login-form";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { CheckCircle2 } from "lucide-react"
+import { LoginForm } from "./login-form"
 
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>
 }) {
-  const params = await searchParams;
-  const isInvited = params.invited === "1";
-  const isReset = params.reset === "1";
-  const isVerified = params.verified === "1";
+  const params = await searchParams
+  const isInvited = params.invited === "1"
+  const isReset = params.reset === "1"
+  const isVerified = params.verified === "1"
 
   return (
-    <Card className="shadow-lg border-muted">
+    <Card className="border-muted shadow-lg">
       <CardHeader className="space-y-1">
-        <CardTitle className="text-xl font-semibold">Sign in to your account</CardTitle>
+        <CardTitle className="text-xl font-semibold">
+          Sign in to your account
+        </CardTitle>
         <CardDescription>
-          Enter your credentials to access the HR platform
+          Enter your credentials to access the HR Portal.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         {isInvited && (
           <Alert className="border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
             <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-            <AlertTitle className="font-medium">Invitation accepted!</AlertTitle>
+            <AlertTitle className="font-medium">Invitation accepted</AlertTitle>
             <AlertDescription className="text-xs">
-              Your profile has been created. Please sign in with your password.
+              Your profile is ready. Sign in with your password.
             </AlertDescription>
           </Alert>
         )}
@@ -37,7 +45,7 @@ export default async function LoginPage({
             <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
             <AlertTitle className="font-medium">Password updated</AlertTitle>
             <AlertDescription className="text-xs">
-              Your password has been reset successfully. Please log in with your new credentials.
+              Your password has been reset. Sign in with your new password.
             </AlertDescription>
           </Alert>
         )}
@@ -47,7 +55,7 @@ export default async function LoginPage({
             <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
             <AlertTitle className="font-medium">Email verified</AlertTitle>
             <AlertDescription className="text-xs">
-              Your email address has been verified. You may now sign in.
+              Your email address has been verified. You can now sign in.
             </AlertDescription>
           </Alert>
         )}
@@ -55,5 +63,5 @@ export default async function LoginPage({
         <LoginForm />
       </CardContent>
     </Card>
-  );
+  )
 }

@@ -1,20 +1,20 @@
-"use client";
+"use client"
 
-import React from "react";
-import { RefreshCw } from "lucide-react";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { useApp } from "@/context/app-context";
-import { cn } from "@/lib/utils";
+import React from "react"
+import { RefreshCw } from "lucide-react"
+import { Alert, AlertDescription } from "@/components/ui/alert"
+import { Button } from "@/components/ui/button"
+import { useApp } from "@/context/app-context"
+import { cn } from "@/lib/utils"
 
 interface PageHeaderProps {
-  title: string;
-  description?: string | React.ReactNode;
-  badge?: React.ReactNode;
-  pageKey: string;
-  onRefresh?: () => Promise<void> | void;
-  children?: React.ReactNode;
-  className?: string;
+  title: string
+  description?: string | React.ReactNode
+  badge?: React.ReactNode
+  pageKey: string
+  onRefresh?: () => Promise<void> | void
+  children?: React.ReactNode
+  className?: string
 }
 
 export function PageHeader({
@@ -26,26 +26,28 @@ export function PageHeader({
   children,
   className,
 }: PageHeaderProps) {
-  const { pageLoading, pageErrors, refreshPage } = useApp();
-  const isRefreshing = !!pageLoading[pageKey];
-  const errorMessage = pageErrors[pageKey];
+  const { pageLoading, pageErrors, refreshPage } = useApp()
+  const isRefreshing = !!pageLoading[pageKey]
+  const errorMessage = pageErrors[pageKey]
 
   const handleRefresh = async () => {
     if (onRefresh) {
       await refreshPage(pageKey, async () => {
-        await onRefresh();
-      });
+        await onRefresh()
+      })
     } else {
-      await refreshPage(pageKey);
+      await refreshPage(pageKey)
     }
-  };
+  }
 
   return (
     <div className={cn("flex flex-col gap-3", className)}>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-col gap-1">
           <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">{title}</h1>
+            <h1 className="text-2xl font-bold tracking-tight text-foreground">
+              {title}
+            </h1>
             {badge}
           </div>
           {description && (
@@ -66,7 +68,9 @@ export function PageHeader({
               data-icon="inline-start"
               className={cn(
                 "transition-transform",
-                isRefreshing ? "animate-spin text-primary" : "text-muted-foreground"
+                isRefreshing
+                  ? "animate-spin text-primary"
+                  : "text-muted-foreground"
               )}
             />
             <span>{isRefreshing ? "Refreshing..." : "Refresh"}</span>
@@ -93,5 +97,5 @@ export function PageHeader({
         </Alert>
       )}
     </div>
-  );
+  )
 }

@@ -1,96 +1,110 @@
-"use client";
+"use client"
 
-import { useState } from "react";
-import { Role, EmploymentStatus } from "@prisma/client";
-import { toast } from "sonner";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { EmploymentStatusBadge } from "@/components/ui/status-badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { User, Mail, Phone, Building2, Calendar, Shield, Lock } from "lucide-react";
-import { PageHeader } from "@/components/layout/page-header";
-import { ROLE_LABELS } from "@/lib/authorization/rbac";
-import { updatePhoneSelfAction, changePasswordAction } from "./actions";
+import { useState } from "react"
+import { Role, EmploymentStatus } from "@prisma/client"
+import { toast } from "sonner"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { EmploymentStatusBadge } from "@/components/ui/status-badge"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import {
+  User,
+  Mail,
+  Phone,
+  Building2,
+  Calendar,
+  Shield,
+  Lock,
+} from "lucide-react"
+import { PageHeader } from "@/components/layout/page-header"
+import { ROLE_LABELS } from "@/lib/authorization/rbac"
+import { updatePhoneSelfAction, changePasswordAction } from "./actions"
 
 interface ProfileUser {
-  id: string;
-  name: string;
-  email: string;
-  role: Role;
-  isActive: boolean;
-  createdAt: Date;
+  id: string
+  name: string
+  email: string
+  role: Role
+  isActive: boolean
+  createdAt: Date
   employee: {
-    id: string;
-    employeeCode: string;
-    designation: string | null;
-    phone: string | null;
-    dateOfBirth: Date | null;
-    joinedAt: Date | null;
-    status: EmploymentStatus;
+    id: string
+    employeeCode: string
+    designation: string | null
+    phone: string | null
+    dateOfBirth: Date | null
+    joinedAt: Date | null
+    status: EmploymentStatus
     department: {
-      name: string;
-    } | null;
+      name: string
+    } | null
     manager: {
       user: {
-        name: string;
-        email: string;
-      };
-    } | null;
-  } | null;
+        name: string
+        email: string
+      }
+    } | null
+  } | null
 }
 
 export function ProfileClient({ user }: { user: ProfileUser }) {
-  const [phone, setPhone] = useState(user.employee?.phone || "");
-  const [isUpdatingPhone, setIsUpdatingPhone] = useState(false);
+  const [phone, setPhone] = useState(user.employee?.phone || "")
+  const [isUpdatingPhone, setIsUpdatingPhone] = useState(false)
 
-  const [currentPassword, setCurrentPassword] = useState("");
-  const [newPassword, setNewPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [isChangingPassword, setIsChangingPassword] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState("")
+  const [newPassword, setNewPassword] = useState("")
+  const [confirmPassword, setConfirmPassword] = useState("")
+  const [isChangingPassword, setIsChangingPassword] = useState(false)
 
   const handlePhoneSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsUpdatingPhone(true);
-    const formData = new FormData();
-    formData.set("phone", phone);
+    e.preventDefault()
+    setIsUpdatingPhone(true)
+    const formData = new FormData()
+    formData.set("phone", phone)
 
-    const res = await updatePhoneSelfAction(undefined, formData);
-    setIsUpdatingPhone(false);
+    const res = await updatePhoneSelfAction(undefined, formData)
+    setIsUpdatingPhone(false)
 
     if (!res.success) {
-      toast.error(res.error);
+      toast.error(res.error)
     } else {
-      toast.success(res.message || "Phone number updated successfully");
+      toast.success(res.message || "Phone number updated")
     }
-  };
+  }
 
   const handlePasswordSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+    e.preventDefault()
     if (newPassword !== confirmPassword) {
-      toast.error("New passwords do not match");
-      return;
+      toast.error("New passwords do not match")
+      return
     }
 
-    setIsChangingPassword(true);
-    const formData = new FormData();
-    formData.set("currentPassword", currentPassword);
-    formData.set("newPassword", newPassword);
-    formData.set("confirmPassword", confirmPassword);
+    setIsChangingPassword(true)
+    const formData = new FormData()
+    formData.set("currentPassword", currentPassword)
+    formData.set("newPassword", newPassword)
+    formData.set("confirmPassword", confirmPassword)
 
-    const res = await changePasswordAction(undefined, formData);
-    setIsChangingPassword(false);
+    const res = await changePasswordAction(undefined, formData)
+    setIsChangingPassword(false)
 
     if (!res.success) {
-      toast.error(res.error);
+      toast.error(res.error)
     } else {
-      toast.success(res.message || "Password changed successfully");
-      setCurrentPassword("");
-      setNewPassword("");
-      setConfirmPassword("");
+      toast.success(res.message || "Password changed")
+      setCurrentPassword("")
+      setNewPassword("")
+      setConfirmPassword("")
     }
-  };
+  }
 
   return (
     <div className="flex max-w-4xl flex-col gap-6">
@@ -114,7 +128,9 @@ export function ProfileClient({ user }: { user: ProfileUser }) {
                   <User className="size-4 text-primary" />
                   Personal information
                 </CardTitle>
-                <EmploymentStatusBadge status={user.employee?.status ?? "ACTIVE"} />
+                <EmploymentStatusBadge
+                  status={user.employee?.status ?? "ACTIVE"}
+                />
               </div>
               <CardDescription>Your employment details.</CardDescription>
             </CardHeader>
@@ -137,8 +153,12 @@ export function ProfileClient({ user }: { user: ProfileUser }) {
                 {user.employee && (
                   <>
                     <div className="flex flex-col gap-1">
-                      <span className="text-xs text-muted-foreground">Employee code</span>
-                      <p className="font-mono text-sm font-medium">{user.employee.employeeCode}</p>
+                      <span className="text-xs text-muted-foreground">
+                        Employee code
+                      </span>
+                      <p className="font-mono text-sm font-medium">
+                        {user.employee.employeeCode}
+                      </p>
                     </div>
 
                     <div className="flex flex-col gap-1">
@@ -146,12 +166,16 @@ export function ProfileClient({ user }: { user: ProfileUser }) {
                         <Building2 className="size-3.5" /> Department
                       </span>
                       <p className="font-medium text-foreground">
-                        {user.employee.department ? user.employee.department.name : "Unassigned"}
+                        {user.employee.department
+                          ? user.employee.department.name
+                          : "Unassigned"}
                       </p>
                     </div>
 
                     <div className="flex flex-col gap-1">
-                      <span className="text-xs text-muted-foreground">Designation</span>
+                      <span className="text-xs text-muted-foreground">
+                        Designation
+                      </span>
                       <p className="font-medium text-foreground">
                         {user.employee.designation || "—"}
                       </p>
@@ -172,15 +196,21 @@ export function ProfileClient({ user }: { user: ProfileUser }) {
                       </span>
                       <p className="font-medium text-foreground">
                         {user.employee.joinedAt
-                          ? new Date(user.employee.joinedAt).toLocaleDateString()
+                          ? new Date(
+                              user.employee.joinedAt
+                            ).toLocaleDateString()
                           : "—"}
                       </p>
                     </div>
 
                     <div className="flex flex-col gap-1">
-                      <span className="text-xs text-muted-foreground">Reporting manager</span>
+                      <span className="text-xs text-muted-foreground">
+                        Reporting manager
+                      </span>
                       <p className="font-medium text-foreground">
-                        {user.employee.manager ? user.employee.manager.user.name : "None assigned"}
+                        {user.employee.manager
+                          ? user.employee.manager.user.name
+                          : "None assigned"}
                       </p>
                     </div>
                   </>
@@ -202,7 +232,10 @@ export function ProfileClient({ user }: { user: ProfileUser }) {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <form onSubmit={handlePhoneSubmit} className="flex max-w-sm flex-col gap-4">
+                <form
+                  onSubmit={handlePhoneSubmit}
+                  className="flex max-w-sm flex-col gap-4"
+                >
                   <div className="flex flex-col gap-2">
                     <Label htmlFor="phone">Phone number</Label>
                     <Input
@@ -233,7 +266,10 @@ export function ProfileClient({ user }: { user: ProfileUser }) {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <form onSubmit={handlePasswordSubmit} className="flex max-w-sm flex-col gap-4">
+              <form
+                onSubmit={handlePasswordSubmit}
+                className="flex max-w-sm flex-col gap-4"
+              >
                 <div className="flex flex-col gap-2">
                   <Label htmlFor="currentPassword">Current password</Label>
                   <Input
@@ -276,5 +312,5 @@ export function ProfileClient({ user }: { user: ProfileUser }) {
         </TabsContent>
       </Tabs>
     </div>
-  );
+  )
 }

@@ -1,23 +1,29 @@
-"use client";
+"use client"
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { AnnouncementAudience } from "@prisma/client";
-import { toast } from "sonner";
-import { PageHeader } from "@/components/layout/page-header";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
+import { useState } from "react"
+import { useRouter } from "next/navigation"
+import { AnnouncementAudience } from "@prisma/client"
+import { toast } from "sonner"
+import { PageHeader } from "@/components/layout/page-header"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Textarea } from "@/components/ui/textarea"
+import { Badge } from "@/components/ui/badge"
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@/components/ui/select"
 import {
   Dialog,
   DialogContent,
@@ -25,7 +31,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
+} from "@/components/ui/dialog"
 import {
   Table,
   TableBody,
@@ -33,14 +39,14 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
+} from "@/components/ui/table"
 import {
   Empty,
   EmptyDescription,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
-} from "@/components/ui/empty";
+} from "@/components/ui/empty"
 import {
   Archive,
   ArchiveRestore,
@@ -49,42 +55,42 @@ import {
   Megaphone,
   Pencil,
   Plus,
-} from "lucide-react";
-import { markAnnouncementReadAction } from "@/app/(dashboard)/notifications/actions";
+} from "lucide-react"
+import { markAnnouncementReadAction } from "@/app/(dashboard)/notifications/actions"
 import {
   createAnnouncementAction,
   updateAnnouncementAction,
   setAnnouncementActiveAction,
-} from "./actions";
+} from "./actions"
 
 interface AnnouncementFeedItem {
-  id: string;
-  title: string;
-  body: string;
-  audience: AnnouncementAudience;
-  departmentName: string | null;
-  authorName: string;
-  publishedAt: Date;
-  expiresAt: Date | null;
-  isRead: boolean;
+  id: string
+  title: string
+  body: string
+  audience: AnnouncementAudience
+  departmentName: string | null
+  authorName: string
+  publishedAt: Date
+  expiresAt: Date | null
+  isRead: boolean
 }
 
 interface ManagedAnnouncementItem {
-  id: string;
-  title: string;
-  body: string;
-  audience: AnnouncementAudience;
-  departmentId: string | null;
-  departmentName: string | null;
-  authorName: string;
-  publishedAt: Date;
-  expiresAt: Date | null;
-  isActive: boolean;
+  id: string
+  title: string
+  body: string
+  audience: AnnouncementAudience
+  departmentId: string | null
+  departmentName: string | null
+  authorName: string
+  publishedAt: Date
+  expiresAt: Date | null
+  isActive: boolean
 }
 
 interface DepartmentOption {
-  id: string;
-  name: string;
+  id: string
+  name: string
 }
 
 function formatDate(value: Date | string): string {
@@ -92,16 +98,16 @@ function formatDate(value: Date | string): string {
     month: "short",
     day: "numeric",
     year: "numeric",
-  });
+  })
 }
 
 function toDateInputValue(value: Date | string | null): string {
-  if (!value) return "";
-  const date = new Date(value);
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
+  if (!value) return ""
+  const date = new Date(value)
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, "0")
+  const day = String(date.getDate()).padStart(2, "0")
+  return `${year}-${month}-${day}`
 }
 
 export function AnnouncementClient({
@@ -111,106 +117,110 @@ export function AnnouncementClient({
   managed,
   departments,
 }: {
-  canManage: boolean;
-  isAdmin: boolean;
-  announcements: AnnouncementFeedItem[];
-  managed: ManagedAnnouncementItem[];
-  departments: DepartmentOption[];
+  canManage: boolean
+  isAdmin: boolean
+  announcements: AnnouncementFeedItem[]
+  managed: ManagedAnnouncementItem[]
+  departments: DepartmentOption[]
 }) {
-  const router = useRouter();
+  const router = useRouter()
 
   const [readIds, setReadIds] = useState<string[]>(
     announcements.filter((item) => item.isRead).map((item) => item.id)
-  );
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [editing, setEditing] = useState<ManagedAnnouncementItem | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  )
+  const [dialogOpen, setDialogOpen] = useState(false)
+  const [editing, setEditing] = useState<ManagedAnnouncementItem | null>(null)
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const [title, setTitle] = useState("");
-  const [body, setBody] = useState("");
+  const [title, setTitle] = useState("")
+  const [body, setBody] = useState("")
   const [audience, setAudience] = useState<AnnouncementAudience>(
     AnnouncementAudience.ALL_EMPLOYEES
-  );
-  const [departmentId, setDepartmentId] = useState("");
-  const [expiresAt, setExpiresAt] = useState("");
+  )
+  const [departmentId, setDepartmentId] = useState("")
+  const [expiresAt, setExpiresAt] = useState("")
 
   const openCreateDialog = () => {
-    setEditing(null);
-    setTitle("");
-    setBody("");
-    setAudience(isAdmin ? AnnouncementAudience.ALL_EMPLOYEES : AnnouncementAudience.DEPARTMENT);
-    setDepartmentId("");
-    setExpiresAt("");
-    setDialogOpen(true);
-  };
+    setEditing(null)
+    setTitle("")
+    setBody("")
+    setAudience(
+      isAdmin
+        ? AnnouncementAudience.ALL_EMPLOYEES
+        : AnnouncementAudience.DEPARTMENT
+    )
+    setDepartmentId("")
+    setExpiresAt("")
+    setDialogOpen(true)
+  }
 
   const openEditDialog = (announcement: ManagedAnnouncementItem) => {
-    setEditing(announcement);
-    setTitle(announcement.title);
-    setBody(announcement.body);
-    setAudience(announcement.audience);
-    setDepartmentId(announcement.departmentId ?? "");
-    setExpiresAt(toDateInputValue(announcement.expiresAt));
-    setDialogOpen(true);
-  };
+    setEditing(announcement)
+    setTitle(announcement.title)
+    setBody(announcement.body)
+    setAudience(announcement.audience)
+    setDepartmentId(announcement.departmentId ?? "")
+    setExpiresAt(toDateInputValue(announcement.expiresAt))
+    setDialogOpen(true)
+  }
 
   const handleMarkRead = async (id: string) => {
-    setReadIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
-    const res = await markAnnouncementReadAction(id);
+    setReadIds((prev) => (prev.includes(id) ? prev : [...prev, id]))
+    const res = await markAnnouncementReadAction(id)
     if (!res.success) {
-      setReadIds((prev) => prev.filter((readId) => readId !== id));
-      toast.error(res.error);
+      setReadIds((prev) => prev.filter((readId) => readId !== id))
+      toast.error(res.error)
     }
-  };
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsSubmitting(true);
+    e.preventDefault()
+    setIsSubmitting(true)
 
-    const formData = new FormData();
-    formData.set("title", title);
-    formData.set("body", body);
-    formData.set("audience", audience);
-    formData.set("departmentId", departmentId);
-    formData.set("expiresAt", expiresAt);
+    const formData = new FormData()
+    formData.set("title", title)
+    formData.set("body", body)
+    formData.set("audience", audience)
+    formData.set("departmentId", departmentId)
+    formData.set("expiresAt", expiresAt)
 
-    let res;
+    let res
     if (editing) {
-      formData.set("id", editing.id);
-      res = await updateAnnouncementAction(formData);
+      formData.set("id", editing.id)
+      res = await updateAnnouncementAction(formData)
     } else {
-      res = await createAnnouncementAction(undefined, formData);
+      res = await createAnnouncementAction(undefined, formData)
     }
 
-    setIsSubmitting(false);
+    setIsSubmitting(false)
 
     if (!res.success) {
-      toast.error(res.error);
-      return;
+      toast.error(res.error)
+      return
     }
 
-    toast.success(res.message);
-    setDialogOpen(false);
-    router.refresh();
-  };
+    toast.success(res.message)
+    setDialogOpen(false)
+    router.refresh()
+  }
 
   const handleSetActive = async (
     announcement: ManagedAnnouncementItem,
     isActive: boolean
   ) => {
-    const formData = new FormData();
-    formData.set("id", announcement.id);
-    formData.set("isActive", String(isActive));
+    const formData = new FormData()
+    formData.set("id", announcement.id)
+    formData.set("isActive", String(isActive))
 
-    const res = await setAnnouncementActiveAction(formData);
+    const res = await setAnnouncementActiveAction(formData)
     if (!res.success) {
-      toast.error(res.error);
-      return;
+      toast.error(res.error)
+      return
     }
 
-    toast.success(res.message);
-    router.refresh();
-  };
+    toast.success(res.message)
+    router.refresh()
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -257,7 +267,7 @@ export function AnnouncementClient({
           ) : (
             <div className="flex flex-col gap-3">
               {announcements.map((announcement) => {
-                const isRead = readIds.includes(announcement.id);
+                const isRead = readIds.includes(announcement.id)
                 return (
                   <div
                     key={announcement.id}
@@ -275,12 +285,13 @@ export function AnnouncementClient({
                             <span className="size-1.5 rounded-full bg-primary" />
                           )}
                           <Badge variant="outline" className="font-normal">
-                            {announcement.audience === AnnouncementAudience.DEPARTMENT
-                              ? announcement.departmentName ?? "Department"
+                            {announcement.audience ===
+                            AnnouncementAudience.DEPARTMENT
+                              ? (announcement.departmentName ?? "Department")
                               : "Organization"}
                           </Badge>
                         </div>
-                        <p className="whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">
+                        <p className="text-sm leading-relaxed whitespace-pre-wrap text-muted-foreground">
                           {announcement.body}
                         </p>
                         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground/80">
@@ -290,7 +301,9 @@ export function AnnouncementClient({
                             {formatDate(announcement.publishedAt)}
                           </span>
                           {announcement.expiresAt && (
-                            <span>Expires {formatDate(announcement.expiresAt)}</span>
+                            <span>
+                              Expires {formatDate(announcement.expiresAt)}
+                            </span>
                           )}
                         </div>
                       </div>
@@ -305,7 +318,7 @@ export function AnnouncementClient({
                       )}
                     </div>
                   </div>
-                );
+                )
               })}
             </div>
           )}
@@ -363,8 +376,9 @@ export function AnnouncementClient({
                         </TableCell>
                         <TableCell>
                           <Badge variant="outline" className="font-normal">
-                            {announcement.audience === AnnouncementAudience.DEPARTMENT
-                              ? announcement.departmentName ?? "Department"
+                            {announcement.audience ===
+                            AnnouncementAudience.DEPARTMENT
+                              ? (announcement.departmentName ?? "Department")
                               : "Organization"}
                           </Badge>
                         </TableCell>
@@ -372,7 +386,11 @@ export function AnnouncementClient({
                           {formatDate(announcement.publishedAt)}
                         </TableCell>
                         <TableCell>
-                          <Badge variant={announcement.isActive ? "success" : "secondary"}>
+                          <Badge
+                            variant={
+                              announcement.isActive ? "success" : "secondary"
+                            }
+                          >
                             {announcement.isActive ? "Active" : "Archived"}
                           </Badge>
                         </TableCell>
@@ -390,7 +408,10 @@ export function AnnouncementClient({
                               variant="ghost"
                               size="sm"
                               onClick={() =>
-                                handleSetActive(announcement, !announcement.isActive)
+                                handleSetActive(
+                                  announcement,
+                                  !announcement.isActive
+                                )
                               }
                             >
                               {announcement.isActive ? (
@@ -465,7 +486,10 @@ export function AnnouncementClient({
                         setAudience(value as AnnouncementAudience)
                       }
                     >
-                      <SelectTrigger id="announcement-audience" className="w-full">
+                      <SelectTrigger
+                        id="announcement-audience"
+                        className="w-full"
+                      >
                         <SelectValue placeholder="Select audience" />
                       </SelectTrigger>
                       <SelectContent>
@@ -481,14 +505,25 @@ export function AnnouncementClient({
 
                   {audience === AnnouncementAudience.DEPARTMENT && (
                     <div className="flex flex-col gap-2">
-                      <Label htmlFor="announcement-department">Department</Label>
-                      <Select value={departmentId} onValueChange={setDepartmentId}>
-                        <SelectTrigger id="announcement-department" className="w-full">
+                      <Label htmlFor="announcement-department">
+                        Department
+                      </Label>
+                      <Select
+                        value={departmentId}
+                        onValueChange={setDepartmentId}
+                      >
+                        <SelectTrigger
+                          id="announcement-department"
+                          className="w-full"
+                        >
                           <SelectValue placeholder="Select department" />
                         </SelectTrigger>
                         <SelectContent>
                           {departments.map((department) => (
-                            <SelectItem key={department.id} value={department.id}>
+                            <SelectItem
+                              key={department.id}
+                              value={department.id}
+                            >
                               {department.name}
                             </SelectItem>
                           ))}
@@ -500,7 +535,9 @@ export function AnnouncementClient({
               )}
 
               <div className="flex flex-col gap-2">
-                  <Label htmlFor="announcement-expires">Expires on (optional)</Label>
+                <Label htmlFor="announcement-expires">
+                  Expires on (optional)
+                </Label>
                 <Input
                   id="announcement-expires"
                   type="date"
@@ -531,5 +568,5 @@ export function AnnouncementClient({
         </DialogContent>
       </Dialog>
     </div>
-  );
+  )
 }

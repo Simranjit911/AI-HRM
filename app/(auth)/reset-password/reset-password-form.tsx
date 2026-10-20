@@ -1,17 +1,20 @@
-"use client";
+"use client"
 
-import { useActionState, useState } from "react";
-import Link from "next/link";
-import { resetPasswordAction } from "@/app/(auth)/actions";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { CheckCircle2, CircleAlert, Eye, EyeOff, Loader2 } from "lucide-react";
+import { useActionState, useState } from "react"
+import Link from "next/link"
+import { resetPasswordAction } from "@/app/(auth)/actions"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Alert, AlertDescription } from "@/components/ui/alert"
+import { CheckCircle2, CircleAlert, Eye, EyeOff, Loader2 } from "lucide-react"
 
 export function ResetPasswordForm({ token }: { token: string }) {
-  const [state, formAction, isPending] = useActionState(resetPasswordAction, undefined);
-  const [showPassword, setShowPassword] = useState(false);
+  const [state, formAction, isPending] = useActionState(
+    resetPasswordAction,
+    undefined
+  )
+  const [showPassword, setShowPassword] = useState(false)
 
   return (
     <form action={formAction} className="grid gap-4">
@@ -33,13 +36,13 @@ export function ResetPasswordForm({ token }: { token: string }) {
             </AlertDescription>
           </Alert>
           <Button asChild className="w-full">
-            <Link href="/login">Proceed to Sign In</Link>
+            <Link href="/login">Proceed to sign in</Link>
           </Button>
         </div>
       ) : (
         <>
           <div className="grid gap-2">
-            <Label htmlFor="password">New Password</Label>
+            <Label htmlFor="password">New password</Label>
             <div className="relative">
               <Input
                 id="password"
@@ -66,7 +69,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
           </div>
 
           <div className="grid gap-2">
-            <Label htmlFor="confirmPassword">Confirm Password</Label>
+            <Label htmlFor="confirmPassword">Confirm password</Label>
             <Input
               id="confirmPassword"
               name="confirmPassword"
@@ -82,14 +85,14 @@ export function ResetPasswordForm({ token }: { token: string }) {
             {isPending ? (
               <>
                 <Loader2 data-icon="inline-start" className="animate-spin" />
-                Resetting Password...
+                Resetting password...
               </>
             ) : (
-              "Update Password"
+              "Update password"
             )}
           </Button>
         </>
       )}
     </form>
-  );
+  )
 }

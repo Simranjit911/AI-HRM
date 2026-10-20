@@ -1,16 +1,19 @@
-"use client";
+"use client"
 
-import { useActionState } from "react";
-import Link from "next/link";
-import { forgotPasswordAction } from "@/app/(auth)/actions";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { CheckCircle2, CircleAlert, Loader2, ArrowLeft } from "lucide-react";
+import { useActionState } from "react"
+import Link from "next/link"
+import { forgotPasswordAction } from "@/app/(auth)/actions"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Alert, AlertDescription } from "@/components/ui/alert"
+import { CheckCircle2, CircleAlert, Loader2, ArrowLeft } from "lucide-react"
 
 export function ForgotPasswordForm() {
-  const [state, formAction, isPending] = useActionState(forgotPasswordAction, undefined);
+  const [state, formAction, isPending] = useActionState(
+    forgotPasswordAction,
+    undefined
+  )
 
   return (
     <form action={formAction} className="grid gap-4">
@@ -49,10 +52,10 @@ export function ForgotPasswordForm() {
             {isPending ? (
               <>
                 <Loader2 data-icon="inline-start" className="animate-spin" />
-                Sending Link...
+                Sending link...
               </>
             ) : (
-              "Send Reset Link"
+              "Send reset link"
             )}
           </Button>
         </>
@@ -68,5 +71,5 @@ export function ForgotPasswordForm() {
         </Link>
       </div>
     </form>
-  );
+  )
 }

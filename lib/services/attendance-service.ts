@@ -5,23 +5,26 @@ import {
   NotificationType,
   Prisma,
   Role,
-} from "@prisma/client";
-import { prisma } from "@/lib/prisma";
-import { env } from "@/lib/env";
-import { recordAudit } from "./audit-service";
-import { notify } from "./notification-service";
+} from "@prisma/client"
+import { prisma } from "@/lib/prisma"
+import { env } from "@/lib/env"
+import { recordAudit } from "./audit-service"
+import { notify } from "./notification-service"
 
 export interface AttendanceActor {
-  id: string;
-  role: Role;
-  name?: string;
-  email?: string;
+  id: string
+  role: Role
+  name?: string
+  email?: string
 }
 
 /**
  * Resolves current time into an ORG_TIMEZONE date and time.
  */
-export function getOrgDateTime(date: Date = new Date(), timeZone: string = env.ORG_TIMEZONE || "UTC") {
+export function getOrgDateTime(
+  date: Date = new Date(),
+  timeZone: string = env.ORG_TIMEZONE || "UTC"
+) {
   const formatter = new Intl.DateTimeFormat("en-CA", {
     timeZone,
     year: "numeric",
@@ -30,19 +33,20 @@ export function getOrgDateTime(date: Date = new Date(), timeZone: string = env.O
     hour: "2-digit",
     minute: "2-digit",
     hour12: false,
-  });
+  })
 
-  const parts = formatter.formatToParts(date);
-  const getPart = (type: string) => parts.find((p) => p.type === type)?.value || "00";
+  const parts = formatter.formatToParts(date)
+  const getPart = (type: string) =>
+    parts.find((p) => p.type === type)?.value || "00"
 
-  const year = parseInt(getPart("year"), 10);
-  const month = parseInt(getPart("month"), 10) - 1;
-  const day = parseInt(getPart("day"), 10);
-  const hour = parseInt(getPart("hour"), 10);
-  const minute = parseInt(getPart("minute"), 10);
+  const year = parseInt(getPart("year"), 10)
+  const month = parseInt(getPart("month"), 10) - 1
+  const day = parseInt(getPart("day"), 10)
+  const hour = parseInt(getPart("hour"), 10)
+  const minute = parseInt(getPart("minute"), 10)
 
-  const dateOnly = new Date(Date.UTC(year, month, day));
-  const timeMinutes = hour * 60 + minute;
+  const dateOnly = new Date(Date.UTC(year, month, day))
+  const timeMinutes = hour * 60 + minute
 
   return {
     dateOnly,
@@ -52,7 +56,7 @@ export function getOrgDateTime(date: Date = new Date(), timeZone: string = env.O
     hour,
     minute,
     timeMinutes,
-  };
+  }
 }
 
 /**
@@ -60,16 +64,16 @@ export function getOrgDateTime(date: Date = new Date(), timeZone: string = env.O
  * representation used by @db.Date attendance records.
  */
 export function parseOrgDateOnly(value: string): Date {
-  const [year, month, day] = value.split("-").map(Number);
-  return new Date(Date.UTC(year, month - 1, day));
+  const [year, month, day] = value.split("-").map(Number)
+  return new Date(Date.UTC(year, month - 1, day))
 }
 
 /**
  * Helper to parse "HH:MM" schedule strings into minutes from midnight.
  */
 function parseTimeString(timeStr: string): number {
-  const [h, m] = timeStr.split(":").map(Number);
-  return (h || 0) * 60 + (m || 0);
+  const [h, m] = timeStr.split(":").map(Number)
+  return (h || 0) * 60 + (m || 0)
 }
 
 /**
@@ -82,14 +86,14 @@ function parseTimeString(timeStr: string): number {
 export async function checkIn(actor: AttendanceActor) {
   const employee = await prisma.employee.findUnique({
     where: { userId: actor.id },
-  });
+  })
 
   if (!employee) {
-    throw new Error("Active employee record not found");
+    throw new Error("Active employee record not found")
   }
 
-  const now = new Date();
-  const orgTime = getOrgDateTime(now);
+  const now = new Date()
+  const orgTime = getOrgDateTime(now)
 
   // Check for duplicate original record on same date
   const existingRecord = await prisma.attendanceRecord.findFirst({
@@ -98,23 +102,23 @@ export async function checkIn(actor: AttendanceActor) {
       date: orgTime.dateOnly,
       source: AttendanceSource.ORIGINAL,
     },
-  });
+  })
 
   if (existingRecord) {
-    throw new Error("You have already checked in for today");
+    throw new Error("You have already checked in for today")
   }
 
   // Active work schedule for lateness check
   const schedule = await prisma.workSchedule.findFirst({
     where: { isActive: true },
-  });
+  })
 
-  let isLate = false;
+  let isLate = false
   if (schedule?.startTime) {
-    const scheduledStartMinutes = parseTimeString(schedule.startTime);
-    const graceMinutes = schedule.graceMinutes ?? 10;
+    const scheduledStartMinutes = parseTimeString(schedule.startTime)
+    const graceMinutes = schedule.graceMinutes ?? 10
     if (orgTime.timeMinutes > scheduledStartMinutes + graceMinutes) {
-      isLate = true;
+      isLate = true
     }
   }
 
@@ -128,7 +132,7 @@ export async function checkIn(actor: AttendanceActor) {
         isLate,
         source: AttendanceSource.ORIGINAL,
       },
-    });
+    })
 
     // 2. Append immutable AttendanceEvent
     await tx.attendanceEvent.create({
@@ -138,7 +142,7 @@ export async function checkIn(actor: AttendanceActor) {
         occurredAt: now,
         recordId: record.id,
       },
-    });
+    })
 
     await recordAudit(
       {
@@ -149,10 +153,10 @@ export async function checkIn(actor: AttendanceActor) {
         changes: { checkInAt: now, isLate },
       },
       tx
-    );
+    )
 
-    return record;
-  });
+    return record
+  })
 }
 
 /**
@@ -166,14 +170,14 @@ export async function checkIn(actor: AttendanceActor) {
 export async function checkOut(actor: AttendanceActor) {
   const employee = await prisma.employee.findUnique({
     where: { userId: actor.id },
-  });
+  })
 
   if (!employee) {
-    throw new Error("Active employee record not found");
+    throw new Error("Active employee record not found")
   }
 
-  const now = new Date();
-  const orgTime = getOrgDateTime(now);
+  const now = new Date()
+  const orgTime = getOrgDateTime(now)
 
   // Find open attendance record for today (or most recent unclosed)
   const openRecord = await prisma.attendanceRecord.findFirst({
@@ -184,29 +188,29 @@ export async function checkOut(actor: AttendanceActor) {
       source: AttendanceSource.ORIGINAL,
     },
     orderBy: { createdAt: "desc" },
-  });
+  })
 
   if (!openRecord || !openRecord.checkInAt) {
-    throw new Error("No active check-in record found to check out from");
+    throw new Error("You do not have an active check-in to check out from")
   }
 
   const schedule = await prisma.workSchedule.findFirst({
     where: { isActive: true },
-  });
+  })
 
   // Calculate worked minutes
-  const totalElapsedMs = now.getTime() - openRecord.checkInAt.getTime();
-  const totalElapsedMinutes = Math.max(0, Math.floor(totalElapsedMs / 60000));
+  const totalElapsedMs = now.getTime() - openRecord.checkInAt.getTime()
+  const totalElapsedMinutes = Math.max(0, Math.floor(totalElapsedMs / 60000))
   const workedMinutes = Math.max(
     0,
     totalElapsedMinutes - openRecord.breakMinutes
-  );
+  )
 
-  let isEarlyDeparture = false;
+  let isEarlyDeparture = false
   if (schedule?.endTime) {
-    const scheduledEndMinutes = parseTimeString(schedule.endTime);
+    const scheduledEndMinutes = parseTimeString(schedule.endTime)
     if (orgTime.timeMinutes < scheduledEndMinutes) {
-      isEarlyDeparture = true;
+      isEarlyDeparture = true
     }
   }
 
@@ -218,7 +222,7 @@ export async function checkOut(actor: AttendanceActor) {
         workedMinutes,
         isEarlyDeparture,
       },
-    });
+    })
 
     await tx.attendanceEvent.create({
       data: {
@@ -227,7 +231,7 @@ export async function checkOut(actor: AttendanceActor) {
         occurredAt: now,
         recordId: openRecord.id,
       },
-    });
+    })
 
     await recordAudit(
       {
@@ -238,17 +242,17 @@ export async function checkOut(actor: AttendanceActor) {
         changes: { checkOutAt: now, workedMinutes, isEarlyDeparture },
       },
       tx
-    );
+    )
 
-    return updated;
-  });
+    return updated
+  })
 }
 
 /**
  * Returns today's attendance status for an employee.
  */
 export async function getTodayAttendance(actor: AttendanceActor) {
-  const orgTime = getOrgDateTime();
+  const orgTime = getOrgDateTime()
 
   return prisma.attendanceRecord.findFirst({
     where: {
@@ -262,7 +266,7 @@ export async function getTodayAttendance(actor: AttendanceActor) {
         orderBy: { occurredAt: "asc" },
       },
     },
-  });
+  })
 }
 
 /**
@@ -274,17 +278,17 @@ export async function getMyAttendance(
 ) {
   const employee = await prisma.employee.findUnique({
     where: { userId: actor.id },
-  });
+  })
 
   if (!employee) {
-    return { items: [], total: 0, page: 1, pageSize: 20, totalPages: 0 };
+    return { items: [], total: 0, page: 1, pageSize: 20, totalPages: 0 }
   }
 
-  const page = Math.max(1, options.page ?? 1);
-  const pageSize = Math.min(100, Math.max(1, options.pageSize ?? 30));
-  const skip = (page - 1) * pageSize;
+  const page = Math.max(1, options.page ?? 1)
+  const pageSize = Math.min(100, Math.max(1, options.pageSize ?? 30))
+  const skip = (page - 1) * pageSize
 
-  const todayOrg = getOrgDateTime();
+  const todayOrg = getOrgDateTime()
 
   // Lazy missing checkout detection: any record older than today with checkIn and no checkOut
   const pastUnclosedRecords = await prisma.attendanceRecord.findMany({
@@ -296,7 +300,7 @@ export async function getMyAttendance(
       date: { lt: todayOrg.dateOnly },
     },
     select: { id: true },
-  });
+  })
 
   if (pastUnclosedRecords.length > 0) {
     await prisma.attendanceRecord.updateMany({
@@ -306,7 +310,7 @@ export async function getMyAttendance(
       data: {
         missingCheckout: true,
       },
-    });
+    })
   }
 
   const [items, total] = await Promise.all([
@@ -321,7 +325,7 @@ export async function getMyAttendance(
       take: pageSize,
     }),
     prisma.attendanceRecord.count({ where: { employeeId: employee.id } }),
-  ]);
+  ])
 
   return {
     items,
@@ -329,28 +333,35 @@ export async function getMyAttendance(
     page,
     pageSize,
     totalPages: Math.ceil(total / pageSize),
-  };
+  }
 }
 
 /**
  * Retrieves monthly summary metrics for an employee.
  */
-export async function getMonthlySummary(employeeId: string, month: number, year: number) {
-  const startDate = new Date(Date.UTC(year, month - 1, 1));
-  const endDate = new Date(Date.UTC(year, month, 0, 23, 59, 59));
+export async function getMonthlySummary(
+  employeeId: string,
+  month: number,
+  year: number
+) {
+  const startDate = new Date(Date.UTC(year, month - 1, 1))
+  const endDate = new Date(Date.UTC(year, month, 0, 23, 59, 59))
 
   const records = await prisma.attendanceRecord.findMany({
     where: {
       employeeId,
       date: { gte: startDate, lte: endDate },
     },
-  });
+  })
 
-  const totalDays = records.length;
-  const lateCount = records.filter((r) => r.isLate).length;
-  const earlyDepartureCount = records.filter((r) => r.isEarlyDeparture).length;
-  const missingCheckoutCount = records.filter((r) => r.missingCheckout).length;
-  const totalWorkedMinutes = records.reduce((acc, r) => acc + r.workedMinutes, 0);
+  const totalDays = records.length
+  const lateCount = records.filter((r) => r.isLate).length
+  const earlyDepartureCount = records.filter((r) => r.isEarlyDeparture).length
+  const missingCheckoutCount = records.filter((r) => r.missingCheckout).length
+  const totalWorkedMinutes = records.reduce(
+    (acc, r) => acc + r.workedMinutes,
+    0
+  )
 
   return {
     month,
@@ -361,7 +372,7 @@ export async function getMonthlySummary(employeeId: string, month: number, year:
     missingCheckoutCount,
     totalWorkedMinutes,
     totalWorkedHours: (totalWorkedMinutes / 60).toFixed(1),
-  };
+  }
 }
 
 /**
@@ -369,13 +380,16 @@ export async function getMonthlySummary(employeeId: string, month: number, year:
  * `targetDateOnly` must be a UTC-midnight date-only value (see parseOrgDateOnly);
  * defaults to today's date in the organization timezone.
  */
-export async function getTeamAttendance(managerActor: AttendanceActor, targetDateOnly?: Date) {
-  const dateOnly = targetDateOnly ?? getOrgDateTime().dateOnly;
+export async function getTeamAttendance(
+  managerActor: AttendanceActor,
+  targetDateOnly?: Date
+) {
+  const dateOnly = targetDateOnly ?? getOrgDateTime().dateOnly
 
   const whereEmployee: Prisma.EmployeeWhereInput =
     managerActor.role === Role.SYSTEM_ADMIN
       ? {}
-      : { manager: { userId: managerActor.id } };
+      : { manager: { userId: managerActor.id } }
 
   const records = await prisma.attendanceRecord.findMany({
     where: {
@@ -392,27 +406,27 @@ export async function getTeamAttendance(managerActor: AttendanceActor, targetDat
       events: { orderBy: { occurredAt: "asc" } },
     },
     orderBy: { checkInAt: "asc" },
-  });
+  })
 
   // Prefer the latest CORRECTED record over the ORIGINAL for each employee
-  const byEmployee = new Map<string, (typeof records)[number]>();
+  const byEmployee = new Map<string, (typeof records)[number]>()
   for (const record of records) {
-    const existing = byEmployee.get(record.employeeId);
+    const existing = byEmployee.get(record.employeeId)
     if (
       !existing ||
       (record.source === AttendanceSource.CORRECTED &&
         (existing.source !== AttendanceSource.CORRECTED ||
           record.createdAt > existing.createdAt))
     ) {
-      byEmployee.set(record.employeeId, record);
+      byEmployee.set(record.employeeId, record)
     }
   }
 
   return Array.from(byEmployee.values()).sort((a, b) => {
-    if (!a.checkInAt) return 1;
-    if (!b.checkInAt) return -1;
-    return a.checkInAt.getTime() - b.checkInAt.getTime();
-  });
+    if (!a.checkInAt) return 1
+    if (!b.checkInAt) return -1
+    return a.checkInAt.getTime() - b.checkInAt.getTime()
+  })
 }
 
 /**
@@ -421,10 +435,10 @@ export async function getTeamAttendance(managerActor: AttendanceActor, targetDat
 export async function createCorrectionRequest(
   actor: AttendanceActor,
   input: {
-    attendanceRecordId: string;
-    requestedCheckIn?: Date | string | null;
-    requestedCheckOut?: Date | string | null;
-    reason: string;
+    attendanceRecordId: string
+    requestedCheckIn?: Date | string | null
+    requestedCheckOut?: Date | string | null
+    reason: string
   }
 ) {
   const record = await prisma.attendanceRecord.findUnique({
@@ -437,25 +451,37 @@ export async function createCorrectionRequest(
         },
       },
     },
-  });
+  })
 
   if (!record) {
-    throw new Error("Attendance record not found");
+    throw new Error("Attendance record not found")
   }
 
   if (record.employee.userId !== actor.id && actor.role !== Role.SYSTEM_ADMIN) {
-    throw new Error("You can only request corrections for your own attendance records");
+    throw new Error(
+      "You can only request corrections for your own attendance records"
+    )
   }
 
   if (!input.reason || !input.reason.trim()) {
-    throw new Error("Correction reason is required");
+    throw new Error("Correction reason is required")
   }
 
-  const requestedCheckIn = input.requestedCheckIn ? new Date(input.requestedCheckIn) : null;
-  const requestedCheckOut = input.requestedCheckOut ? new Date(input.requestedCheckOut) : null;
+  const requestedCheckIn = input.requestedCheckIn
+    ? new Date(input.requestedCheckIn)
+    : null
+  const requestedCheckOut = input.requestedCheckOut
+    ? new Date(input.requestedCheckOut)
+    : null
 
-  if (requestedCheckIn && requestedCheckOut && requestedCheckOut < requestedCheckIn) {
-    throw new Error("Requested checkout cannot be earlier than requested checkin");
+  if (
+    requestedCheckIn &&
+    requestedCheckOut &&
+    requestedCheckOut < requestedCheckIn
+  ) {
+    throw new Error(
+      "Requested checkout cannot be earlier than requested checkin"
+    )
   }
 
   return prisma.$transaction(async (tx) => {
@@ -468,9 +494,9 @@ export async function createCorrectionRequest(
         reason: input.reason.trim(),
         status: CorrectionStatus.PENDING,
       },
-    });
+    })
 
-    const managerUserId = record.employee.manager?.userId;
+    const managerUserId = record.employee.manager?.userId
     if (managerUserId && managerUserId !== actor.id) {
       await notify(
         {
@@ -485,11 +511,11 @@ export async function createCorrectionRequest(
           dedupeKey: `correction_request_${correction.id}`,
         },
         tx
-      );
+      )
     }
 
-    return correction;
-  });
+    return correction
+  })
 }
 
 /**
@@ -522,67 +548,72 @@ export async function decideCorrectionRequest(
         },
         requestedBy: true,
       },
-    });
+    })
 
     if (!correction) {
-      throw new Error("Correction request not found");
+      throw new Error("Correction request not found")
     }
 
     if (correction.status !== CorrectionStatus.PENDING) {
-      throw new Error("Conflict: This correction request has already been reviewed");
+      throw new Error("This correction request has already been reviewed")
     }
 
     // Authorization
-    const isAdmin = actor.role === Role.SYSTEM_ADMIN;
-    let isManager = false;
+    const isAdmin = actor.role === Role.SYSTEM_ADMIN
+    let isManager = false
     if (actor.role === Role.MANAGER) {
       const managerEmp = await tx.employee.findUnique({
         where: { userId: actor.id },
-      });
+      })
       isManager = !!(
         managerEmp &&
         correction.attendanceRecord.employee.managerId === managerEmp.id
-      );
+      )
     }
 
     if (!isAdmin && !isManager) {
-      throw new Error("You do not have permission to review this correction request");
+      throw new Error(
+        "You do not have permission to review this correction request"
+      )
     }
 
-    const original = correction.attendanceRecord;
+    const original = correction.attendanceRecord
 
     if (decision === "APPROVED") {
-      const finalCheckIn = correction.requestedCheckIn || original.checkInAt;
-      const finalCheckOut = correction.requestedCheckOut || original.checkOutAt;
+      const finalCheckIn = correction.requestedCheckIn || original.checkInAt
+      const finalCheckOut = correction.requestedCheckOut || original.checkOutAt
 
-      let workedMinutes = 0;
+      let workedMinutes = 0
       if (finalCheckIn && finalCheckOut) {
-        const ms = finalCheckOut.getTime() - finalCheckIn.getTime();
-        workedMinutes = Math.max(0, Math.floor(ms / 60000) - original.breakMinutes);
+        const ms = finalCheckOut.getTime() - finalCheckIn.getTime()
+        workedMinutes = Math.max(
+          0,
+          Math.floor(ms / 60000) - original.breakMinutes
+        )
       }
 
       // Check lateness and early departure
       const schedule = await tx.workSchedule.findFirst({
         where: { isActive: true },
-      });
+      })
 
-      let isLate = false;
-      let isEarlyDeparture = false;
+      let isLate = false
+      let isEarlyDeparture = false
 
       if (finalCheckIn && schedule?.startTime) {
-        const orgIn = getOrgDateTime(finalCheckIn);
-        const scheduledStartMinutes = parseTimeString(schedule.startTime);
-        const graceMinutes = schedule.graceMinutes ?? 10;
+        const orgIn = getOrgDateTime(finalCheckIn)
+        const scheduledStartMinutes = parseTimeString(schedule.startTime)
+        const graceMinutes = schedule.graceMinutes ?? 10
         if (orgIn.timeMinutes > scheduledStartMinutes + graceMinutes) {
-          isLate = true;
+          isLate = true
         }
       }
 
       if (finalCheckOut && schedule?.endTime) {
-        const orgOut = getOrgDateTime(finalCheckOut);
-        const scheduledEndMinutes = parseTimeString(schedule.endTime);
+        const orgOut = getOrgDateTime(finalCheckOut)
+        const scheduledEndMinutes = parseTimeString(schedule.endTime)
         if (orgOut.timeMinutes < scheduledEndMinutes) {
-          isEarlyDeparture = true;
+          isEarlyDeparture = true
         }
       }
 
@@ -601,7 +632,7 @@ export async function decideCorrectionRequest(
           source: AttendanceSource.CORRECTED,
           correctedFromRecordId: original.id,
         },
-      });
+      })
     }
 
     // Update correction request
@@ -613,18 +644,21 @@ export async function decideCorrectionRequest(
         resolvedAt: new Date(),
         resolutionComment: resolutionComment?.trim() || null,
       },
-    });
+    })
 
     await recordAudit(
       {
         actorUserId: actor.id,
-        action: decision === "APPROVED" ? "attendance.correction_approved" : "attendance.correction_rejected",
+        action:
+          decision === "APPROVED"
+            ? "attendance.correction_approved"
+            : "attendance.correction_rejected",
         resourceType: "AttendanceCorrectionRequest",
         resourceId: correctionId,
         changes: { status: decision, comment: resolutionComment },
       },
       tx
-    );
+    )
 
     await notify(
       {
@@ -639,8 +673,8 @@ export async function decideCorrectionRequest(
         dedupeKey: `correction_decide_${correctionId}_${decision}`,
       },
       tx
-    );
+    )
 
-    return updated;
-  });
+    return updated
+  })
 }

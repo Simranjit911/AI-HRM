@@ -1,27 +1,37 @@
-"use client";
+"use client"
 
-import { useState } from "react";
-import { DocumentIndexingStatus, DocumentVisibility, Role } from "@prisma/client";
-import { toast } from "sonner";
-import { cn } from "cn";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
+import { useState } from "react"
+import {
+  DocumentIndexingStatus,
+  DocumentVisibility,
+  Role,
+} from "@prisma/client"
+import { toast } from "sonner"
+import { cn } from "cn"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Textarea } from "@/components/ui/textarea"
+import { Badge } from "@/components/ui/badge"
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
-} from "@/components/ui/input-group";
+} from "@/components/ui/input-group"
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@/components/ui/select"
 import {
   Empty,
   EmptyContent,
@@ -29,12 +39,12 @@ import {
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
-} from "@/components/ui/empty";
+} from "@/components/ui/empty"
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-} from "@/components/ui/tooltip";
+} from "@/components/ui/tooltip"
 import {
   Dialog,
   DialogContent,
@@ -42,7 +52,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
+} from "@/components/ui/dialog"
 import {
   Table,
   TableBody,
@@ -50,7 +60,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
+} from "@/components/ui/table"
 import {
   FileText,
   Upload,
@@ -61,169 +71,187 @@ import {
   Lock,
   Globe,
   Users,
-} from "lucide-react";
-import { PageHeader } from "@/components/layout/page-header";
+} from "lucide-react"
+import { PageHeader } from "@/components/layout/page-header"
 import {
   uploadDocumentAction,
   replaceDocumentAction,
   deleteDocumentAction,
-} from "./actions";
+} from "./actions"
 
 interface DocumentItem {
-  id: string;
-  title: string;
-  description: string | null;
-  category: string;
-  tags: string[];
-  visibility: DocumentVisibility;
-  ownerUserId: string;
-  indexingStatus?: DocumentIndexingStatus;
-  updatedAt: Date;
+  id: string
+  title: string
+  description: string | null
+  category: string
+  tags: string[]
+  visibility: DocumentVisibility
+  ownerUserId: string
+  indexingStatus?: DocumentIndexingStatus
+  updatedAt: Date
   owner: {
-    name: string;
-    email: string;
-  };
+    name: string
+    email: string
+  }
   versions: Array<{
-    id: string;
-    versionNumber: number;
-    fileName: string;
-    sizeBytes: number;
-    mimeType: string;
-  }>;
+    id: string
+    versionNumber: number
+    fileName: string
+    sizeBytes: number
+    mimeType: string
+  }>
 }
 
 export function DocumentsClient({
   documents,
   currentUser,
 }: {
-  documents: DocumentItem[];
-  currentUser: { id: string; role: Role };
+  documents: DocumentItem[]
+  currentUser: { id: string; role: Role }
 }) {
-  const [search, setSearch] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState("");
-  const [uploadOpen, setUploadOpen] = useState(false);
-  const [replaceTarget, setReplaceTarget] = useState<DocumentItem | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<DocumentItem | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [reindexingId, setReindexingId] = useState<string | null>(null);
+  const [search, setSearch] = useState("")
+  const [selectedCategory, setSelectedCategory] = useState("")
+  const [uploadOpen, setUploadOpen] = useState(false)
+  const [replaceTarget, setReplaceTarget] = useState<DocumentItem | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<DocumentItem | null>(null)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [reindexingId, setReindexingId] = useState<string | null>(null)
 
   const handleReindex = async (docId: string) => {
-    setReindexingId(docId);
+    setReindexingId(docId)
     try {
       const res = await fetch(`/api/documents/${docId}/reindex`, {
         method: "POST",
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to reindex document");
-      toast.success(data.message || "Document reindexed successfully");
-      window.location.reload();
+      })
+      const data = await res.json()
+      if (!res.ok)
+        throw new Error(data.error || "Could not refresh the search index.")
+      toast.success(data.message || "Search index refreshed")
+      window.location.reload()
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : "Reindex error");
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : "Could not refresh the search index."
+      )
     } finally {
-      setReindexingId(null);
+      setReindexingId(null)
     }
-  };
+  }
 
   const getIndexingBadge = (status?: DocumentIndexingStatus) => {
     switch (status) {
       case DocumentIndexingStatus.INDEXED:
         return (
-          <Badge variant="outline" className="text-[10px] border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">
-            INDEXED
+          <Badge
+            variant="outline"
+            className="border-emerald-500/40 bg-emerald-500/10 text-[10px] text-emerald-700 dark:text-emerald-400"
+          >
+            Indexed
           </Badge>
-        );
+        )
       case DocumentIndexingStatus.PENDING:
         return (
-          <Badge variant="outline" className="text-[10px] border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400">
-            PENDING
+          <Badge
+            variant="outline"
+            className="border-amber-500/40 bg-amber-500/10 text-[10px] text-amber-700 dark:text-amber-400"
+          >
+            Pending
           </Badge>
-        );
+        )
       case DocumentIndexingStatus.FAILED:
         return (
-          <Badge variant="outline" className="text-[10px] border-destructive/40 bg-destructive/10 text-destructive">
-            FAILED
+          <Badge
+            variant="outline"
+            className="border-destructive/40 bg-destructive/10 text-[10px] text-destructive"
+          >
+            Failed
           </Badge>
-        );
+        )
       case DocumentIndexingStatus.NOT_INDEXED:
       default:
         return (
-          <Badge variant="outline" className="text-[10px] text-muted-foreground">
-            NOT_INDEXED
+          <Badge
+            variant="outline"
+            className="text-[10px] text-muted-foreground"
+          >
+            Not indexed
           </Badge>
-        );
+        )
     }
-  };
+  }
 
   // Derive unique categories
-  const categories = Array.from(new Set(documents.map((d) => d.category)));
+  const categories = Array.from(new Set(documents.map((d) => d.category)))
 
   const filteredDocs = documents.filter((doc) => {
-    const matchesCategory = !selectedCategory || doc.category === selectedCategory;
-    const q = search.toLowerCase();
+    const matchesCategory =
+      !selectedCategory || doc.category === selectedCategory
+    const q = search.toLowerCase()
     const matchesSearch =
       !search ||
       doc.title.toLowerCase().includes(q) ||
       (doc.description && doc.description.toLowerCase().includes(q)) ||
-      doc.tags.some((t) => t.toLowerCase().includes(q));
-    return matchesCategory && matchesSearch;
-  });
+      doc.tags.some((t) => t.toLowerCase().includes(q))
+    return matchesCategory && matchesSearch
+  })
 
   const handleUpload = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setIsSubmitting(true);
-    const formData = new FormData(e.currentTarget);
+    e.preventDefault()
+    setIsSubmitting(true)
+    const formData = new FormData(e.currentTarget)
 
-    const res = await uploadDocumentAction(undefined, formData);
-    setIsSubmitting(false);
+    const res = await uploadDocumentAction(undefined, formData)
+    setIsSubmitting(false)
 
     if (!res.success) {
-      toast.error(res.error);
+      toast.error(res.error)
     } else {
-      toast.success(res.message);
-      setUploadOpen(false);
+      toast.success(res.message)
+      setUploadOpen(false)
     }
-  };
+  }
 
   const handleReplace = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (!replaceTarget) return;
-    setIsSubmitting(true);
-    const formData = new FormData(e.currentTarget);
-    formData.set("documentId", replaceTarget.id);
+    e.preventDefault()
+    if (!replaceTarget) return
+    setIsSubmitting(true)
+    const formData = new FormData(e.currentTarget)
+    formData.set("documentId", replaceTarget.id)
 
-    const res = await replaceDocumentAction(undefined, formData);
-    setIsSubmitting(false);
+    const res = await replaceDocumentAction(undefined, formData)
+    setIsSubmitting(false)
 
     if (!res.success) {
-      toast.error(res.error);
+      toast.error(res.error)
     } else {
-      toast.success(res.message);
-      setReplaceTarget(null);
+      toast.success(res.message)
+      setReplaceTarget(null)
     }
-  };
+  }
 
   const handleDelete = async () => {
-    if (!deleteTarget) return;
-    setIsSubmitting(true);
-    const formData = new FormData();
-    formData.set("documentId", deleteTarget.id);
+    if (!deleteTarget) return
+    setIsSubmitting(true)
+    const formData = new FormData()
+    formData.set("documentId", deleteTarget.id)
 
-    const res = await deleteDocumentAction(formData);
-    setIsSubmitting(false);
+    const res = await deleteDocumentAction(formData)
+    setIsSubmitting(false)
 
     if (!res.success) {
-      toast.error(res.error);
+      toast.error(res.error)
     } else {
-      toast.success(res.message);
-      setDeleteTarget(null);
+      toast.success(res.message)
+      setDeleteTarget(null)
     }
-  };
+  }
 
   const formatFileSize = (bytes: number) => {
-    if (bytes < 1024) return `${bytes} B`;
-    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-  };
+    if (bytes < 1024) return `${bytes} B`
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+  }
 
   const getVisibilityIcon = (v: DocumentVisibility) => {
     switch (v) {
@@ -235,16 +263,16 @@ export function DocumentsClient({
             </TooltipTrigger>
             <TooltipContent>Visible to all employees</TooltipContent>
           </Tooltip>
-        );
+        )
       case DocumentVisibility.MANAGERS_ADMINS:
         return (
           <Tooltip>
             <TooltipTrigger asChild>
               <Users className="size-3.5 text-blue-500" />
             </TooltipTrigger>
-            <TooltipContent>Visible to managers & admins</TooltipContent>
+            <TooltipContent>Managers and administrators</TooltipContent>
           </Tooltip>
-        );
+        )
       case DocumentVisibility.RESTRICTED:
         return (
           <Tooltip>
@@ -253,16 +281,19 @@ export function DocumentsClient({
             </TooltipTrigger>
             <TooltipContent>Restricted access</TooltipContent>
           </Tooltip>
-        );
+        )
     }
-  };
+  }
 
   const canManage = (doc: DocumentItem) => {
-    return currentUser.role === Role.SYSTEM_ADMIN || doc.ownerUserId === currentUser.id;
-  };
+    return (
+      currentUser.role === Role.SYSTEM_ADMIN ||
+      doc.ownerUserId === currentUser.id
+    )
+  }
 
   const canUpload =
-    currentUser.role === Role.SYSTEM_ADMIN || currentUser.role === Role.MANAGER;
+    currentUser.role === Role.SYSTEM_ADMIN || currentUser.role === Role.MANAGER
 
   return (
     <div className="flex flex-col gap-6">
@@ -274,7 +305,7 @@ export function DocumentsClient({
         {canUpload && (
           <Button onClick={() => setUploadOpen(true)}>
             <Upload data-icon="inline-start" />
-            Upload Document
+            Upload document
           </Button>
         )}
       </PageHeader>
@@ -294,13 +325,17 @@ export function DocumentsClient({
 
         <Select
           value={selectedCategory || "all"}
-          onValueChange={(value) => setSelectedCategory(value === "all" ? "" : value)}
+          onValueChange={(value) =>
+            setSelectedCategory(value === "all" ? "" : value)
+          }
         >
           <SelectTrigger className="w-52">
-            <SelectValue placeholder="All Categories" />
+            <SelectValue placeholder="All categories" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All categories ({documents.length})</SelectItem>
+            <SelectItem value="all">
+              All categories ({documents.length})
+            </SelectItem>
             {categories.map((cat) => (
               <SelectItem key={cat} value={cat}>
                 {cat}
@@ -318,12 +353,10 @@ export function DocumentsClient({
               Documents ({filteredDocs.length})
             </CardTitle>
             <Badge variant="outline" className="font-normal">
-              Private storage
+              Secure storage
             </Badge>
           </div>
-          <CardDescription>
-            Download links expire after 60 seconds.
-          </CardDescription>
+          <CardDescription>Downloads expire after 60 seconds.</CardDescription>
         </CardHeader>
         <CardContent>
           {filteredDocs.length === 0 ? (
@@ -341,7 +374,7 @@ export function DocumentsClient({
                 <EmptyContent>
                   <Button size="sm" onClick={() => setUploadOpen(true)}>
                     <Upload data-icon="inline-start" />
-                    Upload Document
+                    Upload document
                   </Button>
                 </EmptyContent>
               )}
@@ -351,26 +384,28 @@ export function DocumentsClient({
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Document Title</TableHead>
+                    <TableHead>Document</TableHead>
                     <TableHead>Category</TableHead>
                     <TableHead>Version</TableHead>
-                    <TableHead>AI Indexing</TableHead>
+                    <TableHead>AI indexing</TableHead>
                     <TableHead>Size</TableHead>
                     <TableHead>Access</TableHead>
-                    <TableHead>Uploaded By</TableHead>
+                    <TableHead>Uploaded by</TableHead>
                     <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {filteredDocs.map((doc) => {
-                    const latest = doc.versions[0];
+                    const latest = doc.versions[0]
                     return (
                       <TableRow key={doc.id}>
                         <TableCell>
                           <div className="flex flex-col">
-                            <span className="font-medium text-foreground">{doc.title}</span>
+                            <span className="font-medium text-foreground">
+                              {doc.title}
+                            </span>
                             {doc.description && (
-                              <span className="text-xs text-muted-foreground truncate max-w-xs">
+                              <span className="max-w-xs truncate text-xs text-muted-foreground">
                                 {doc.description}
                               </span>
                             )}
@@ -389,11 +424,14 @@ export function DocumentsClient({
                           </div>
                         </TableCell>
                         <TableCell>
-                          <Badge variant="outline" className="text-xs font-normal">
+                          <Badge
+                            variant="outline"
+                            className="text-xs font-normal"
+                          >
                             {doc.category}
                           </Badge>
                         </TableCell>
-                        <TableCell className="text-xs font-mono">
+                        <TableCell className="font-mono text-xs">
                           v{latest?.versionNumber || 1}
                         </TableCell>
                         <TableCell>
@@ -428,13 +466,18 @@ export function DocumentsClient({
                                     <RefreshCw
                                       className={cn(
                                         "size-3.5",
-                                        reindexingId === doc.id && "animate-spin text-primary"
+                                        reindexingId === doc.id &&
+                                          "animate-spin text-primary"
                                       )}
                                     />
-                                    <span className="sr-only">Reindex</span>
+                                    <span className="sr-only">
+                                      Refresh search index
+                                    </span>
                                   </Button>
                                 </TooltipTrigger>
-                                <TooltipContent>Rebuild AI search index</TooltipContent>
+                                <TooltipContent>
+                                  Refresh AI search index
+                                </TooltipContent>
                               </Tooltip>
                             )}
 
@@ -463,7 +506,9 @@ export function DocumentsClient({
                                       <RefreshCw />
                                     </Button>
                                   </TooltipTrigger>
-                                  <TooltipContent>Upload new version</TooltipContent>
+                                  <TooltipContent>
+                                    Upload new version
+                                  </TooltipContent>
                                 </Tooltip>
                                 <Tooltip>
                                   <TooltipTrigger asChild>
@@ -477,14 +522,16 @@ export function DocumentsClient({
                                       <Trash2 />
                                     </Button>
                                   </TooltipTrigger>
-                                  <TooltipContent>Delete document</TooltipContent>
+                                  <TooltipContent>
+                                    Delete document
+                                  </TooltipContent>
                                 </Tooltip>
                               </>
                             )}
                           </div>
                         </TableCell>
                       </TableRow>
-                    );
+                    )
                   })}
                 </TableBody>
               </Table>
@@ -498,7 +545,7 @@ export function DocumentsClient({
         <DialogContent className="sm:max-w-md">
           <form onSubmit={handleUpload}>
             <DialogHeader>
-              <DialogTitle>Upload Document</DialogTitle>
+              <DialogTitle>Upload document</DialogTitle>
               <DialogDescription>
                 Upload a PDF, DOCX, or TXT file up to 20 MB.
               </DialogDescription>
@@ -517,7 +564,7 @@ export function DocumentsClient({
               </div>
 
               <div className="flex flex-col gap-2">
-                <Label htmlFor="upload-title">Document Title</Label>
+                <Label htmlFor="upload-title">Document title</Label>
                 <Input
                   id="upload-title"
                   name="title"
@@ -561,7 +608,7 @@ export function DocumentsClient({
               </div>
 
               <div className="flex flex-col gap-2">
-                <Label htmlFor="upload-tags">Tags (Comma-separated)</Label>
+                <Label htmlFor="upload-tags">Tags (comma-separated)</Label>
                 <Input
                   id="upload-tags"
                   name="tags"
@@ -570,7 +617,7 @@ export function DocumentsClient({
               </div>
 
               <div className="flex flex-col gap-2">
-                <Label htmlFor="upload-desc">Description (Optional)</Label>
+                <Label htmlFor="upload-desc">Description (optional)</Label>
                 <Textarea
                   id="upload-desc"
                   name="description"
@@ -590,7 +637,7 @@ export function DocumentsClient({
                 Cancel
               </Button>
               <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting ? "Uploading..." : "Upload Document"}
+                {isSubmitting ? "Uploading..." : "Upload document"}
               </Button>
             </DialogFooter>
           </form>
@@ -598,21 +645,25 @@ export function DocumentsClient({
       </Dialog>
 
       {/* Replace Version Dialog */}
-      <Dialog open={!!replaceTarget} onOpenChange={(open) => !open && setReplaceTarget(null)}>
+      <Dialog
+        open={!!replaceTarget}
+        onOpenChange={(open) => !open && setReplaceTarget(null)}
+      >
         <DialogContent>
           {replaceTarget && (
             <form onSubmit={handleReplace}>
               <DialogHeader>
                 <DialogTitle>Upload new version</DialogTitle>
                 <DialogDescription>
-                  Replace the current file for <strong>{replaceTarget.title}</strong>.
-                  Previous versions are retained.
+                  Replace the current file for{" "}
+                  <strong>{replaceTarget.title}</strong>. Previous versions are
+                  retained.
                 </DialogDescription>
               </DialogHeader>
 
               <div className="flex flex-col gap-4 py-4">
                 <div className="flex flex-col gap-2">
-                  <Label htmlFor="replace-file">Select Updated File</Label>
+                  <Label htmlFor="replace-file">Select updated file</Label>
                   <Input
                     id="replace-file"
                     name="file"
@@ -633,7 +684,7 @@ export function DocumentsClient({
                   Cancel
                 </Button>
                 <Button type="submit" disabled={isSubmitting}>
-                  {isSubmitting ? "Uploading..." : "Upload Version"}
+                  {isSubmitting ? "Uploading..." : "Upload version"}
                 </Button>
               </DialogFooter>
             </form>
@@ -642,19 +693,22 @@ export function DocumentsClient({
       </Dialog>
 
       {/* Delete Dialog */}
-      <Dialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>
+      <Dialog
+        open={!!deleteTarget}
+        onOpenChange={(open) => !open && setDeleteTarget(null)}
+      >
         <DialogContent>
           {deleteTarget && (
             <div>
               <DialogHeader>
-                <DialogTitle>Delete Document</DialogTitle>
+                <DialogTitle>Delete document</DialogTitle>
                 <DialogDescription>
                   Delete <strong>{deleteTarget.title}</strong>?
                 </DialogDescription>
               </DialogHeader>
               <div className="py-4 text-sm text-muted-foreground">
-                The document will be removed from employee view. File versions and download
-                history are retained for audit.
+                The document will be removed from employee view. File versions
+                and download history are retained for audit.
               </div>
               <DialogFooter>
                 <Button
@@ -669,7 +723,7 @@ export function DocumentsClient({
                   onClick={handleDelete}
                   disabled={isSubmitting}
                 >
-                  {isSubmitting ? "Deleting..." : "Delete Document"}
+                  {isSubmitting ? "Deleting..." : "Delete document"}
                 </Button>
               </DialogFooter>
             </div>
@@ -677,5 +731,5 @@ export function DocumentsClient({
         </DialogContent>
       </Dialog>
     </div>
-  );
+  )
 }

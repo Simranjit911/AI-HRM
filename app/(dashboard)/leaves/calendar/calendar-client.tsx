@@ -1,24 +1,24 @@
-"use client";
+"use client"
 
-import { PageHeader } from "@/components/layout/page-header";
+import { PageHeader } from "@/components/layout/page-header"
 import {
   TeamCalendarCard,
   type TeamLeaveEvent,
-} from "@/components/dashboard/team-leave-calendar";
+} from "@/components/dashboard/team-leave-calendar"
 
 export function LeaveCalendarClient({
   events,
   initialMonth,
   initialYear,
 }: {
-  events: TeamLeaveEvent[];
-  initialMonth: number;
-  initialYear: number;
+  events: TeamLeaveEvent[]
+  initialMonth: number
+  initialYear: number
 }) {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Team Leave Calendar"
+        title="Team leave calendar"
         description="View approved and pending leave for your organization."
         pageKey="leave-calendar"
       />
@@ -30,5 +30,5 @@ export function LeaveCalendarClient({
         description="Approved and pending leave for the selected month."
       />
     </div>
-  );
+  )
 }

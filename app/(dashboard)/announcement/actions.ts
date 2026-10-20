@@ -1,32 +1,34 @@
-"use server";
+"use server"
 
-import { revalidatePath } from "next/cache";
-import { AnnouncementAudience, Role } from "@prisma/client";
-import { assertRole } from "@/lib/auth/session";
+import { revalidatePath } from "next/cache"
+import { AnnouncementAudience, Role } from "@prisma/client"
+import { assertRole } from "@/lib/auth/session"
 import {
   createAnnouncement,
   updateAnnouncement,
   setAnnouncementActive,
-} from "@/lib/services/announcement-service";
-import { ActionResult, fail, ok } from "@/lib/action-result";
+} from "@/lib/services/announcement-service"
+import { ActionResult, fail, ok } from "@/lib/action-result"
 
-const AUDIENCES = new Set<string>(Object.values(AnnouncementAudience));
+const AUDIENCES = new Set<string>(Object.values(AnnouncementAudience))
 
-function parseAudience(value: FormDataEntryValue | null): AnnouncementAudience | undefined {
-  const raw = typeof value === "string" ? value.trim() : "";
-  return AUDIENCES.has(raw) ? (raw as AnnouncementAudience) : undefined;
+function parseAudience(
+  value: FormDataEntryValue | null
+): AnnouncementAudience | undefined {
+  const raw = typeof value === "string" ? value.trim() : ""
+  return AUDIENCES.has(raw) ? (raw as AnnouncementAudience) : undefined
 }
 
 function parseExpiresAt(value: FormDataEntryValue | null): Date | null {
-  const raw = typeof value === "string" ? value.trim() : "";
-  if (!raw) return null;
-  return new Date(`${raw}T23:59:59Z`);
+  const raw = typeof value === "string" ? value.trim() : ""
+  if (!raw) return null
+  return new Date(`${raw}T23:59:59Z`)
 }
 
 function revalidateAnnouncementPaths() {
-  revalidatePath("/announcement");
-  revalidatePath("/dashboard");
-  revalidatePath("/notifications");
+  revalidatePath("/announcement")
+  revalidatePath("/dashboard")
+  revalidatePath("/notifications")
 }
 
 export async function createAnnouncementAction(
@@ -34,12 +36,12 @@ export async function createAnnouncementAction(
   formData: FormData
 ): Promise<ActionResult> {
   try {
-    const actor = await assertRole(Role.MANAGER, Role.SYSTEM_ADMIN);
+    const actor = await assertRole(Role.MANAGER, Role.SYSTEM_ADMIN)
 
-    const title = String(formData.get("title") ?? "").trim();
-    const body = String(formData.get("body") ?? "").trim();
+    const title = String(formData.get("title") ?? "").trim()
+    const body = String(formData.get("body") ?? "").trim()
     if (!title || !body) {
-      return fail("Title and message are required");
+      return fail("Enter a title and message.")
     }
 
     await createAnnouncement(actor, {
@@ -48,29 +50,31 @@ export async function createAnnouncementAction(
       audience: parseAudience(formData.get("audience")),
       departmentId: (formData.get("departmentId") as string) || null,
       expiresAt: parseExpiresAt(formData.get("expiresAt")),
-    });
+    })
 
-    revalidateAnnouncementPaths();
-    return ok(undefined, "Announcement published successfully");
+    revalidateAnnouncementPaths()
+    return ok(undefined, "Announcement published")
   } catch (error: unknown) {
     return fail(
-      error instanceof Error ? error.message : "Failed to publish announcement"
-    );
+      error instanceof Error ? error.message : "Could not publish announcement."
+    )
   }
 }
 
-export async function updateAnnouncementAction(formData: FormData): Promise<ActionResult> {
+export async function updateAnnouncementAction(
+  formData: FormData
+): Promise<ActionResult> {
   try {
-    const actor = await assertRole(Role.MANAGER, Role.SYSTEM_ADMIN);
-    const id = String(formData.get("id") ?? "").trim();
+    const actor = await assertRole(Role.MANAGER, Role.SYSTEM_ADMIN)
+    const id = String(formData.get("id") ?? "").trim()
     if (!id) {
-      return fail("Missing announcement ID");
+      return fail("Select an announcement.")
     }
 
-    const title = String(formData.get("title") ?? "").trim();
-    const body = String(formData.get("body") ?? "").trim();
+    const title = String(formData.get("title") ?? "").trim()
+    const body = String(formData.get("body") ?? "").trim()
     if (!title || !body) {
-      return fail("Title and message are required");
+      return fail("Enter a title and message.")
     }
 
     await updateAnnouncement(actor, id, {
@@ -79,39 +83,39 @@ export async function updateAnnouncementAction(formData: FormData): Promise<Acti
       audience: parseAudience(formData.get("audience")),
       departmentId: (formData.get("departmentId") as string) || null,
       expiresAt: parseExpiresAt(formData.get("expiresAt")),
-    });
+    })
 
-    revalidateAnnouncementPaths();
-    return ok(undefined, "Announcement updated successfully");
+    revalidateAnnouncementPaths()
+    return ok(undefined, "Announcement updated")
   } catch (error: unknown) {
     return fail(
-      error instanceof Error ? error.message : "Failed to update announcement"
-    );
+      error instanceof Error ? error.message : "Could not update announcement."
+    )
   }
 }
 
-export async function setAnnouncementActiveAction(formData: FormData): Promise<ActionResult> {
+export async function setAnnouncementActiveAction(
+  formData: FormData
+): Promise<ActionResult> {
   try {
-    const actor = await assertRole(Role.MANAGER, Role.SYSTEM_ADMIN);
-    const id = String(formData.get("id") ?? "").trim();
-    const isActive = String(formData.get("isActive") ?? "") === "true";
+    const actor = await assertRole(Role.MANAGER, Role.SYSTEM_ADMIN)
+    const id = String(formData.get("id") ?? "").trim()
+    const isActive = String(formData.get("isActive") ?? "") === "true"
 
     if (!id) {
-      return fail("Missing announcement ID");
+      return fail("Select an announcement.")
     }
 
-    await setAnnouncementActive(actor, id, isActive);
+    await setAnnouncementActive(actor, id, isActive)
 
-    revalidateAnnouncementPaths();
+    revalidateAnnouncementPaths()
     return ok(
       undefined,
       isActive ? "Announcement restored" : "Announcement archived"
-    );
+    )
   } catch (error: unknown) {
     return fail(
-      error instanceof Error
-        ? error.message
-        : "Failed to update announcement status"
-    );
+      error instanceof Error ? error.message : "Could not update announcement."
+    )
   }
 }

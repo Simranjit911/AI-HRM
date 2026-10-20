@@ -1,11 +1,11 @@
-"use client";
+"use client"
 
-import { useState } from "react";
-import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { useState } from "react"
+import { toast } from "sonner"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Textarea } from "@/components/ui/textarea"
 import {
   Dialog,
   DialogContent,
@@ -13,7 +13,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
+} from "@/components/ui/dialog"
 import {
   Table,
   TableBody,
@@ -21,9 +21,9 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+} from "@/components/ui/table"
+import { Badge } from "@/components/ui/badge"
+import { Alert, AlertDescription } from "@/components/ui/alert"
 import {
   Empty,
   EmptyContent,
@@ -31,88 +31,101 @@ import {
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
-} from "@/components/ui/empty";
+} from "@/components/ui/empty"
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-} from "@/components/ui/tooltip";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Building2, CircleAlert, Plus, Pencil, Trash2, Users } from "lucide-react";
-import { PageHeader } from "@/components/layout/page-header";
+} from "@/components/ui/tooltip"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
+import {
+  Building2,
+  CircleAlert,
+  Plus,
+  Pencil,
+  Trash2,
+  Users,
+} from "lucide-react"
+import { PageHeader } from "@/components/layout/page-header"
 import {
   createDepartmentAction,
   updateDepartmentAction,
   deleteDepartmentAction,
-} from "./actions";
+} from "./actions"
 
 interface DepartmentItem {
-  id: string;
-  name: string;
-  description: string | null;
-  createdAt: Date;
+  id: string
+  name: string
+  description: string | null
+  createdAt: Date
   _count: {
-    employees: number;
-  };
+    employees: number
+  }
 }
 
 export function DepartmentClient({
   departments,
 }: {
-  departments: DepartmentItem[];
+  departments: DepartmentItem[]
 }) {
-  const [createOpen, setCreateOpen] = useState(false);
-  const [editDept, setEditDept] = useState<DepartmentItem | null>(null);
-  const [deleteDept, setDeleteDept] = useState<DepartmentItem | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false)
+  const [editDept, setEditDept] = useState<DepartmentItem | null>(null)
+  const [deleteDept, setDeleteDept] = useState<DepartmentItem | null>(null)
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
   const handleCreate = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setIsSubmitting(true);
-    const formData = new FormData(e.currentTarget);
-    const res = await createDepartmentAction(undefined, formData);
-    setIsSubmitting(false);
+    e.preventDefault()
+    setIsSubmitting(true)
+    const formData = new FormData(e.currentTarget)
+    const res = await createDepartmentAction(undefined, formData)
+    setIsSubmitting(false)
 
     if (!res.success) {
-      toast.error(res.error);
+      toast.error(res.error)
     } else {
-      toast.success(res.message || "Department created");
-      setCreateOpen(false);
+      toast.success(res.message || "Department created")
+      setCreateOpen(false)
     }
-  };
+  }
 
   const handleUpdate = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (!editDept) return;
-    setIsSubmitting(true);
-    const formData = new FormData(e.currentTarget);
-    formData.set("id", editDept.id);
-    const res = await updateDepartmentAction(undefined, formData);
-    setIsSubmitting(false);
+    e.preventDefault()
+    if (!editDept) return
+    setIsSubmitting(true)
+    const formData = new FormData(e.currentTarget)
+    formData.set("id", editDept.id)
+    const res = await updateDepartmentAction(undefined, formData)
+    setIsSubmitting(false)
 
     if (!res.success) {
-      toast.error(res.error);
+      toast.error(res.error)
     } else {
-      toast.success(res.message || "Department updated");
-      setEditDept(null);
+      toast.success(res.message || "Department updated")
+      setEditDept(null)
     }
-  };
+  }
 
   const handleDelete = async () => {
-    if (!deleteDept) return;
-    setIsSubmitting(true);
-    const formData = new FormData();
-    formData.set("id", deleteDept.id);
-    const res = await deleteDepartmentAction(formData);
-    setIsSubmitting(false);
+    if (!deleteDept) return
+    setIsSubmitting(true)
+    const formData = new FormData()
+    formData.set("id", deleteDept.id)
+    const res = await deleteDepartmentAction(formData)
+    setIsSubmitting(false)
 
     if (!res.success) {
-      toast.error(res.error);
+      toast.error(res.error)
     } else {
-      toast.success(res.message || "Department deleted");
-      setDeleteDept(null);
+      toast.success(res.message || "Department deleted")
+      setDeleteDept(null)
     }
-  };
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -123,7 +136,7 @@ export function DepartmentClient({
       >
         <Button size="lg" onClick={() => setCreateOpen(true)}>
           <Plus data-icon="inline-start" />
-          Add Department
+          Add department
         </Button>
       </PageHeader>
 
@@ -152,7 +165,7 @@ export function DepartmentClient({
               <EmptyContent>
                 <Button size="sm" onClick={() => setCreateOpen(true)}>
                   <Plus data-icon="inline-start" />
-                  Create Department
+                  Create department
                 </Button>
               </EmptyContent>
             </Empty>
@@ -161,7 +174,7 @@ export function DepartmentClient({
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Department Name</TableHead>
+                    <TableHead>Department</TableHead>
                     <TableHead>Description</TableHead>
                     <TableHead>Employees</TableHead>
                     <TableHead className="text-right">Actions</TableHead>
@@ -173,7 +186,7 @@ export function DepartmentClient({
                       <TableCell className="font-medium text-foreground">
                         {dept.name}
                       </TableCell>
-                      <TableCell className="text-muted-foreground max-w-md truncate">
+                      <TableCell className="max-w-md truncate text-muted-foreground">
                         {dept.description || "—"}
                       </TableCell>
                       <TableCell>
@@ -227,14 +240,14 @@ export function DepartmentClient({
         <DialogContent>
           <form onSubmit={handleCreate}>
             <DialogHeader>
-              <DialogTitle>Create Department</DialogTitle>
+              <DialogTitle>Create department</DialogTitle>
               <DialogDescription>
                 Create a department to organize employees by function or team.
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-4 py-4">
               <div className="space-y-2">
-                <Label htmlFor="create-name">Department Name</Label>
+                <Label htmlFor="create-name">Department name</Label>
                 <Input
                   id="create-name"
                   name="name"
@@ -243,7 +256,7 @@ export function DepartmentClient({
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="create-desc">Description (Optional)</Label>
+                <Label htmlFor="create-desc">Description (optional)</Label>
                 <Textarea
                   id="create-desc"
                   name="description"
@@ -262,7 +275,7 @@ export function DepartmentClient({
                 Cancel
               </Button>
               <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting ? "Creating..." : "Create Department"}
+                {isSubmitting ? "Creating..." : "Create department"}
               </Button>
             </DialogFooter>
           </form>
@@ -270,19 +283,22 @@ export function DepartmentClient({
       </Dialog>
 
       {/* Edit Dialog */}
-      <Dialog open={!!editDept} onOpenChange={(open) => !open && setEditDept(null)}>
+      <Dialog
+        open={!!editDept}
+        onOpenChange={(open) => !open && setEditDept(null)}
+      >
         <DialogContent>
           {editDept && (
             <form onSubmit={handleUpdate}>
               <DialogHeader>
-                <DialogTitle>Edit Department</DialogTitle>
+                <DialogTitle>Edit department</DialogTitle>
                 <DialogDescription>
                   Update department details for {editDept.name}.
                 </DialogDescription>
               </DialogHeader>
               <div className="space-y-4 py-4">
                 <div className="space-y-2">
-                  <Label htmlFor="edit-name">Department Name</Label>
+                  <Label htmlFor="edit-name">Department name</Label>
                   <Input
                     id="edit-name"
                     name="name"
@@ -291,7 +307,7 @@ export function DepartmentClient({
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="edit-desc">Description (Optional)</Label>
+                  <Label htmlFor="edit-desc">Description (optional)</Label>
                   <Textarea
                     id="edit-desc"
                     name="description"
@@ -310,7 +326,7 @@ export function DepartmentClient({
                   Cancel
                 </Button>
                 <Button type="submit" disabled={isSubmitting}>
-                  {isSubmitting ? "Saving..." : "Save Changes"}
+                  {isSubmitting ? "Saving..." : "Save changes"}
                 </Button>
               </DialogFooter>
             </form>
@@ -319,14 +335,18 @@ export function DepartmentClient({
       </Dialog>
 
       {/* Delete Confirmation Dialog */}
-      <Dialog open={!!deleteDept} onOpenChange={(open) => !open && setDeleteDept(null)}>
+      <Dialog
+        open={!!deleteDept}
+        onOpenChange={(open) => !open && setDeleteDept(null)}
+      >
         <DialogContent>
           {deleteDept && (
             <div>
               <DialogHeader>
-                <DialogTitle>Delete Department</DialogTitle>
+                <DialogTitle>Delete department</DialogTitle>
                 <DialogDescription>
-                  Are you sure you want to delete <strong>{deleteDept.name}</strong>?
+                  Are you sure you want to delete{" "}
+                  <strong>{deleteDept.name}</strong>?
                 </DialogDescription>
               </DialogHeader>
 
@@ -334,9 +354,12 @@ export function DepartmentClient({
                 <Alert variant="destructive" className="my-4">
                   <CircleAlert />
                   <AlertDescription>
-                    This department has <strong>{deleteDept._count.employees}</strong>{" "}
-                    {deleteDept._count.employees === 1 ? "employee" : "employees"} assigned.
-                    Reassign them before deleting the department.
+                    This department has{" "}
+                    <strong>{deleteDept._count.employees}</strong>{" "}
+                    {deleteDept._count.employees === 1
+                      ? "employee"
+                      : "employees"}{" "}
+                    assigned. Reassign them before deleting the department.
                   </AlertDescription>
                 </Alert>
               ) : (
@@ -358,7 +381,7 @@ export function DepartmentClient({
                   onClick={handleDelete}
                   disabled={isSubmitting || deleteDept._count.employees > 0}
                 >
-                  {isSubmitting ? "Deleting..." : "Delete Department"}
+                  {isSubmitting ? "Deleting..." : "Delete department"}
                 </Button>
               </DialogFooter>
             </div>
@@ -366,5 +389,5 @@ export function DepartmentClient({
         </DialogContent>
       </Dialog>
     </div>
-  );
+  )
 }

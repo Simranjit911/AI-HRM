@@ -1,24 +1,27 @@
-"use client";
+"use client"
 
-import { useActionState, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import { acceptInviteAction } from "@/app/(auth)/actions";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { CircleAlert, Eye, EyeOff, Loader2 } from "lucide-react";
+import { useActionState, useEffect, useState } from "react"
+import { useRouter } from "next/navigation"
+import { acceptInviteAction } from "@/app/(auth)/actions"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Alert, AlertDescription } from "@/components/ui/alert"
+import { CircleAlert, Eye, EyeOff, Loader2 } from "lucide-react"
 
 export function AcceptInviteForm({ token }: { token: string }) {
-  const router = useRouter();
-  const [state, formAction, isPending] = useActionState(acceptInviteAction, undefined);
-  const [showPassword, setShowPassword] = useState(false);
+  const router = useRouter()
+  const [state, formAction, isPending] = useActionState(
+    acceptInviteAction,
+    undefined
+  )
+  const [showPassword, setShowPassword] = useState(false)
 
   useEffect(() => {
     if (state?.success) {
-      router.push("/login?invited=1");
+      router.push("/login?invited=1")
     }
-  }, [state?.success, router]);
+  }, [state?.success, router])
 
   return (
     <form action={formAction} className="grid gap-4">
@@ -82,5 +85,5 @@ export function AcceptInviteForm({ token }: { token: string }) {
         )}
       </Button>
     </form>
-  );
+  )
 }

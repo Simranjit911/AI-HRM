@@ -1,6 +1,6 @@
-"use client";
+"use client"
 
-import Link from "next/link";
+import Link from "next/link"
 import {
   Activity,
   AlertTriangle,
@@ -19,7 +19,7 @@ import {
   UserCheck,
   Users,
   type LucideIcon,
-} from "lucide-react";
+} from "lucide-react"
 import {
   Card,
   CardContent,
@@ -27,9 +27,9 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+} from "@/components/ui/card"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import {
   ChartConfig,
   ChartContainer,
@@ -37,30 +37,27 @@ import {
   ChartLegendContent,
   ChartTooltip,
   ChartTooltipContent,
-} from "@/components/ui/chart";
+} from "@/components/ui/chart"
 import {
   Empty,
   EmptyDescription,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
-} from "@/components/ui/empty";
-import { PageHeader } from "@/components/layout/page-header";
-import { StatCard } from "./stat-card";
-import { AnnouncementsCard, type DashboardAnnouncement } from "./announcements-card";
-import { TeamCalendarCard, type TeamLeaveEvent } from "./team-leave-calendar";
+} from "@/components/ui/empty"
+import { PageHeader } from "@/components/layout/page-header"
+import { StatCard } from "./stat-card"
+import {
+  AnnouncementsCard,
+  type DashboardAnnouncement,
+} from "./announcements-card"
+import { TeamCalendarCard, type TeamLeaveEvent } from "./team-leave-calendar"
 import type {
   AdminAttendanceData,
   AdminHRAnalyticsData,
   RecentAuditActivityItem,
-} from "@/lib/services/dashboard-service";
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  XAxis,
-  YAxis,
-} from "recharts";
+} from "@/lib/services/dashboard-service"
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts"
 
 const attendanceChartConfig = {
   onTime: {
@@ -71,7 +68,7 @@ const attendanceChartConfig = {
     label: "Late arrival",
     color: "var(--chart-4)",
   },
-} satisfies ChartConfig;
+} satisfies ChartConfig
 
 const leaveTrendsChartConfig = {
   approved: {
@@ -86,30 +83,30 @@ const leaveTrendsChartConfig = {
     label: "Rejected / cancelled",
     color: "var(--chart-5)",
   },
-} satisfies ChartConfig;
+} satisfies ChartConfig
 
-const ADMIN_SHORTCUTS: Array<{ href: string; label: string; icon: LucideIcon }> = [
+const ADMIN_SHORTCUTS: Array<{
+  href: string
+  label: string
+  icon: LucideIcon
+}> = [
   { href: "/employees", label: "Employees", icon: Users },
   { href: "/departments", label: "Departments", icon: Building2 },
   { href: "/leaves/approvals", label: "Approval queue", icon: CalendarClock },
   { href: "/attendance", label: "Attendance", icon: Clock },
   { href: "/announcement", label: "Announcements", icon: Megaphone },
   { href: "/documents", label: "Documents", icon: FileText },
-];
+]
 
 interface AdminHRAnalyticsDashboardProps {
-  user: {
-    id: string;
-    name: string;
-  };
-  analytics: AdminHRAnalyticsData;
-  attendanceOverview: AdminAttendanceData;
-  announcements: DashboardAnnouncement[];
-  auditActivity: RecentAuditActivityItem[];
-  calMonth: number;
-  calYear: number;
-  calEvents: TeamLeaveEvent[];
-  todayIso: string;
+  analytics: AdminHRAnalyticsData
+  attendanceOverview: AdminAttendanceData
+  announcements: DashboardAnnouncement[]
+  auditActivity: RecentAuditActivityItem[]
+  calMonth: number
+  calYear: number
+  calEvents: TeamLeaveEvent[]
+  todayIso: string
 }
 
 function formatDateOnly(
@@ -119,22 +116,21 @@ function formatDateOnly(
   return new Date(`${value}T00:00:00Z`).toLocaleDateString(undefined, {
     ...options,
     timeZone: "UTC",
-  });
+  })
 }
 
 function formatRange(startDate: string, endDate: string): string {
-  if (startDate === endDate) return formatDateOnly(startDate);
-  return `${formatDateOnly(startDate)} – ${formatDateOnly(endDate)}`;
+  if (startDate === endDate) return formatDateOnly(startDate)
+  return `${formatDateOnly(startDate)} – ${formatDateOnly(endDate)}`
 }
 
 function formatAction(action: string): string {
   return action
     .replace(/[._]/g, " ")
-    .replace(/\b\w/g, (character) => character.toUpperCase());
+    .replace(/\b\w/g, (character) => character.toUpperCase())
 }
 
 export function AdminHRAnalyticsDashboard({
-  user,
   analytics,
   attendanceOverview,
   announcements,
@@ -144,35 +140,41 @@ export function AdminHRAnalyticsDashboard({
   calEvents,
   todayIso,
 }: AdminHRAnalyticsDashboardProps) {
-  const { kpis, timeContext, attendance7Days, leaveTrends30Days, pendingApprovals, upcomingHolidays } =
-    analytics;
-  const { stats, records } = attendanceOverview;
+  const {
+    kpis,
+    timeContext,
+    attendance7Days,
+    leaveTrends30Days,
+    pendingApprovals,
+    upcomingHolidays,
+  } = analytics
+  const { stats, records } = attendanceOverview
 
-  const lateExceptionCount = records.filter((record) => record.isLate).length;
+  const lateExceptionCount = records.filter((record) => record.isLate).length
   const missingCheckoutCount = records.filter(
     (record) => record.status === "MISSING_CHECKOUT"
-  ).length;
+  ).length
   const exceptions = records.filter(
     (record) => record.isLate || record.status === "MISSING_CHECKOUT"
-  );
+  )
 
   const attendance7DayTotal = attendance7Days.reduce(
     (total, day) => total + day.totalPresent,
     0
-  );
+  )
   const leave30DayTotal = leaveTrends30Days.reduce(
     (total, bucket) => total + bucket.total,
     0
-  );
+  )
   const approved30DayTotal = leaveTrends30Days.reduce(
     (total, bucket) => total + bucket.approved,
     0
-  );
+  )
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Administrator Dashboard"
+        title="Administrator dashboard"
         description={
           <>
             Organization overview for{" "}
@@ -200,9 +202,15 @@ export function AdminHRAnalyticsDashboard({
               ) : (
                 <>
                   {kpis.totalEmployees.monthDelta >= 0 ? (
-                    <TrendingUp className="mr-1 inline size-3" aria-hidden="true" />
+                    <TrendingUp
+                      className="mr-1 inline size-3"
+                      aria-hidden="true"
+                    />
                   ) : (
-                    <TrendingDown className="mr-1 inline size-3" aria-hidden="true" />
+                    <TrendingDown
+                      className="mr-1 inline size-3"
+                      aria-hidden="true"
+                    />
                   )}
                   {kpis.totalEmployees.monthDelta >= 0 ? "+" : ""}
                   {kpis.totalEmployees.monthDelta} this month
@@ -294,7 +302,8 @@ export function AdminHRAnalyticsDashboard({
                   No attendance records yet
                 </p>
                 <p className="mt-1 max-w-xs text-xs text-muted-foreground">
-                  Check-ins will appear here as employees record their attendance.
+                  Check-ins will appear here as employees record their
+                  attendance.
                 </p>
                 <Button asChild variant="outline" size="sm" className="mt-3">
                   <Link href="/attendance">Open attendance</Link>
@@ -353,7 +362,10 @@ export function AdminHRAnalyticsDashboard({
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
                 <CardTitle className="flex items-center gap-2 text-base font-semibold">
-                  <CalendarDays className="size-4 text-primary" aria-hidden="true" />
+                  <CalendarDays
+                    className="size-4 text-primary"
+                    aria-hidden="true"
+                  />
                   Leave outcomes
                 </CardTitle>
                 <CardDescription className="text-xs">
@@ -361,7 +373,8 @@ export function AdminHRAnalyticsDashboard({
                 </CardDescription>
               </div>
               <Badge variant="secondary" className="tabular-nums">
-                {leave30DayTotal} {leave30DayTotal === 1 ? "request" : "requests"}
+                {leave30DayTotal}{" "}
+                {leave30DayTotal === 1 ? "request" : "requests"}
               </Badge>
             </div>
           </CardHeader>
@@ -445,7 +458,10 @@ export function AdminHRAnalyticsDashboard({
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <div>
               <CardTitle className="flex items-center gap-2 text-base font-semibold">
-                <CalendarClock className="size-4 text-primary" aria-hidden="true" />
+                <CalendarClock
+                  className="size-4 text-primary"
+                  aria-hidden="true"
+                />
                 Approval queue
               </CardTitle>
               <CardDescription className="text-xs">
@@ -508,7 +524,8 @@ export function AdminHRAnalyticsDashboard({
           </CardContent>
           <CardFooter className="border-t border-border/60 bg-muted/10 px-4 py-2.5">
             <span className="text-[11px] text-muted-foreground">
-              Showing {pendingApprovals.length} of {kpis.pendingApprovals.count} pending requests
+              Showing {pendingApprovals.length} of {kpis.pendingApprovals.count}{" "}
+              pending requests
             </span>
           </CardFooter>
         </Card>
@@ -518,14 +535,22 @@ export function AdminHRAnalyticsDashboard({
             <CardHeader className="flex flex-row items-center justify-between pb-2">
               <div>
                 <CardTitle className="flex items-center gap-2 text-base font-semibold">
-                  <AlertTriangle className="size-4 text-primary" aria-hidden="true" />
+                  <AlertTriangle
+                    className="size-4 text-primary"
+                    aria-hidden="true"
+                  />
                   Today&apos;s exceptions
                 </CardTitle>
                 <CardDescription className="text-xs">
                   Late arrivals and missing checkouts
                 </CardDescription>
               </div>
-              <Button asChild variant="ghost" size="sm" className="h-7 px-2 text-xs">
+              <Button
+                asChild
+                variant="ghost"
+                size="sm"
+                className="h-7 px-2 text-xs"
+              >
                 <Link href="/attendance">Open</Link>
               </Button>
             </CardHeader>
@@ -578,14 +603,22 @@ export function AdminHRAnalyticsDashboard({
             <CardHeader className="flex flex-row items-center justify-between pb-2">
               <div>
                 <CardTitle className="flex items-center gap-2 text-base font-semibold">
-                  <CalendarDays className="size-4 text-primary" aria-hidden="true" />
+                  <CalendarDays
+                    className="size-4 text-primary"
+                    aria-hidden="true"
+                  />
                   Upcoming holidays
                 </CardTitle>
                 <CardDescription className="text-xs">
                   Configured non-working days
                 </CardDescription>
               </div>
-              <Button asChild variant="ghost" size="sm" className="h-7 px-2 text-xs">
+              <Button
+                asChild
+                variant="ghost"
+                size="sm"
+                className="h-7 px-2 text-xs"
+              >
                 <Link href="/leaves/holidays">Manage</Link>
               </Button>
             </CardHeader>
@@ -610,7 +643,10 @@ export function AdminHRAnalyticsDashboard({
                         </p>
                       </div>
                       {holiday.isRecurring ? (
-                        <Badge variant="secondary" className="shrink-0 text-[10px] font-normal">
+                        <Badge
+                          variant="secondary"
+                          className="shrink-0 text-[10px] font-normal"
+                        >
                           Annual
                         </Badge>
                       ) : null}
@@ -719,10 +755,6 @@ export function AdminHRAnalyticsDashboard({
         description="Approved and pending leave across all departments"
         todayIso={todayIso}
       />
-
-      <div className="flex justify-end border-t border-border/60 pt-3 text-[11px] text-muted-foreground">
-        <span>Signed in as {user.name}</span>
-      </div>
     </div>
-  );
+  )
 }

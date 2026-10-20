@@ -1,20 +1,26 @@
-"use client";
+"use client"
 
-import { useState } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { NotificationType } from "@prisma/client";
-import { toast } from "sonner";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { useState } from "react"
+import Link from "next/link"
+import { useRouter } from "next/navigation"
+import { NotificationType } from "@prisma/client"
+import { toast } from "sonner"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
+import { Button } from "@/components/ui/button"
+import { Badge } from "@/components/ui/badge"
 import {
   Empty,
   EmptyDescription,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
-} from "@/components/ui/empty";
+} from "@/components/ui/empty"
 import {
   Bell,
   CheckCheck,
@@ -25,84 +31,84 @@ import {
   Shield,
   Sparkles,
   ExternalLink,
-} from "lucide-react";
-import { PageHeader } from "@/components/layout/page-header";
+} from "lucide-react"
+import { PageHeader } from "@/components/layout/page-header"
 import {
   markNotificationReadAction,
   markAllNotificationsReadAction,
-} from "./actions";
+} from "./actions"
 
 interface NotificationItem {
-  id: string;
-  type: NotificationType;
-  title: string;
-  body: string;
-  linkUrl: string | null;
-  isRead: boolean;
-  createdAt: Date;
+  id: string
+  type: NotificationType
+  title: string
+  body: string
+  linkUrl: string | null
+  isRead: boolean
+  createdAt: Date
 }
 
 export function NotificationsClient({
   notifications,
 }: {
-  notifications: NotificationItem[];
+  notifications: NotificationItem[]
 }) {
-  const [items, setItems] = useState(notifications);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const router = useRouter();
+  const [items, setItems] = useState(notifications)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const router = useRouter()
 
-  const unreadCount = items.filter((n) => !n.isRead).length;
+  const unreadCount = items.filter((n) => !n.isRead).length
 
   const handleMarkRead = async (id: string) => {
     setItems((prev) =>
       prev.map((n) => (n.id === id ? { ...n, isRead: true } : n))
-    );
-    const res = await markNotificationReadAction(id);
+    )
+    const res = await markNotificationReadAction(id)
     if (!res.success) {
       setItems((prev) =>
         prev.map((n) => (n.id === id ? { ...n, isRead: false } : n))
-      );
-      toast.error(res.error);
-      return;
+      )
+      toast.error(res.error)
+      return
     }
-    router.refresh();
-  };
+    router.refresh()
+  }
 
   const handleMarkAllRead = async () => {
-    const previous = items;
-    setIsSubmitting(true);
-    setItems((prev) => prev.map((n) => ({ ...n, isRead: true })));
-    const res = await markAllNotificationsReadAction();
-    setIsSubmitting(false);
+    const previous = items
+    setIsSubmitting(true)
+    setItems((prev) => prev.map((n) => ({ ...n, isRead: true })))
+    const res = await markAllNotificationsReadAction()
+    setIsSubmitting(false)
 
     if (!res.success) {
-      setItems(previous);
-      toast.error(res.error);
+      setItems(previous)
+      toast.error(res.error)
     } else {
-      toast.success(res.message);
-      router.refresh();
+      toast.success(res.message)
+      router.refresh()
     }
-  };
+  }
 
   const getIcon = (type: NotificationType) => {
     switch (type) {
       case NotificationType.LEAVE_APPLIED:
       case NotificationType.LEAVE_DECISION:
-        return <Calendar className="size-4 text-primary" />;
+        return <Calendar className="size-4 text-primary" />
       case NotificationType.CORRECTION_DECISION:
-        return <Clock className="size-4 text-blue-500" />;
+        return <Clock className="size-4 text-blue-500" />
       case NotificationType.DOCUMENT_UPDATED:
-        return <FileText className="size-4 text-emerald-500" />;
+        return <FileText className="size-4 text-emerald-500" />
       case NotificationType.ANNOUNCEMENT:
-        return <Megaphone className="size-4 text-amber-500" />;
+        return <Megaphone className="size-4 text-amber-500" />
       case NotificationType.ADMIN_ACTION:
-        return <Shield className="size-4 text-purple-500" />;
+        return <Shield className="size-4 text-purple-500" />
       case NotificationType.AI_ACTION:
-        return <Sparkles className="size-4 text-pink-500" />;
+        return <Sparkles className="size-4 text-pink-500" />
       default:
-        return <Bell className="size-4 text-primary" />;
+        return <Bell className="size-4 text-primary" />
     }
-  };
+  }
 
   return (
     <div className="flex max-w-4xl flex-col gap-6">
@@ -146,7 +152,8 @@ export function NotificationsClient({
                 </EmptyMedia>
                 <EmptyTitle>No notifications yet</EmptyTitle>
                 <EmptyDescription>
-                  Updates about leave, announcements, and your records will appear here.
+                  Updates about leave, announcements, and your records will
+                  appear here.
                 </EmptyDescription>
               </EmptyHeader>
             </Empty>
@@ -194,7 +201,7 @@ export function NotificationsClient({
                         <Link
                           href={n.linkUrl}
                           onClick={() => {
-                            if (!n.isRead) void handleMarkRead(n.id);
+                            if (!n.isRead) void handleMarkRead(n.id)
                           }}
                         >
                           <ExternalLink data-icon="inline-start" />
@@ -219,5 +226,5 @@ export function NotificationsClient({
         </CardContent>
       </Card>
     </div>
-  );
+  )
 }

@@ -1,17 +1,22 @@
-"use client";
+"use client"
 
-import Link from "next/link";
-import { FileText } from "lucide-react";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import Link from "next/link"
+import { FileText } from "lucide-react"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 
 export interface CitationItem {
-  documentId: string;
-  title: string;
-  page: number | null;
+  documentId: string
+  title: string
+  page: number | null
 }
 
 export function CitationPill({ source }: { source: CitationItem }) {
-  const label = source.page !== null ? `${source.title}, p.${source.page}` : source.title;
+  const label =
+    source.page !== null ? `${source.title}, p.${source.page}` : source.title
 
   return (
     <Tooltip>
@@ -26,9 +31,11 @@ export function CitationPill({ source }: { source: CitationItem }) {
       </TooltipTrigger>
       <TooltipContent side="top">
         <p className="font-semibold">{source.title}</p>
-        {source.page !== null && <p className="text-xs text-muted-foreground">Page {source.page}</p>}
-        <p className="text-[10px] text-muted-foreground">View in Documents</p>
+        {source.page !== null && (
+          <p className="text-xs text-muted-foreground">Page {source.page}</p>
+        )}
+        <p className="text-[10px] text-muted-foreground">View in documents</p>
       </TooltipContent>
     </Tooltip>
-  );
+  )
 }

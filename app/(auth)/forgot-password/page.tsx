@@ -1,18 +1,26 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { ForgotPasswordForm } from "./forgot-password-form";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
+import { ForgotPasswordForm } from "./forgot-password-form"
 
 export default function ForgotPasswordPage() {
   return (
-    <Card className="shadow-lg border-muted">
+    <Card className="border-muted shadow-lg">
       <CardHeader className="space-y-1">
-        <CardTitle className="text-xl font-semibold">Forgot your password?</CardTitle>
+        <CardTitle className="text-xl font-semibold">
+          Forgot your password?
+        </CardTitle>
         <CardDescription>
-          Enter your registered email address to receive password recovery instructions.
+          Enter your email address to receive a password reset link.
         </CardDescription>
       </CardHeader>
       <CardContent>
         <ForgotPasswordForm />
       </CardContent>
     </Card>
-  );
+  )
 }

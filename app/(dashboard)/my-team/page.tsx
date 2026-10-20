@@ -1,17 +1,23 @@
-import { Role, EmploymentStatus } from "@prisma/client";
-import { assertRole } from "@/lib/auth/session";
-import { listEmployees } from "@/lib/services/employee-service";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { StatCard } from "@/components/dashboard/stat-card";
-import { EmploymentStatusBadge } from "@/components/ui/status-badge";
+import { Role, EmploymentStatus } from "@prisma/client"
+import { assertRole } from "@/lib/auth/session"
+import { listEmployees } from "@/lib/services/employee-service"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
+import { Badge } from "@/components/ui/badge"
+import { StatCard } from "@/components/dashboard/stat-card"
+import { EmploymentStatusBadge } from "@/components/ui/status-badge"
 import {
   Empty,
   EmptyDescription,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
-} from "@/components/ui/empty";
+} from "@/components/ui/empty"
 import {
   Table,
   TableBody,
@@ -19,20 +25,20 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
-import { Users, Mail, Phone, Calendar, UserCheck } from "lucide-react";
-import { PageHeader } from "@/components/layout/page-header";
+} from "@/components/ui/table"
+import { Users, Mail, Phone, Calendar, UserCheck } from "lucide-react"
+import { PageHeader } from "@/components/layout/page-header"
 
 export default async function MyTeamPage() {
-  const actor = await assertRole(Role.MANAGER, Role.SYSTEM_ADMIN);
+  const actor = await assertRole(Role.MANAGER, Role.SYSTEM_ADMIN)
 
   const teamData = await listEmployees(actor, {
     pageSize: 100,
-  });
+  })
 
   const activeReportsCount = teamData.items.filter(
     (e) => e.status === EmploymentStatus.ACTIVE
-  ).length;
+  ).length
 
   return (
     <div className="flex flex-col gap-6">
@@ -61,7 +67,9 @@ export default async function MyTeamPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base font-semibold">Team members</CardTitle>
+          <CardTitle className="text-base font-semibold">
+            Team members
+          </CardTitle>
           <CardDescription>People who report directly to you.</CardDescription>
         </CardHeader>
         <CardContent>
@@ -96,14 +104,18 @@ export default async function MyTeamPage() {
                     <TableRow key={emp.id}>
                       <TableCell>
                         <div className="flex flex-col">
-                          <span className="font-medium text-foreground">{emp.user.name}</span>
+                          <span className="font-medium text-foreground">
+                            {emp.user.name}
+                          </span>
                           <span className="flex items-center gap-1 text-xs text-muted-foreground">
                             <Mail className="size-3" />
                             {emp.user.email}
                           </span>
                         </div>
                       </TableCell>
-                      <TableCell className="font-mono text-xs">{emp.employeeCode}</TableCell>
+                      <TableCell className="font-mono text-xs">
+                        {emp.employeeCode}
+                      </TableCell>
                       <TableCell>
                         {emp.department ? (
                           <Badge variant="outline" className="font-normal">
@@ -113,7 +125,9 @@ export default async function MyTeamPage() {
                           "—"
                         )}
                       </TableCell>
-                      <TableCell className="text-xs">{emp.designation || "—"}</TableCell>
+                      <TableCell className="text-xs">
+                        {emp.designation || "—"}
+                      </TableCell>
                       <TableCell className="text-xs">
                         {emp.phone ? (
                           <span className="flex items-center gap-1">
@@ -146,5 +160,5 @@ export default async function MyTeamPage() {
         </CardContent>
       </Card>
     </div>
-  );
+  )
 }

@@ -1,57 +1,67 @@
-import { HalfDay, LeaveRequestStatus, NotificationType, Prisma, Role } from "@prisma/client";
-import { prisma } from "@/lib/prisma";
-import { recordAudit } from "./audit-service";
-import { notify } from "./notification-service";
-import { canAccessEmployee } from "@/lib/authorization/access";
+import {
+  HalfDay,
+  LeaveRequestStatus,
+  NotificationType,
+  Prisma,
+  Role,
+} from "@prisma/client"
+import { prisma } from "@/lib/prisma"
+import { recordAudit } from "./audit-service"
+import { notify } from "./notification-service"
+import { canAccessEmployee } from "@/lib/authorization/access"
 
 export interface LeaveActor {
-  id: string;
-  role: Role;
-  name?: string;
-  email?: string;
+  id: string
+  role: Role
+  name?: string
+  email?: string
 }
 
 export interface CreateLeaveInput {
-  employeeId?: string;
-  leaveTypeId: string;
-  startDate: Date | string;
-  endDate: Date | string;
-  halfDay?: HalfDay;
-  reason?: string | null;
-  attachmentDocumentId?: string | null;
+  employeeId?: string
+  leaveTypeId: string
+  startDate: Date | string
+  endDate: Date | string
+  halfDay?: HalfDay
+  reason?: string | null
+  attachmentDocumentId?: string | null
 }
 
 export interface ListLeaveFilters {
-  status?: LeaveRequestStatus;
-  employeeId?: string;
-  search?: string;
-  year?: number;
-  startDate?: Date;
-  endDate?: Date;
-  page?: number;
-  pageSize?: number;
+  status?: LeaveRequestStatus
+  employeeId?: string
+  search?: string
+  year?: number
+  startDate?: Date
+  endDate?: Date
+  page?: number
+  pageSize?: number
 }
 
 /**
  * Ensures leave balance records are provisioned lazily for an employee for the given year.
  */
-export async function ensureBalances(employeeId: string, year: number, tx?: Prisma.TransactionClient) {
-  const db = tx ?? prisma;
+export async function ensureBalances(
+  employeeId: string,
+  year: number,
+  tx?: Prisma.TransactionClient
+) {
+  const db = tx ?? prisma
   const leaveTypes = await db.leaveType.findMany({
     where: { isActive: true },
-  });
+  })
 
   if (leaveTypes.length === 0) {
-    return [];
+    return []
   }
 
   let balances = await db.leaveBalance.findMany({
     where: { employeeId, year },
     include: { leaveType: true },
-  });
+  })
 
-  const existingTypeIds = new Set(balances.map((b) => b.leaveTypeId));
-  const missingTypes = leaveTypes.filter((lt) => !existingTypeIds.has(lt.id));
+  const existingTypeIds = new Set(balances.map((b) => b.leaveTypeId))
+  const missingTypes = leaveTypes.filter((lt) => !existingTypeIds.has(lt.id))
 
   if (missingTypes.length > 0) {
     await db.leaveBalance.createMany({
@@ -63,15 +73,15 @@ export async function ensureBalances(employeeId: string, year: number, tx?: Pris
         usedDays: new Prisma.Decimal(0.0),
       })),
       skipDuplicates: true,
-    });
+    })
 
     balances = await db.leaveBalance.findMany({
       where: { employeeId, year },
       include: { leaveType: true },
-    });
+    })
   }
 
-  return balances;
+  return balances
 }
 
 /**
@@ -83,7 +93,7 @@ export async function calculateLeaveDays(
   halfDay: HalfDay = HalfDay.NONE
 ): Promise<number> {
   if (halfDay !== HalfDay.NONE) {
-    return 0.5;
+    return 0.5
   }
 
   const [schedule, holidays] = await Promise.all([
@@ -91,66 +101,69 @@ export async function calculateLeaveDays(
       where: { isActive: true },
     }),
     prisma.holiday.findMany(),
-  ]);
+  ])
 
-  const workingDays = schedule?.workingDays || [1, 2, 3, 4, 5]; // Default Mon-Fri
+  const workingDays = schedule?.workingDays || [1, 2, 3, 4, 5] // Default Mon-Fri
 
-  let count = 0;
-  const cur = new Date(startDate);
-  cur.setHours(0, 0, 0, 0);
+  let count = 0
+  const cur = new Date(startDate)
+  cur.setHours(0, 0, 0, 0)
 
-  const end = new Date(endDate);
-  end.setHours(0, 0, 0, 0);
+  const end = new Date(endDate)
+  end.setHours(0, 0, 0, 0)
 
   while (cur <= end) {
     // getDay(): 0 is Sunday, 1 is Monday ... 6 is Saturday
-    const isoDay = cur.getDay() === 0 ? 7 : cur.getDay();
+    const isoDay = cur.getDay() === 0 ? 7 : cur.getDay()
 
     if (workingDays.includes(isoDay)) {
       // Check if current date is a holiday
-      const curYear = cur.getFullYear();
-      const curMonth = cur.getMonth();
-      const curDate = cur.getDate();
+      const curYear = cur.getFullYear()
+      const curMonth = cur.getMonth()
+      const curDate = cur.getDate()
 
       const isHoliday = holidays.some((h) => {
-        const hDate = new Date(h.date);
+        const hDate = new Date(h.date)
         if (h.isRecurringYearly) {
-          return hDate.getMonth() === curMonth && hDate.getDate() === curDate;
+          return hDate.getMonth() === curMonth && hDate.getDate() === curDate
         }
         return (
           hDate.getFullYear() === curYear &&
           hDate.getMonth() === curMonth &&
           hDate.getDate() === curDate
-        );
-      });
+        )
+      })
 
       if (!isHoliday) {
-        count += 1.0;
+        count += 1.0
       }
     }
 
-    cur.setDate(cur.getDate() + 1);
+    cur.setDate(cur.getDate() + 1)
   }
 
-  return count;
+  return count
 }
 
 /**
  * Submits a new leave request with schedule validation and balance verification.
  */
-export async function createLeaveRequest(actor: LeaveActor, input: CreateLeaveInput) {
-  const start = new Date(input.startDate);
-  start.setHours(0, 0, 0, 0);
+export async function createLeaveRequest(
+  actor: LeaveActor,
+  input: CreateLeaveInput
+) {
+  const start = new Date(input.startDate)
+  start.setHours(0, 0, 0, 0)
 
-  const end = new Date(input.endDate);
-  end.setHours(0, 0, 0, 0);
+  const end = new Date(input.endDate)
+  end.setHours(0, 0, 0, 0)
 
   if (end < start) {
-    throw new Error("End date cannot be earlier than start date");
+    throw new Error("End date cannot be earlier than start date")
   }
 
   // Determine target employee (single lookup for the acting user)
-  const lookupByUserId = !input.employeeId || actor.role !== Role.SYSTEM_ADMIN;
+  const lookupByUserId = !input.employeeId || actor.role !== Role.SYSTEM_ADMIN
   const employee = await prisma.employee.findUnique({
     where: lookupByUserId ? { userId: actor.id } : { id: input.employeeId },
     include: {
@@ -159,28 +172,30 @@ export async function createLeaveRequest(actor: LeaveActor, input: CreateLeaveIn
         include: { user: true },
       },
     },
-  });
+  })
 
   if (!employee) {
     throw new Error(
-      lookupByUserId ? "Active employee profile not found for user" : "Employee not found"
-    );
+      lookupByUserId
+        ? "Active employee profile not found for user"
+        : "Employee not found"
+    )
   }
 
-  const employeeId = employee.id;
+  const employeeId = employee.id
 
   let leaveType = await prisma.leaveType.findUnique({
     where: { id: input.leaveTypeId },
-  });
+  })
 
   if (!leaveType || !leaveType.isActive) {
     // Fallback: check if the provided identifier is a LeaveBalance ID
     const balance = await prisma.leaveBalance.findUnique({
       where: { id: input.leaveTypeId },
       include: { leaveType: true },
-    });
+    })
     if (balance?.leaveType && balance.leaveType.isActive) {
-      leaveType = balance.leaveType;
+      leaveType = balance.leaveType
     } else {
       // Fallback: case-insensitive match on leave category name
       leaveType = await prisma.leaveType.findFirst({
@@ -188,29 +203,31 @@ export async function createLeaveRequest(actor: LeaveActor, input: CreateLeaveIn
           isActive: true,
           OR: [
             { name: { equals: input.leaveTypeId.trim(), mode: "insensitive" } },
-            { name: { contains: input.leaveTypeId.trim(), mode: "insensitive" } },
+            {
+              name: { contains: input.leaveTypeId.trim(), mode: "insensitive" },
+            },
           ],
         },
-      });
+      })
     }
   }
 
   if (!leaveType || !leaveType.isActive) {
-    throw new Error("Invalid or inactive leave type");
+    throw new Error("This leave type is not available")
   }
 
-  const halfDay = input.halfDay ?? HalfDay.NONE;
+  const halfDay = input.halfDay ?? HalfDay.NONE
   if (halfDay !== HalfDay.NONE) {
     if (!leaveType.halfDaySupported) {
-      throw new Error("Half-day leave is not supported for this leave type");
+      throw new Error("Half-day leave is not available for this leave type")
     }
     if (start.getTime() !== end.getTime()) {
-      throw new Error("Half-day leave requests must be for a single date");
+      throw new Error("Half-day leave requests must be for a single date")
     }
   }
 
   if (leaveType.requiresNote && (!input.reason || !input.reason.trim())) {
-    throw new Error("A reason/note is required for this leave type");
+    throw new Error("Enter a reason for this leave request")
   }
 
   // Check overlapping requests (PENDING or APPROVED)
@@ -221,18 +238,20 @@ export async function createLeaveRequest(actor: LeaveActor, input: CreateLeaveIn
       startDate: { lte: end },
       endDate: { gte: start },
     },
-  });
+  })
 
   if (overlapping) {
-    throw new Error("You already have an existing pending or approved leave request overlapping this date range");
+    throw new Error(
+      "You already have a leave request that overlaps these dates"
+    )
   }
 
-  const requestYear = start.getFullYear();
-  await ensureBalances(employeeId, requestYear);
+  const requestYear = start.getFullYear()
+  await ensureBalances(employeeId, requestYear)
 
-  const calculatedDays = await calculateLeaveDays(start, end, halfDay);
+  const calculatedDays = await calculateLeaveDays(start, end, halfDay)
   if (calculatedDays <= 0) {
-    throw new Error("The selected date range contains no working days");
+    throw new Error("The selected date range contains no working days")
   }
 
   // Check available balance
@@ -244,21 +263,21 @@ export async function createLeaveRequest(actor: LeaveActor, input: CreateLeaveIn
         year: requestYear,
       },
     },
-  });
+  })
 
   if (!balance) {
-    throw new Error("Could not find or initialize leave balance for this year");
+    throw new Error("Could not find or initialize leave balance for this year")
   }
 
-  const entitled = balance.entitledDays.toNumber();
-  const used = balance.usedDays.toNumber();
-  const isUnpaid = leaveType.defaultDaysPerYear.toNumber() === 0;
+  const entitled = balance.entitledDays.toNumber()
+  const used = balance.usedDays.toNumber()
+  const isUnpaid = leaveType.defaultDaysPerYear.toNumber() === 0
 
   if (!isUnpaid && used + calculatedDays > entitled) {
-    const remaining = (entitled - used).toFixed(1);
+    const remaining = (entitled - used).toFixed(1)
     throw new Error(
       `Insufficient leave balance. Requested ${calculatedDays} days, but only ${remaining} days remain in your balance.`
-    );
+    )
   }
 
   const request = await prisma.leaveRequest.create({
@@ -279,7 +298,7 @@ export async function createLeaveRequest(actor: LeaveActor, input: CreateLeaveIn
         include: { user: true },
       },
     },
-  });
+  })
 
   await recordAudit({
     actorUserId: actor.id,
@@ -293,7 +312,7 @@ export async function createLeaveRequest(actor: LeaveActor, input: CreateLeaveIn
       startDate: start,
       endDate: end,
     },
-  });
+  })
 
   // Notify manager if assigned
   if (employee.manager?.user?.id) {
@@ -307,10 +326,10 @@ export async function createLeaveRequest(actor: LeaveActor, input: CreateLeaveIn
       resourceType: "LeaveRequest",
       resourceId: request.id,
       dedupeKey: `leave_apply_${request.id}`,
-    });
+    })
   }
 
-  return request;
+  return request
 }
 
 /**
@@ -335,34 +354,36 @@ export async function decideLeaveRequest(
         },
         leaveType: true,
       },
-    });
+    })
 
     if (!request) {
-      throw new Error("Leave request not found");
+      throw new Error("Leave request not found")
     }
 
     if (request.status !== LeaveRequestStatus.PENDING) {
-      throw new Error("Conflict: This leave request has already been reviewed or cancelled");
+      throw new Error(
+        "This leave request has already been reviewed or cancelled"
+      )
     }
 
     // Authorization: actor must be manager of the employee or SYSTEM_ADMIN
-    const isAdmin = actor.role === Role.SYSTEM_ADMIN;
-    let isManager = false;
+    const isAdmin = actor.role === Role.SYSTEM_ADMIN
+    let isManager = false
     if (actor.role === Role.MANAGER) {
       const managerEmp = await tx.employee.findUnique({
         where: { userId: actor.id },
         select: { id: true },
-      });
-      isManager = !!(managerEmp && request.employee.managerId === managerEmp.id);
+      })
+      isManager = !!(managerEmp && request.employee.managerId === managerEmp.id)
     }
 
     if (!isAdmin && !isManager) {
-      throw new Error("You do not have permission to review this leave request");
+      throw new Error("You do not have permission to review this leave request")
     }
 
-    const requestYear = request.startDate.getFullYear();
-    const daysToDeduct = request.days.toNumber();
-    const isUnpaid = request.leaveType.defaultDaysPerYear.toNumber() === 0;
+    const requestYear = request.startDate.getFullYear()
+    const daysToDeduct = request.days.toNumber()
+    const isUnpaid = request.leaveType.defaultDaysPerYear.toNumber() === 0
 
     // 2. If approved, deduct balance atomically with guard
     if (decision === LeaveRequestStatus.APPROVED) {
@@ -374,14 +395,22 @@ export async function decideLeaveRequest(
             year: requestYear,
           },
         },
-      });
+      })
 
       if (!balance) {
-        throw new Error("Leave balance record not found for this employee and year");
+        throw new Error(
+          "Leave balance record not found for this employee and year"
+        )
       }
 
-      if (!isUnpaid && balance.usedDays.toNumber() + daysToDeduct > balance.entitledDays.toNumber()) {
-        throw new Error("Cannot approve request: remaining balance is insufficient for this deduction");
+      if (
+        !isUnpaid &&
+        balance.usedDays.toNumber() + daysToDeduct >
+          balance.entitledDays.toNumber()
+      ) {
+        throw new Error(
+          "This employee does not have enough leave balance for this request"
+        )
       }
 
       // Atomic balance deduction
@@ -390,7 +419,7 @@ export async function decideLeaveRequest(
         data: {
           usedDays: { increment: request.days },
         },
-      });
+      })
     }
 
     // 3. Conditional update: only succeeds if status is still PENDING
@@ -405,16 +434,21 @@ export async function decideLeaveRequest(
         reviewedAt: new Date(),
         reviewComment: comment?.trim() || null,
       },
-    });
+    })
 
     if (updateResult.count === 0) {
-      throw new Error("Conflict: This leave request was already decided by another transaction");
+      throw new Error(
+        "This leave request was already decided. Refresh and try again"
+      )
     }
 
     await recordAudit(
       {
         actorUserId: actor.id,
-        action: decision === LeaveRequestStatus.APPROVED ? "leave.approve" : "leave.reject",
+        action:
+          decision === LeaveRequestStatus.APPROVED
+            ? "leave.approve"
+            : "leave.reject",
         resourceType: "LeaveRequest",
         resourceId: id,
         changes: {
@@ -423,7 +457,7 @@ export async function decideLeaveRequest(
         },
       },
       tx
-    );
+    )
 
     // Notify employee
     await notify(
@@ -439,10 +473,10 @@ export async function decideLeaveRequest(
         dedupeKey: `leave_decide_${id}_${decision}`,
       },
       tx
-    );
+    )
 
-    return { success: true, status: decision };
-  });
+    return { success: true, status: decision }
+  })
 }
 
 /**
@@ -456,27 +490,27 @@ export async function cancelLeaveRequest(actor: LeaveActor, id: string) {
         employee: true,
         leaveType: true,
       },
-    });
+    })
 
     if (!request) {
-      throw new Error("Leave request not found");
+      throw new Error("Leave request not found")
     }
 
     if (request.status === LeaveRequestStatus.CANCELLED) {
-      throw new Error("Leave request is already cancelled");
+      throw new Error("Leave request is already cancelled")
     }
 
     // Authorization: Requester or SYSTEM_ADMIN
-    const isOwner = request.employee.userId === actor.id;
-    const isAdmin = actor.role === Role.SYSTEM_ADMIN;
+    const isOwner = request.employee.userId === actor.id
+    const isAdmin = actor.role === Role.SYSTEM_ADMIN
 
     if (!isOwner && !isAdmin) {
-      throw new Error("You do not have permission to cancel this leave request");
+      throw new Error("You do not have permission to cancel this leave request")
     }
 
     // If already approved, restore deducted days
     if (request.status === LeaveRequestStatus.APPROVED) {
-      const requestYear = request.startDate.getFullYear();
+      const requestYear = request.startDate.getFullYear()
       await tx.leaveBalance.update({
         where: {
           employeeId_leaveTypeId_year: {
@@ -488,7 +522,7 @@ export async function cancelLeaveRequest(actor: LeaveActor, id: string) {
         data: {
           usedDays: { decrement: request.days },
         },
-      });
+      })
     }
 
     const updated = await tx.leaveRequest.update({
@@ -496,7 +530,7 @@ export async function cancelLeaveRequest(actor: LeaveActor, id: string) {
       data: {
         status: LeaveRequestStatus.CANCELLED,
       },
-    });
+    })
 
     await recordAudit(
       {
@@ -504,60 +538,70 @@ export async function cancelLeaveRequest(actor: LeaveActor, id: string) {
         action: "leave.cancelled",
         resourceType: "LeaveRequest",
         resourceId: id,
-        changes: { previousStatus: request.status, newStatus: LeaveRequestStatus.CANCELLED },
+        changes: {
+          previousStatus: request.status,
+          newStatus: LeaveRequestStatus.CANCELLED,
+        },
       },
       tx
-    );
+    )
 
-    return updated;
-  });
+    return updated
+  })
 }
 
 /**
  * Lists leave requests with role-based scoping and filters.
  */
-export async function listLeaveRequests(actor: LeaveActor, filters: ListLeaveFilters = {}) {
-  const page = Math.max(1, filters.page ?? 1);
-  const pageSize = Math.min(100, Math.max(1, filters.pageSize ?? 20));
-  const skip = (page - 1) * pageSize;
+export async function listLeaveRequests(
+  actor: LeaveActor,
+  filters: ListLeaveFilters = {}
+) {
+  const page = Math.max(1, filters.page ?? 1)
+  const pageSize = Math.min(100, Math.max(1, filters.pageSize ?? 20))
+  const skip = (page - 1) * pageSize
 
-  const where: Prisma.LeaveRequestWhereInput = {};
+  const where: Prisma.LeaveRequestWhereInput = {}
 
   // Role scoping
   if (actor.role === Role.EMPLOYEE) {
-    where.employee = { userId: actor.id };
+    where.employee = { userId: actor.id }
   } else if (actor.role === Role.MANAGER) {
     if (filters.employeeId) {
       // Check if employee is in team or self
       const managerEmp = await prisma.employee.findUnique({
         where: { userId: actor.id },
         select: { id: true },
-      });
-      if (!managerEmp) return { items: [], total: 0, page, pageSize, totalPages: 0 };
+      })
+      if (!managerEmp)
+        return { items: [], total: 0, page, pageSize, totalPages: 0 }
 
-      const allowed = await canAccessEmployee(actor, filters.employeeId);
-      if (!allowed) throw new Error("Cannot access leave requests for this employee");
-      where.employeeId = filters.employeeId;
+      const allowed = await canAccessEmployee(actor, filters.employeeId)
+      if (!allowed)
+        throw new Error("Cannot access leave requests for this employee")
+      where.employeeId = filters.employeeId
     } else {
       where.OR = [
         { employee: { userId: actor.id } },
         { employee: { manager: { userId: actor.id } } },
-      ];
+      ]
     }
   } else if (filters.employeeId) {
-    where.employeeId = filters.employeeId;
+    where.employeeId = filters.employeeId
   }
 
   if (filters.status) {
-    where.status = filters.status;
+    where.status = filters.status
   }
 
-  const search = filters.search?.trim();
+  const search = filters.search?.trim()
   if (search) {
     const existingEmployeeFilter =
-      where.employee && typeof where.employee === "object" && !("is" in where.employee)
+      where.employee &&
+      typeof where.employee === "object" &&
+      !("is" in where.employee)
         ? (where.employee as Prisma.EmployeeWhereInput)
-        : {};
+        : {}
     where.employee = {
       AND: [
         existingEmployeeFilter,
@@ -569,13 +613,13 @@ export async function listLeaveRequests(actor: LeaveActor, filters: ListLeaveFil
           ],
         },
       ],
-    };
+    }
   }
 
   if (filters.year) {
-    const yearStart = new Date(filters.year, 0, 1);
-    const yearEnd = new Date(filters.year, 11, 31, 23, 59, 59);
-    where.startDate = { gte: yearStart, lte: yearEnd };
+    const yearStart = new Date(filters.year, 0, 1)
+    const yearEnd = new Date(filters.year, 11, 31, 23, 59, 59)
+    where.startDate = { gte: yearStart, lte: yearEnd }
   }
 
   const [items, total] = await Promise.all([
@@ -598,7 +642,7 @@ export async function listLeaveRequests(actor: LeaveActor, filters: ListLeaveFil
       take: pageSize,
     }),
     prisma.leaveRequest.count({ where }),
-  ]);
+  ])
 
   return {
     items,
@@ -606,7 +650,7 @@ export async function listLeaveRequests(actor: LeaveActor, filters: ListLeaveFil
     page,
     pageSize,
     totalPages: Math.ceil(total / pageSize),
-  };
+  }
 }
 
 /**
@@ -618,8 +662,8 @@ export async function getTeamLeaveCalendar(
   month: number,
   year: number
 ) {
-  const startOfMonth = new Date(year, month - 1, 1);
-  const endOfMonth = new Date(year, month, 0, 23, 59, 59);
+  const startOfMonth = new Date(year, month - 1, 1)
+  const endOfMonth = new Date(year, month, 0, 23, 59, 59)
 
   const whereEmployee: Prisma.EmployeeWhereInput =
     managerActor.role === Role.MANAGER
@@ -629,7 +673,7 @@ export async function getTeamLeaveCalendar(
             { manager: { userId: managerActor.id } },
           ],
         }
-      : {};
+      : {}
 
   return prisma.leaveRequest.findMany({
     where: {
@@ -648,33 +692,33 @@ export async function getTeamLeaveCalendar(
       },
     },
     orderBy: { startDate: "asc" },
-  });
+  })
 }
 
 /**
  * Resolves pending leave requests visible to the actor by employee name, email, or employee code.
  * Used to obtain exact leave-request IDs before initiating a decision confirmation.
  */
-export async function findPendingLeaveRequests(actor: LeaveActor, employeeQuery: string) {
-  const query = employeeQuery.trim();
+export async function findPendingLeaveRequests(
+  actor: LeaveActor,
+  employeeQuery: string
+) {
+  const query = employeeQuery.trim()
   const searchFilter: Prisma.EmployeeWhereInput = {
     OR: [
       { employeeCode: { equals: query, mode: "insensitive" } },
       { user: { name: { contains: query, mode: "insensitive" } } },
       { user: { email: { contains: query, mode: "insensitive" } } },
     ],
-  };
+  }
 
-  let scopeFilter: Prisma.EmployeeWhereInput = {};
+  let scopeFilter: Prisma.EmployeeWhereInput = {}
   if (actor.role === Role.EMPLOYEE) {
-    scopeFilter = { userId: actor.id };
+    scopeFilter = { userId: actor.id }
   } else if (actor.role === Role.MANAGER) {
     scopeFilter = {
-      OR: [
-        { userId: actor.id },
-        { manager: { userId: actor.id } },
-      ],
-    };
+      OR: [{ userId: actor.id }, { manager: { userId: actor.id } }],
+    }
   }
 
   const requests = await prisma.leaveRequest.findMany({
@@ -693,7 +737,7 @@ export async function findPendingLeaveRequests(actor: LeaveActor, employeeQuery:
     },
     orderBy: { createdAt: "desc" },
     take: 20,
-  });
+  })
 
   return requests.map((r) => ({
     leaveRequestId: r.id,
@@ -705,38 +749,43 @@ export async function findPendingLeaveRequests(actor: LeaveActor, employeeQuery:
     endDate: r.endDate.toISOString().split("T")[0],
     days: r.days.toNumber(),
     status: r.status,
-  }));
+  }))
 }
 
 /**
  * Retrieves leave balances and usage summary for an employee.
  */
-export async function getLeaveSummary(actor: LeaveActor, employeeId?: string, year?: number) {
-  const targetYear = year || new Date().getFullYear();
+export async function getLeaveSummary(
+  actor: LeaveActor,
+  employeeId?: string,
+  year?: number
+) {
+  const targetYear = year || new Date().getFullYear()
 
-  let targetEmployeeId = employeeId;
+  let targetEmployeeId = employeeId
   if (!targetEmployeeId || actor.role === Role.EMPLOYEE) {
     const emp = await prisma.employee.findUnique({
       where: { userId: actor.id },
       select: { id: true },
-    });
+    })
     if (!emp) {
       if (actor.role === Role.SYSTEM_ADMIN || actor.role === Role.MANAGER) {
         return {
           year: targetYear,
           balances: [],
           totalPendingDays: 0,
-        };
+        }
       }
-      throw new Error("Employee profile not found");
+      throw new Error("Employee profile not found")
     }
-    targetEmployeeId = emp.id;
+    targetEmployeeId = emp.id
   } else {
-    const allowed = await canAccessEmployee(actor, targetEmployeeId);
-    if (!allowed) throw new Error("Cannot access leave summary for this employee");
+    const allowed = await canAccessEmployee(actor, targetEmployeeId)
+    if (!allowed)
+      throw new Error("Cannot access leave summary for this employee")
   }
 
-  await ensureBalances(targetEmployeeId, targetYear);
+  await ensureBalances(targetEmployeeId, targetYear)
 
   const [balances, pendingRequests] = await Promise.all([
     prisma.leaveBalance.findMany({
@@ -760,12 +809,12 @@ export async function getLeaveSummary(actor: LeaveActor, employeeId?: string, ye
       },
       select: { days: true },
     }),
-  ]);
+  ])
 
   const totalPendingDays = pendingRequests.reduce(
     (acc, curr) => acc + curr.days.toNumber(),
     0
-  );
+  )
 
   return {
     year: targetYear,
@@ -779,7 +828,7 @@ export async function getLeaveSummary(actor: LeaveActor, employeeId?: string, ye
       halfDaySupported: b.leaveType.halfDaySupported,
     })),
     totalPendingDays,
-  };
+  }
 }
 
 /**
@@ -791,18 +840,18 @@ export async function decideManyLeaveRequests(
   decision: "APPROVED" | "REJECTED",
   comment?: string | null
 ) {
-  const results = [];
+  const results = []
   for (const id of ids) {
     try {
-      const res = await decideLeaveRequest(actor, id, decision, comment);
-      results.push({ id, success: true, status: res.status });
+      const res = await decideLeaveRequest(actor, id, decision, comment)
+      results.push({ id, success: true, status: res.status })
     } catch (error: unknown) {
       results.push({
         id,
         success: false,
         error: error instanceof Error ? error.message : "Error",
-      });
+      })
     }
   }
-  return results;
+  return results
 }

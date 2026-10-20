@@ -1,6 +1,6 @@
-"use client";
+"use client"
 
-import Link from "next/link";
+import Link from "next/link"
 import {
   AlertTriangle,
   ArrowRight,
@@ -15,60 +15,64 @@ import {
   UserX,
   Users,
   type LucideIcon,
-} from "lucide-react";
+} from "lucide-react"
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+} from "@/components/ui/card"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import {
   Empty,
   EmptyDescription,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
-} from "@/components/ui/empty";
-import { PageHeader } from "@/components/layout/page-header";
-import { StatCard } from "./stat-card";
-import { AnnouncementsCard, type DashboardAnnouncement } from "./announcements-card";
-import { TeamCalendarCard, type TeamLeaveEvent } from "./team-leave-calendar";
-import type { AdminAttendanceData } from "@/lib/services/dashboard-service";
+} from "@/components/ui/empty"
+import { PageHeader } from "@/components/layout/page-header"
+import { StatCard } from "./stat-card"
+import {
+  AnnouncementsCard,
+  type DashboardAnnouncement,
+} from "./announcements-card"
+import { TeamCalendarCard, type TeamLeaveEvent } from "./team-leave-calendar"
+import type { AdminAttendanceData } from "@/lib/services/dashboard-service"
 
-const TEAM_SHORTCUTS: Array<{ href: string; label: string; icon: LucideIcon }> = [
-  { href: "/my-team", label: "Direct reports", icon: Users },
-  { href: "/attendance", label: "Team attendance", icon: Clock },
-  { href: "/leaves/approvals", label: "Approval queue", icon: Calendar },
-  { href: "/leaves/calendar", label: "Team calendar", icon: CalendarDays },
-  { href: "/announcement", label: "Announcements", icon: Megaphone },
-  { href: "/employees/invite", label: "Invite employee", icon: UserPlus },
-];
+const TEAM_SHORTCUTS: Array<{ href: string; label: string; icon: LucideIcon }> =
+  [
+    { href: "/my-team", label: "Direct reports", icon: Users },
+    { href: "/attendance", label: "Team attendance", icon: Clock },
+    { href: "/leaves/approvals", label: "Approval queue", icon: Calendar },
+    { href: "/leaves/calendar", label: "Team calendar", icon: CalendarDays },
+    { href: "/announcement", label: "Announcements", icon: Megaphone },
+    { href: "/employees/invite", label: "Invite employee", icon: UserPlus },
+  ]
 
 interface ManagerDashboardProps {
   user: {
-    id: string;
-    name: string;
-  };
-  attendanceOverview: AdminAttendanceData;
+    id: string
+    name: string
+  }
+  attendanceOverview: AdminAttendanceData
   pendingApprovals: Array<{
-    id: string;
-    startDate: Date;
-    endDate: Date;
-    days: number;
+    id: string
+    startDate: Date
+    endDate: Date
+    days: number
     employee: {
-      user: { name: string; email: string };
-    };
-    leaveType: { name: string };
-  }>;
-  pendingApprovalsTotal: number;
-  announcements: DashboardAnnouncement[];
-  calMonth: number;
-  calYear: number;
-  calEvents: TeamLeaveEvent[];
-  todayIso: string;
+      user: { name: string; email: string }
+    }
+    leaveType: { name: string }
+  }>
+  pendingApprovalsTotal: number
+  announcements: DashboardAnnouncement[]
+  calMonth: number
+  calYear: number
+  calEvents: TeamLeaveEvent[]
+  todayIso: string
 }
 
 function formatRange(start: Date | string, end: Date | string): string {
@@ -76,10 +80,10 @@ function formatRange(start: Date | string, end: Date | string): string {
     month: "short",
     day: "numeric",
     timeZone: "UTC",
-  };
-  const startLabel = new Date(start).toLocaleDateString(undefined, options);
-  const endLabel = new Date(end).toLocaleDateString(undefined, options);
-  return startLabel === endLabel ? startLabel : `${startLabel} – ${endLabel}`;
+  }
+  const startLabel = new Date(start).toLocaleDateString(undefined, options)
+  const endLabel = new Date(end).toLocaleDateString(undefined, options)
+  return startLabel === endLabel ? startLabel : `${startLabel} – ${endLabel}`
 }
 
 export function ManagerDashboard({
@@ -93,18 +97,20 @@ export function ManagerDashboard({
   calEvents,
   todayIso,
 }: ManagerDashboardProps) {
-  const { stats, records } = attendanceOverview;
-  const lateExceptionCount = records.filter((record) => record.isLate).length;
+  const { stats, records } = attendanceOverview
+  const lateExceptionCount = records.filter((record) => record.isLate).length
   const missingCheckoutCount = records.filter(
     (record) => record.status === "MISSING_CHECKOUT"
-  ).length;
+  ).length
   const exceptions = records.filter(
     (record) => record.isLate || record.status === "MISSING_CHECKOUT"
-  );
-  const onLeaveRecords = records.filter((record) => record.status === "ON_LEAVE");
+  )
+  const onLeaveRecords = records.filter(
+    (record) => record.status === "ON_LEAVE"
+  )
   const notCheckedInRecords = records.filter(
     (record) => record.status === "NOT_CHECKED_IN"
-  );
+  )
 
   const statusRows = [
     {
@@ -132,17 +138,17 @@ export function ManagerDashboard({
       value: missingCheckoutCount,
       tone: "bg-rose-500",
     },
-  ];
+  ]
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Manager Dashboard"
+        title="Manager dashboard"
         description={
           <>
             Welcome back,{" "}
-            <span className="font-medium text-foreground">{user.name}</span>. Here is
-            your team at a glance.
+            <span className="font-medium text-foreground">{user.name}</span>.
+            Here is your team at a glance.
           </>
         }
         pageKey="dashboard"
@@ -234,7 +240,8 @@ export function ManagerDashboard({
                         {request.employee.user.name}
                       </p>
                       <p className="mt-0.5 text-xs text-muted-foreground">
-                        {request.leaveType.name} · {Number(request.days).toFixed(1)}{" "}
+                        {request.leaveType.name} ·{" "}
+                        {Number(request.days).toFixed(1)}{" "}
                         {Number(request.days) === 1 ? "day" : "days"} ·{" "}
                         {formatRange(request.startDate, request.endDate)}
                       </p>
@@ -265,14 +272,21 @@ export function ManagerDashboard({
                 Today&apos;s team status
               </CardDescription>
             </div>
-            <Button asChild variant="ghost" size="sm" className="h-7 px-2 text-xs">
+            <Button
+              asChild
+              variant="ghost"
+              size="sm"
+              className="h-7 px-2 text-xs"
+            >
               <Link href="/attendance">View all</Link>
             </Button>
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
             <div className="flex items-center justify-between rounded-lg border border-border/60 bg-muted/20 px-3 py-2">
-              <span className="text-xs text-muted-foreground">Attendance rate</span>
-              <span className="text-sm font-semibold tabular-nums text-foreground">
+              <span className="text-xs text-muted-foreground">
+                Attendance rate
+              </span>
+              <span className="text-sm font-semibold text-foreground tabular-nums">
                 {stats.attendanceRate}%
               </span>
             </div>
@@ -290,7 +304,7 @@ export function ManagerDashboard({
                     />
                     <span className="truncate">{row.label}</span>
                   </span>
-                  <span className="font-medium tabular-nums text-foreground">
+                  <span className="font-medium text-foreground tabular-nums">
                     {row.value}
                   </span>
                 </li>
@@ -299,7 +313,7 @@ export function ManagerDashboard({
 
             {exceptions.length > 0 ? (
               <div className="border-t border-border/60 pt-3">
-                <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                <p className="mb-1.5 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
                   Exceptions
                 </p>
                 <ul className="flex flex-col gap-1.5">
@@ -326,14 +340,17 @@ export function ManagerDashboard({
               </div>
             ) : (
               <div className="flex items-center gap-2 border-t border-border/60 pt-3 text-xs text-muted-foreground">
-                <CheckCircle2 className="size-3.5 text-emerald-500" aria-hidden="true" />
+                <CheckCircle2
+                  className="size-3.5 text-emerald-500"
+                  aria-hidden="true"
+                />
                 No attendance exceptions today
               </div>
             )}
 
             {onLeaveRecords.length > 0 ? (
               <div className="border-t border-border/60 pt-3">
-                <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                <p className="mb-1 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
                   On leave today
                 </p>
                 <p className="truncate text-xs text-muted-foreground">
@@ -409,10 +426,13 @@ export function ManagerDashboard({
 
       <div className="flex justify-end border-t border-border/60 pt-3 text-[11px] text-muted-foreground">
         <span className="inline-flex items-center gap-1.5">
-          <CheckCircle2 className="size-3 text-emerald-500" aria-hidden="true" />
+          <CheckCircle2
+            className="size-3 text-emerald-500"
+            aria-hidden="true"
+          />
           Attendance as of {attendanceOverview.date.slice(0, 10)}
         </span>
       </div>
     </div>
-  );
+  )
 }

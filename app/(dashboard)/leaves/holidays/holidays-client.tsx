@@ -1,14 +1,20 @@
-"use client";
+"use client"
 
-import { useState } from "react";
-import { toast } from "sonner";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
-import { Checkbox } from "@/components/ui/checkbox";
-import { DatePicker } from "@/components/ui/date-picker";
+import { useState } from "react"
+import { toast } from "sonner"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Badge } from "@/components/ui/badge"
+import { Checkbox } from "@/components/ui/checkbox"
+import { DatePicker } from "@/components/ui/date-picker"
 import {
   Dialog,
   DialogContent,
@@ -16,7 +22,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
+} from "@/components/ui/dialog"
 import {
   Empty,
   EmptyContent,
@@ -24,7 +30,7 @@ import {
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
-} from "@/components/ui/empty";
+} from "@/components/ui/empty"
 import {
   Table,
   TableBody,
@@ -32,74 +38,74 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
-import { Calendar, Plus, Trash2, Repeat } from "lucide-react";
-import { PageHeader } from "@/components/layout/page-header";
-import { createHolidayAction, deleteHolidayAction } from "./actions";
+} from "@/components/ui/table"
+import { Calendar, Plus, Trash2, Repeat } from "lucide-react"
+import { PageHeader } from "@/components/layout/page-header"
+import { createHolidayAction, deleteHolidayAction } from "./actions"
 
 interface HolidayItem {
-  id: string;
-  name: string;
-  date: Date;
-  isRecurringYearly: boolean;
+  id: string
+  name: string
+  date: Date
+  isRecurringYearly: boolean
 }
 
 function toDateString(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, "0")
+  const day = String(date.getDate()).padStart(2, "0")
+  return `${year}-${month}-${day}`
 }
 
 export function HolidaysClient({ holidays }: { holidays: HolidayItem[] }) {
-  const [createOpen, setCreateOpen] = useState(false);
-  const [name, setName] = useState("");
-  const [date, setDate] = useState<Date | undefined>(undefined);
-  const [isRecurring, setIsRecurring] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [deleteTarget, setDeleteTarget] = useState<HolidayItem | null>(null);
+  const [createOpen, setCreateOpen] = useState(false)
+  const [name, setName] = useState("")
+  const [date, setDate] = useState<Date | undefined>(undefined)
+  const [isRecurring, setIsRecurring] = useState(false)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [deleteTarget, setDeleteTarget] = useState<HolidayItem | null>(null)
 
   const handleCreate = async (e: React.FormEvent) => {
-    e.preventDefault();
+    e.preventDefault()
     if (!date) {
-      toast.error("Please select a holiday date");
-      return;
+      toast.error("Select a holiday date.")
+      return
     }
-    setIsSubmitting(true);
-    const formData = new FormData();
-    formData.set("name", name);
-    formData.set("date", toDateString(date));
-    formData.set("isRecurringYearly", String(isRecurring));
+    setIsSubmitting(true)
+    const formData = new FormData()
+    formData.set("name", name)
+    formData.set("date", toDateString(date))
+    formData.set("isRecurringYearly", String(isRecurring))
 
-    const res = await createHolidayAction(undefined, formData);
-    setIsSubmitting(false);
+    const res = await createHolidayAction(undefined, formData)
+    setIsSubmitting(false)
 
     if (!res.success) {
-      toast.error(res.error);
+      toast.error(res.error)
     } else {
-      toast.success(res.message);
-      setCreateOpen(false);
-      setName("");
-      setDate(undefined);
-      setIsRecurring(false);
+      toast.success(res.message)
+      setCreateOpen(false)
+      setName("")
+      setDate(undefined)
+      setIsRecurring(false)
     }
-  };
+  }
 
   const handleDelete = async () => {
-    if (!deleteTarget) return;
-    setIsSubmitting(true);
-    const formData = new FormData();
-    formData.set("id", deleteTarget.id);
-    const res = await deleteHolidayAction(formData);
-    setIsSubmitting(false);
+    if (!deleteTarget) return
+    setIsSubmitting(true)
+    const formData = new FormData()
+    formData.set("id", deleteTarget.id)
+    const res = await deleteHolidayAction(formData)
+    setIsSubmitting(false)
 
     if (!res.success) {
-      toast.error(res.error);
+      toast.error(res.error)
     } else {
-      toast.success(res.message);
-      setDeleteTarget(null);
+      toast.success(res.message)
+      setDeleteTarget(null)
     }
-  };
+  }
 
   return (
     <div className="flex max-w-4xl flex-col gap-6">
@@ -110,7 +116,7 @@ export function HolidaysClient({ holidays }: { holidays: HolidayItem[] }) {
       >
         <Button size="lg" onClick={() => setCreateOpen(true)}>
           <Plus data-icon="inline-start" />
-          Add Holiday
+          Add holiday
         </Button>
       </PageHeader>
 
@@ -133,13 +139,14 @@ export function HolidaysClient({ holidays }: { holidays: HolidayItem[] }) {
                 </EmptyMedia>
                 <EmptyTitle>No holidays added</EmptyTitle>
                 <EmptyDescription>
-                  Add public holidays so they are excluded from leave calculations.
+                  Add public holidays so they are excluded from leave
+                  calculations.
                 </EmptyDescription>
               </EmptyHeader>
               <EmptyContent>
                 <Button size="sm" onClick={() => setCreateOpen(true)}>
                   <Plus data-icon="inline-start" />
-                  Add Holiday
+                  Add holiday
                 </Button>
               </EmptyContent>
             </Empty>
@@ -148,7 +155,7 @@ export function HolidaysClient({ holidays }: { holidays: HolidayItem[] }) {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Holiday Name</TableHead>
+                    <TableHead>Holiday</TableHead>
                     <TableHead>Date</TableHead>
                     <TableHead>Frequency</TableHead>
                     <TableHead className="text-right">Actions</TableHead>
@@ -157,7 +164,9 @@ export function HolidaysClient({ holidays }: { holidays: HolidayItem[] }) {
                 <TableBody>
                   {holidays.map((h) => (
                     <TableRow key={h.id}>
-                      <TableCell className="font-medium text-foreground">{h.name}</TableCell>
+                      <TableCell className="font-medium text-foreground">
+                        {h.name}
+                      </TableCell>
                       <TableCell>
                         {new Date(h.date).toLocaleDateString([], {
                           month: "long",
@@ -169,10 +178,12 @@ export function HolidaysClient({ holidays }: { holidays: HolidayItem[] }) {
                         {h.isRecurringYearly ? (
                           <Badge variant="info" className="gap-1">
                             <Repeat className="size-3" />
-                            Annual Recurring
+                            Annual recurring
                           </Badge>
                         ) : (
-                          <span className="text-muted-foreground">One-time</span>
+                          <span className="text-muted-foreground">
+                            One-time
+                          </span>
                         )}
                       </TableCell>
                       <TableCell className="text-right">
@@ -201,7 +212,7 @@ export function HolidaysClient({ holidays }: { holidays: HolidayItem[] }) {
         <DialogContent>
           <form onSubmit={handleCreate}>
             <DialogHeader>
-              <DialogTitle>Add Holiday</DialogTitle>
+              <DialogTitle>Add holiday</DialogTitle>
               <DialogDescription>
                 Add a public holiday to the organization calendar.
               </DialogDescription>
@@ -209,7 +220,7 @@ export function HolidaysClient({ holidays }: { holidays: HolidayItem[] }) {
 
             <div className="flex flex-col gap-4 py-4">
               <div className="flex flex-col gap-2">
-                <Label htmlFor="h-name">Holiday Name</Label>
+                <Label htmlFor="h-name">Holiday name</Label>
                 <Input
                   id="h-name"
                   value={name}
@@ -220,15 +231,21 @@ export function HolidaysClient({ holidays }: { holidays: HolidayItem[] }) {
               </div>
 
               <div className="flex flex-col gap-2">
-                <Label htmlFor="h-date">Holiday Date</Label>
-                <DatePicker id="h-date" value={date ?? null} onChange={setDate} />
+                <Label htmlFor="h-date">Holiday date</Label>
+                <DatePicker
+                  id="h-date"
+                  value={date ?? null}
+                  onChange={setDate}
+                />
               </div>
 
               <div className="flex items-center gap-2 pt-2">
                 <Checkbox
                   id="h-recurring"
                   checked={isRecurring}
-                  onCheckedChange={(checked) => setIsRecurring(checked === true)}
+                  onCheckedChange={(checked) =>
+                    setIsRecurring(checked === true)
+                  }
                 />
                 <Label htmlFor="h-recurring" className="cursor-pointer text-xs">
                   Repeats every year on this date
@@ -246,7 +263,7 @@ export function HolidaysClient({ holidays }: { holidays: HolidayItem[] }) {
                 Cancel
               </Button>
               <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting ? "Adding..." : "Add Holiday"}
+                {isSubmitting ? "Adding..." : "Add holiday"}
               </Button>
             </DialogFooter>
           </form>
@@ -254,16 +271,19 @@ export function HolidaysClient({ holidays }: { holidays: HolidayItem[] }) {
       </Dialog>
 
       {/* Delete Confirmation Dialog */}
-      <Dialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>
+      <Dialog
+        open={!!deleteTarget}
+        onOpenChange={(open) => !open && setDeleteTarget(null)}
+      >
         <DialogContent>
           {deleteTarget && (
             <>
               <DialogHeader>
-                <DialogTitle>Delete Holiday</DialogTitle>
+                <DialogTitle>Delete holiday</DialogTitle>
                 <DialogDescription>
                   Are you sure you want to delete{" "}
-                  <strong>{deleteTarget.name}</strong>? Leave requests that previously
-                  excluded this date are not affected.
+                  <strong>{deleteTarget.name}</strong>? Leave requests that
+                  previously excluded this date are not affected.
                 </DialogDescription>
               </DialogHeader>
               <DialogFooter>
@@ -279,7 +299,7 @@ export function HolidaysClient({ holidays }: { holidays: HolidayItem[] }) {
                   onClick={handleDelete}
                   disabled={isSubmitting}
                 >
-                  {isSubmitting ? "Deleting..." : "Delete Holiday"}
+                  {isSubmitting ? "Deleting..." : "Delete holiday"}
                 </Button>
               </DialogFooter>
             </>
@@ -287,5 +307,5 @@ export function HolidaysClient({ holidays }: { holidays: HolidayItem[] }) {
         </DialogContent>
       </Dialog>
     </div>
-  );
+  )
 }

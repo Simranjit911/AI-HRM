@@ -1,45 +1,45 @@
-"use client";
+"use client"
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
-import { toast } from "sonner";
-import { ArrowRight, Megaphone } from "lucide-react";
+import Link from "next/link"
+import { useRouter } from "next/navigation"
+import { useState, useTransition } from "react"
+import { toast } from "sonner"
+import { ArrowRight, Megaphone } from "lucide-react"
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+} from "@/components/ui/card"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import {
   Empty,
   EmptyDescription,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
-} from "@/components/ui/empty";
-import { Spinner } from "@/components/ui/spinner";
-import { markAnnouncementReadAction } from "@/app/(dashboard)/notifications/actions";
+} from "@/components/ui/empty"
+import { Spinner } from "@/components/ui/spinner"
+import { markAnnouncementReadAction } from "@/app/(dashboard)/notifications/actions"
 
 export interface DashboardAnnouncement {
-  id: string;
-  title: string;
-  body: string;
-  publishedAt: Date | string;
-  createdBy: { name: string };
-  department: { name: string } | null;
-  reads: Array<{ id: string }>;
+  id: string
+  title: string
+  body: string
+  publishedAt: Date | string
+  createdBy: { name: string }
+  department: { name: string } | null
+  reads: Array<{ id: string }>
 }
 
 interface AnnouncementsCardProps {
-  announcements: DashboardAnnouncement[];
-  limit?: number;
-  className?: string;
-  title?: string;
-  description?: string;
+  announcements: DashboardAnnouncement[]
+  limit?: number
+  className?: string
+  title?: string
+  description?: string
 }
 
 export function AnnouncementsCard({
@@ -49,24 +49,24 @@ export function AnnouncementsCard({
   title = "Announcements",
   description = "Company and department updates",
 }: AnnouncementsCardProps) {
-  const router = useRouter();
-  const [isPending, startTransition] = useTransition();
-  const [readingId, setReadingId] = useState<string | null>(null);
+  const router = useRouter()
+  const [isPending, startTransition] = useTransition()
+  const [readingId, setReadingId] = useState<string | null>(null)
 
   const handleMarkRead = (id: string) => {
-    setReadingId(id);
+    setReadingId(id)
     startTransition(async () => {
-      const result = await markAnnouncementReadAction(id);
+      const result = await markAnnouncementReadAction(id)
       if (!result.success) {
-        toast.error(result.error);
-        setReadingId(null);
-        return;
+        toast.error(result.error)
+        setReadingId(null)
+        return
       }
-      toast.success("Announcement marked as read");
-      setReadingId(null);
-      router.refresh();
-    });
-  };
+      toast.success("Announcement marked as read")
+      setReadingId(null)
+      router.refresh()
+    })
+  }
 
   return (
     <Card className={className}>
@@ -100,8 +100,8 @@ export function AnnouncementsCard({
         ) : (
           <div className="flex flex-col gap-2">
             {announcements.slice(0, limit).map((announcement) => {
-              const isRead = announcement.reads.length > 0;
-              const isReading = isPending && readingId === announcement.id;
+              const isRead = announcement.reads.length > 0
+              const isReading = isPending && readingId === announcement.id
 
               return (
                 <article
@@ -148,11 +148,11 @@ export function AnnouncementsCard({
                     )}
                   </div>
                 </article>
-              );
+              )
             })}
           </div>
         )}
       </CardContent>
     </Card>
-  );
+  )
 }

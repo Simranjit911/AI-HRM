@@ -1,24 +1,30 @@
-"use client";
+"use client"
 
-import { useState } from "react";
-import Link from "next/link";
-import { Role, EmploymentStatus } from "@prisma/client";
-import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
-import { DatePicker } from "@/components/ui/date-picker";
-import { EmploymentStatusBadge } from "@/components/ui/status-badge";
+import { useState } from "react"
+import Link from "next/link"
+import { Role, EmploymentStatus } from "@prisma/client"
+import { toast } from "sonner"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Badge } from "@/components/ui/badge"
+import { DatePicker } from "@/components/ui/date-picker"
+import { EmploymentStatusBadge } from "@/components/ui/status-badge"
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { ROLE_LABELS } from "@/lib/authorization/rbac";
+} from "@/components/ui/select"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
+import { ROLE_LABELS } from "@/lib/authorization/rbac"
 import {
   Dialog,
   DialogContent,
@@ -26,7 +32,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
+} from "@/components/ui/dialog"
 import {
   ArrowLeft,
   Building2,
@@ -38,72 +44,72 @@ import {
   UserCheck,
   UserX,
   Users,
-} from "lucide-react";
+} from "lucide-react"
 import {
   updateEmployeeAdminAction,
   setManagerAction,
   assignRoleAction,
   deactivateEmployeeAction,
   activateEmployeeAction,
-} from "../actions";
+} from "../actions"
 
 interface EmployeeDetails {
-  id: string;
-  userId: string;
-  employeeCode: string;
-  designation: string | null;
-  phone: string | null;
-  dateOfBirth: Date | null;
-  joinedAt: Date | null;
-  status: EmploymentStatus;
-  createdAt: Date;
+  id: string
+  userId: string
+  employeeCode: string
+  designation: string | null
+  phone: string | null
+  dateOfBirth: Date | null
+  joinedAt: Date | null
+  status: EmploymentStatus
+  createdAt: Date
   user: {
-    id: string;
-    name: string;
-    email: string;
-    role: Role;
-    isActive: boolean;
-    createdAt: Date;
-  };
+    id: string
+    name: string
+    email: string
+    role: Role
+    isActive: boolean
+    createdAt: Date
+  }
   department: {
-    id: string;
-    name: string;
-  } | null;
+    id: string
+    name: string
+  } | null
   manager: {
-    id: string;
+    id: string
     user: {
-      id: string;
-      name: string;
-      email: string;
-      role: Role;
-    };
-  } | null;
+      id: string
+      name: string
+      email: string
+      role: Role
+    }
+  } | null
   directReports: Array<{
-    id: string;
-    employeeCode: string;
-    designation: string | null;
+    id: string
+    employeeCode: string
+    designation: string | null
     user: {
-      id: string;
-      name: string;
-      email: string;
-      role: Role;
-      isActive: boolean;
-    };
+      id: string
+      name: string
+      email: string
+      role: Role
+      isActive: boolean
+    }
     department: {
-      name: string;
-    } | null;
-  }>;
+      name: string
+    } | null
+  }>
 }
 
 interface OptionItem {
-  id: string;
-  name: string;
+  id: string
+  name: string
 }
 
 interface ManagerOption {
-  id: string;
-  name: string;
-  role: Role;
+  id: string
+  name: string
+  role: Role
 }
 
 export function EmployeeDetailsClient({
@@ -112,101 +118,101 @@ export function EmployeeDetailsClient({
   potentialManagers,
   currentUserId,
 }: {
-  employee: EmployeeDetails;
-  departments: OptionItem[];
-  potentialManagers: ManagerOption[];
-  currentUserId: string;
+  employee: EmployeeDetails
+  departments: OptionItem[]
+  potentialManagers: ManagerOption[]
+  currentUserId: string
 }) {
-  const isSelf = employee.userId === currentUserId;
-  const isAdmin = employee.user.role === Role.SYSTEM_ADMIN;
+  const isSelf = employee.userId === currentUserId
+  const isAdmin = employee.user.role === Role.SYSTEM_ADMIN
 
-  const [editProfileOpen, setEditProfileOpen] = useState(false);
-  const [managerOpen, setManagerOpen] = useState(false);
-  const [roleOpen, setRoleOpen] = useState(false);
+  const [editProfileOpen, setEditProfileOpen] = useState(false)
+  const [managerOpen, setManagerOpen] = useState(false)
+  const [roleOpen, setRoleOpen] = useState(false)
   const [selectedRole, setSelectedRole] = useState<Role>(
     employee.user.role === Role.MANAGER ? Role.EMPLOYEE : Role.MANAGER
-  );
+  )
   const [dateOfBirth, setDateOfBirth] = useState<Date | undefined>(
     employee.dateOfBirth ? new Date(employee.dateOfBirth) : undefined
-  );
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  )
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
   const handleUpdateProfile = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setIsSubmitting(true);
-    const formData = new FormData(e.currentTarget);
-    formData.set("employeeId", employee.id);
+    e.preventDefault()
+    setIsSubmitting(true)
+    const formData = new FormData(e.currentTarget)
+    formData.set("employeeId", employee.id)
     if (formData.get("departmentId") === "none") {
-      formData.set("departmentId", "");
+      formData.set("departmentId", "")
     }
 
-    const res = await updateEmployeeAdminAction(undefined, formData);
-    setIsSubmitting(false);
+    const res = await updateEmployeeAdminAction(undefined, formData)
+    setIsSubmitting(false)
 
     if (!res.success) {
-      toast.error(res.error);
+      toast.error(res.error)
     } else {
-      toast.success(res.message || "Profile updated");
-      setEditProfileOpen(false);
+      toast.success(res.message || "Profile updated")
+      setEditProfileOpen(false)
     }
-  };
+  }
 
   const handleUpdateManager = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setIsSubmitting(true);
-    const formData = new FormData(e.currentTarget);
-    formData.set("employeeId", employee.id);
+    e.preventDefault()
+    setIsSubmitting(true)
+    const formData = new FormData(e.currentTarget)
+    formData.set("employeeId", employee.id)
     if (formData.get("managerEmployeeId") === "none") {
-      formData.set("managerEmployeeId", "");
+      formData.set("managerEmployeeId", "")
     }
 
-    const res = await setManagerAction(undefined, formData);
-    setIsSubmitting(false);
+    const res = await setManagerAction(undefined, formData)
+    setIsSubmitting(false)
 
     if (!res.success) {
-      toast.error(res.error);
+      toast.error(res.error)
     } else {
-      toast.success(res.message || "Manager updated");
-      setManagerOpen(false);
+      toast.success(res.message || "Manager updated")
+      setManagerOpen(false)
     }
-  };
+  }
 
   const handleRoleChange = async () => {
-    setIsSubmitting(true);
-    const formData = new FormData();
-    formData.set("targetUserId", employee.userId);
-    formData.set("employeeId", employee.id);
-    formData.set("role", selectedRole);
+    setIsSubmitting(true)
+    const formData = new FormData()
+    formData.set("targetUserId", employee.userId)
+    formData.set("employeeId", employee.id)
+    formData.set("role", selectedRole)
 
-    const res = await assignRoleAction(undefined, formData);
-    setIsSubmitting(false);
+    const res = await assignRoleAction(undefined, formData)
+    setIsSubmitting(false)
 
     if (!res.success) {
-      toast.error(res.error);
+      toast.error(res.error)
     } else {
-      toast.success(res.message || "Role updated");
-      setRoleOpen(false);
+      toast.success(res.message || "Role updated")
+      setRoleOpen(false)
     }
-  };
+  }
 
   const handleToggleStatus = async () => {
-    setIsSubmitting(true);
-    const formData = new FormData();
-    formData.set("employeeId", employee.id);
+    setIsSubmitting(true)
+    const formData = new FormData()
+    formData.set("employeeId", employee.id)
 
     const res =
       employee.status === EmploymentStatus.ACTIVE
         ? await deactivateEmployeeAction(undefined, formData)
-        : await activateEmployeeAction(undefined, formData);
+        : await activateEmployeeAction(undefined, formData)
 
-    setIsSubmitting(false);
+    setIsSubmitting(false)
 
     if (!res.success) {
-      toast.error(res.error);
+      toast.error(res.error)
     } else {
-      toast.success(res.message || "Status updated");
+      toast.success(res.message || "Status updated")
     }
-  };
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -220,10 +226,15 @@ export function EmployeeDetailsClient({
             </Link>
           </Button>
           <div>
-            <h1 className="text-2xl font-bold tracking-tight">{employee.user.name}</h1>
+            <h1 className="text-2xl font-bold tracking-tight">
+              {employee.user.name}
+            </h1>
             <p className="text-xs text-muted-foreground">
-              Code: <span className="font-mono">{employee.employeeCode}</span> • Joined:{" "}
-              {employee.joinedAt ? new Date(employee.joinedAt).toLocaleDateString() : "—"}
+              Code: <span className="font-mono">{employee.employeeCode}</span> •
+              Joined:{" "}
+              {employee.joinedAt
+                ? new Date(employee.joinedAt).toLocaleDateString()
+                : "—"}
             </p>
           </div>
         </div>
@@ -233,23 +244,39 @@ export function EmployeeDetailsClient({
             variant="outline"
             size="sm"
             onClick={() => {
-              setDateOfBirth(employee.dateOfBirth ? new Date(employee.dateOfBirth) : undefined);
-              setEditProfileOpen(true);
+              setDateOfBirth(
+                employee.dateOfBirth
+                  ? new Date(employee.dateOfBirth)
+                  : undefined
+              )
+              setEditProfileOpen(true)
             }}
           >
             Edit profile
           </Button>
-          <Button variant="outline" size="sm" onClick={() => setManagerOpen(true)}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setManagerOpen(true)}
+          >
             Assign manager
           </Button>
           {!isAdmin && !isSelf && (
-            <Button variant="outline" size="sm" onClick={() => setRoleOpen(true)}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setRoleOpen(true)}
+            >
               Change role
             </Button>
           )}
           {!isSelf && (
             <Button
-              variant={employee.status === EmploymentStatus.ACTIVE ? "destructive" : "secondary"}
+              variant={
+                employee.status === EmploymentStatus.ACTIVE
+                  ? "destructive"
+                  : "secondary"
+              }
               size="sm"
               disabled={isSubmitting}
               onClick={handleToggleStatus}
@@ -281,21 +308,27 @@ export function EmployeeDetailsClient({
               </CardTitle>
               <EmploymentStatusBadge status={employee.status} />
             </div>
-            <CardDescription>Employment information and account status</CardDescription>
+            <CardDescription>
+              Employment information and account status
+            </CardDescription>
           </CardHeader>
           <CardContent className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
             <div className="flex flex-col gap-1">
               <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                <Mail className="size-3.5" /> Work Email
+                <Mail className="size-3.5" /> Work email
               </span>
-              <p className="font-medium text-foreground">{employee.user.email}</p>
+              <p className="font-medium text-foreground">
+                {employee.user.email}
+              </p>
             </div>
 
             <div className="flex flex-col gap-1">
               <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                <Phone className="size-3.5" /> Contact Phone
+                <Phone className="size-3.5" /> Contact phone
               </span>
-              <p className="font-medium text-foreground">{employee.phone || "—"}</p>
+              <p className="font-medium text-foreground">
+                {employee.phone || "—"}
+              </p>
             </div>
 
             <div className="flex flex-col gap-1">
@@ -309,7 +342,9 @@ export function EmployeeDetailsClient({
 
             <div className="flex flex-col gap-1">
               <span className="text-xs text-muted-foreground">Designation</span>
-              <p className="font-medium text-foreground">{employee.designation || "—"}</p>
+              <p className="font-medium text-foreground">
+                {employee.designation || "—"}
+              </p>
             </div>
 
             <div className="flex flex-col gap-1">
@@ -323,7 +358,7 @@ export function EmployeeDetailsClient({
 
             <div className="flex flex-col gap-1">
               <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                <Calendar className="size-3.5" /> Date of Birth
+                <Calendar className="size-3.5" /> Date of birth
               </span>
               <p className="font-medium text-foreground">
                 {employee.dateOfBirth
@@ -340,13 +375,13 @@ export function EmployeeDetailsClient({
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-sm font-semibold">
                 <Users className="size-4 text-primary" />
-                Reporting Line
+                Reporting line
               </CardTitle>
             </CardHeader>
             <CardContent>
               {employee.manager ? (
                 <div className="flex flex-col gap-1 rounded-lg border border-border/60 bg-muted/20 p-3">
-                  <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  <div className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
                     Reports to
                   </div>
                   <div className="text-sm font-medium text-foreground">
@@ -387,10 +422,16 @@ export function EmployeeDetailsClient({
                       className="flex items-center justify-between rounded-md border p-2 text-xs"
                     >
                       <div>
-                        <div className="font-medium text-foreground">{report.user.name}</div>
-                        <div className="text-muted-foreground">{report.designation || report.employeeCode}</div>
+                        <div className="font-medium text-foreground">
+                          {report.user.name}
+                        </div>
+                        <div className="text-muted-foreground">
+                          {report.designation || report.employeeCode}
+                        </div>
                       </div>
-                      <Badge variant="outline">{ROLE_LABELS[report.user.role]}</Badge>
+                      <Badge variant="outline">
+                        {ROLE_LABELS[report.user.role]}
+                      </Badge>
                     </div>
                   ))}
                 </div>
@@ -413,7 +454,7 @@ export function EmployeeDetailsClient({
 
             <div className="flex flex-col gap-4 py-4">
               <div className="flex flex-col gap-2">
-                <Label htmlFor="designation">Designation / Title</Label>
+                <Label htmlFor="designation">Designation</Label>
                 <Input
                   id="designation"
                   name="designation"
@@ -429,10 +470,10 @@ export function EmployeeDetailsClient({
                   defaultValue={employee.department?.id || "none"}
                 >
                   <SelectTrigger id="departmentId" className="w-full">
-                    <SelectValue placeholder="No Department Assigned" />
+                    <SelectValue placeholder="No department" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="none">No Department Assigned</SelectItem>
+                    <SelectItem value="none">No department</SelectItem>
                     {departments.map((dept) => (
                       <SelectItem key={dept.id} value={dept.id}>
                         {dept.name}
@@ -443,7 +484,7 @@ export function EmployeeDetailsClient({
               </div>
 
               <div className="flex flex-col gap-2">
-                <Label htmlFor="phone">Contact Phone</Label>
+                <Label htmlFor="phone">Contact phone</Label>
                 <Input
                   id="phone"
                   name="phone"
@@ -453,7 +494,7 @@ export function EmployeeDetailsClient({
               </div>
 
               <div className="flex flex-col gap-2">
-                <Label htmlFor="dateOfBirth">Date of Birth</Label>
+                <Label htmlFor="dateOfBirth">Date of birth</Label>
                 <DatePicker
                   id="dateOfBirth"
                   name="dateOfBirth"
@@ -473,7 +514,7 @@ export function EmployeeDetailsClient({
                 Cancel
               </Button>
               <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting ? "Saving..." : "Save Changes"}
+                {isSubmitting ? "Saving..." : "Save changes"}
               </Button>
             </DialogFooter>
           </form>
@@ -487,8 +528,9 @@ export function EmployeeDetailsClient({
             <DialogHeader>
               <DialogTitle>Assign manager</DialogTitle>
               <DialogDescription>
-                Set the manager for {employee.user.name}. Reporting lines cannot include
-                the employee or create a loop.
+                Set the manager for {employee.user.name}. Employees cannot
+                report to themselves, and circular reporting lines are not
+                allowed.
               </DialogDescription>
             </DialogHeader>
 
@@ -500,10 +542,10 @@ export function EmployeeDetailsClient({
                   defaultValue={employee.manager?.id || "none"}
                 >
                   <SelectTrigger id="managerEmployeeId" className="w-full">
-                    <SelectValue placeholder="No Manager (Unassigned)" />
+                    <SelectValue placeholder="No manager" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="none">No Manager (Unassigned)</SelectItem>
+                    <SelectItem value="none">No manager</SelectItem>
                     {potentialManagers
                       .filter((m) => m.id !== employee.id)
                       .map((m) => (
@@ -540,8 +582,9 @@ export function EmployeeDetailsClient({
             <DialogHeader>
               <DialogTitle>Change role</DialogTitle>
               <DialogDescription>
-                Update access for {employee.user.name}. You can switch between Employee
-                and Manager roles; Administrator access cannot be assigned here.
+                Update access for {employee.user.name}. You can switch between
+                Employee and Manager roles; Administrator access cannot be
+                assigned here.
               </DialogDescription>
             </DialogHeader>
 
@@ -563,8 +606,12 @@ export function EmployeeDetailsClient({
                     <SelectValue placeholder="Select role" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value={Role.EMPLOYEE}>Employee (standard access)</SelectItem>
-                    <SelectItem value={Role.MANAGER}>Manager (team and approvals)</SelectItem>
+                    <SelectItem value={Role.EMPLOYEE}>
+                      Employee (standard access)
+                    </SelectItem>
+                    <SelectItem value={Role.MANAGER}>
+                      Manager (team and approvals)
+                    </SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -579,12 +626,12 @@ export function EmployeeDetailsClient({
                 Cancel
               </Button>
               <Button onClick={handleRoleChange} disabled={isSubmitting}>
-                {isSubmitting ? "Updating..." : "Confirm Role"}
+                {isSubmitting ? "Updating..." : "Confirm role"}
               </Button>
             </DialogFooter>
           </div>
         </DialogContent>
       </Dialog>
     </div>
-  );
+  )
 }

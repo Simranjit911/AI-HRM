@@ -1,63 +1,66 @@
-"use client";
+"use client"
 
-import { useState } from "react";
-import { toast } from "sonner";
+import { useState } from "react"
+import { toast } from "sonner"
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Spinner } from "@/components/ui/spinner";
-import { StatusBadge } from "@/components/ui/status-badge";
-import { Clock, LogIn, LogOut, CheckCircle2, AlertTriangle } from "lucide-react";
-import { checkInAction, checkOutAction } from "@/app/(dashboard)/attendance/actions";
+} from "@/components/ui/card"
+import { Button } from "@/components/ui/button"
+import { Alert, AlertDescription } from "@/components/ui/alert"
+import { Spinner } from "@/components/ui/spinner"
+import { StatusBadge } from "@/components/ui/status-badge"
+import { Clock, LogIn, LogOut, CheckCircle2, AlertTriangle } from "lucide-react"
+import {
+  checkInAction,
+  checkOutAction,
+} from "@/app/(dashboard)/attendance/actions"
 
 interface AttendanceRecordProp {
-  id: string;
-  checkInAt: Date | string | null;
-  checkOutAt: Date | string | null;
-  workedMinutes: number;
-  isLate: boolean;
-  isEarlyDeparture: boolean;
+  id: string
+  checkInAt: Date | string | null
+  checkOutAt: Date | string | null
+  workedMinutes: number
+  isLate: boolean
+  isEarlyDeparture: boolean
 }
 
 export function AttendanceWidget({
   todayRecord,
 }: {
-  todayRecord: AttendanceRecordProp | null;
+  todayRecord: AttendanceRecordProp | null
 }) {
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(false)
 
-  const isCheckedIn = !!(todayRecord?.checkInAt && !todayRecord?.checkOutAt);
-  const isCompleted = !!(todayRecord?.checkInAt && todayRecord?.checkOutAt);
+  const isCheckedIn = !!(todayRecord?.checkInAt && !todayRecord?.checkOutAt)
+  const isCompleted = !!(todayRecord?.checkInAt && todayRecord?.checkOutAt)
 
   const handleCheckIn = async () => {
-    setLoading(true);
-    const res = await checkInAction();
-    setLoading(false);
+    setLoading(true)
+    const res = await checkInAction()
+    setLoading(false)
 
     if (!res.success) {
-      toast.error(res.error);
+      toast.error(res.error)
     } else {
-      toast.success(res.message ?? "Checked in");
+      toast.success(res.message ?? "Checked in")
     }
-  };
+  }
 
   const handleCheckOut = async () => {
-    setLoading(true);
-    const res = await checkOutAction();
-    setLoading(false);
+    setLoading(true)
+    const res = await checkOutAction()
+    setLoading(false)
 
     if (!res.success) {
-      toast.error(res.error);
+      toast.error(res.error)
     } else {
-      toast.success(res.message ?? "Checked out");
+      toast.success(res.message ?? "Checked out")
     }
-  };
+  }
 
   return (
     <Card className="h-full">
@@ -67,7 +70,9 @@ export function AttendanceWidget({
             <Clock className="size-4 text-primary" />
             Today&apos;s attendance
           </CardTitle>
-          <CardDescription className="text-xs">Check in and out for today.</CardDescription>
+          <CardDescription className="text-xs">
+            Check in and out for today.
+          </CardDescription>
         </div>
         {isCompleted ? (
           <StatusBadge tone="success">Completed</StatusBadge>
@@ -84,8 +89,10 @@ export function AttendanceWidget({
       <CardContent className="flex flex-col gap-4 pt-2">
         <div className="grid grid-cols-2 gap-3">
           <div className="rounded-lg border border-border/60 bg-muted/20 p-2.5">
-            <span className="block text-xs text-muted-foreground">Check-in</span>
-            <span className="text-sm font-semibold tabular-nums text-foreground">
+            <span className="block text-xs text-muted-foreground">
+              Check-in
+            </span>
+            <span className="text-sm font-semibold text-foreground tabular-nums">
               {todayRecord?.checkInAt
                 ? new Date(todayRecord.checkInAt).toLocaleTimeString([], {
                     hour: "2-digit",
@@ -101,8 +108,10 @@ export function AttendanceWidget({
           </div>
 
           <div className="rounded-lg border border-border/60 bg-muted/20 p-2.5">
-            <span className="block text-xs text-muted-foreground">Check-out</span>
-            <span className="text-sm font-semibold tabular-nums text-foreground">
+            <span className="block text-xs text-muted-foreground">
+              Check-out
+            </span>
+            <span className="text-sm font-semibold text-foreground tabular-nums">
               {todayRecord?.checkOutAt
                 ? new Date(todayRecord.checkOutAt).toLocaleTimeString([], {
                     hour: "2-digit",
@@ -154,11 +163,12 @@ export function AttendanceWidget({
           <Alert variant="success">
             <CheckCircle2 />
             <AlertDescription className="font-medium">
-              Day complete · {(todayRecord.workedMinutes / 60).toFixed(1)} hours worked
+              Day complete · {(todayRecord.workedMinutes / 60).toFixed(1)} hours
+              worked
             </AlertDescription>
           </Alert>
         ) : null}
       </CardContent>
     </Card>
-  );
+  )
 }
