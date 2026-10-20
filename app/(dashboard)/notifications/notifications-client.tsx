@@ -108,7 +108,7 @@ export function NotificationsClient({
     <div className="flex max-w-4xl flex-col gap-6">
       <PageHeader
         title="Notifications"
-        description="Stay up to date with leave application decisions, announcements, and administrative updates."
+        description="Leave decisions, announcements, and updates to your records."
         pageKey="notifications"
       >
         {unreadCount > 0 && (
@@ -119,7 +119,7 @@ export function NotificationsClient({
             disabled={isSubmitting}
           >
             <CheckCheck data-icon="inline-start" />
-            Mark All as Read ({unreadCount})
+            Mark all as read ({unreadCount})
           </Button>
         )}
       </PageHeader>
@@ -129,15 +129,13 @@ export function NotificationsClient({
           <div className="flex items-center justify-between">
             <CardTitle className="flex items-center gap-2 text-base font-semibold">
               <Bell className="size-4 text-primary" />
-              Recent Notifications ({items.length})
+              Recent notifications ({items.length})
             </CardTitle>
             {unreadCount > 0 && (
-              <Badge variant="secondary">{unreadCount} Unread</Badge>
+              <Badge variant="secondary">{unreadCount} unread</Badge>
             )}
           </div>
-          <CardDescription>
-            High-priority dispatch events and workflow status updates
-          </CardDescription>
+          <CardDescription>Updates that need your attention.</CardDescription>
         </CardHeader>
         <CardContent>
           {items.length === 0 ? (
@@ -148,8 +146,7 @@ export function NotificationsClient({
                 </EmptyMedia>
                 <EmptyTitle>No notifications yet</EmptyTitle>
                 <EmptyDescription>
-                  You will be notified when your leave requests are resolved, announcements are
-                  published, or records are updated.
+                  Updates about leave, announcements, and your records will appear here.
                 </EmptyDescription>
               </EmptyHeader>
             </Empty>

@@ -43,7 +43,7 @@ export function AttendanceWidget({
     if (!res.success) {
       toast.error(res.error);
     } else {
-      toast.success(res.message ?? "Checked in successfully!");
+      toast.success(res.message ?? "Checked in");
     }
   };
 
@@ -55,7 +55,7 @@ export function AttendanceWidget({
     if (!res.success) {
       toast.error(res.error);
     } else {
-      toast.success(res.message ?? "Checked out successfully!");
+      toast.success(res.message ?? "Checked out");
     }
   };
 
@@ -65,21 +65,19 @@ export function AttendanceWidget({
         <div>
           <CardTitle className="flex items-center gap-2 text-base font-semibold">
             <Clock className="size-4 text-primary" />
-            Today&apos;s Attendance
+            Today&apos;s attendance
           </CardTitle>
-          <CardDescription className="text-xs">
-            Server-verified clock in &amp; clock out
-          </CardDescription>
+          <CardDescription className="text-xs">Check in and out for today.</CardDescription>
         </div>
         {isCompleted ? (
           <StatusBadge tone="success">Completed</StatusBadge>
         ) : isCheckedIn ? (
           <StatusBadge tone="success" className="gap-1.5">
             <span className="size-1.5 animate-pulse rounded-full bg-emerald-500" />
-            Active Shift
+            Checked in
           </StatusBadge>
         ) : (
-          <StatusBadge tone="neutral">Not Checked In</StatusBadge>
+          <StatusBadge tone="neutral">Not checked in</StatusBadge>
         )}
       </CardHeader>
 
@@ -97,7 +95,7 @@ export function AttendanceWidget({
             </span>
             {todayRecord?.isLate ? (
               <span className="mt-0.5 flex items-center gap-1 text-[11px] font-medium text-amber-600 dark:text-amber-400">
-                <AlertTriangle className="size-3" /> Late Arrival
+                <AlertTriangle className="size-3" /> Late arrival
               </span>
             ) : null}
           </div>
@@ -114,7 +112,7 @@ export function AttendanceWidget({
             </span>
             {todayRecord?.isEarlyDeparture ? (
               <span className="mt-0.5 flex items-center gap-1 text-[11px] font-medium text-amber-600 dark:text-amber-400">
-                <AlertTriangle className="size-3" /> Early Departure
+                <AlertTriangle className="size-3" /> Early departure
               </span>
             ) : null}
           </div>
@@ -132,7 +130,7 @@ export function AttendanceWidget({
             ) : (
               <LogIn data-icon="inline-start" />
             )}
-            {loading ? "Recording..." : "Check In Now"}
+            {loading ? "Recording..." : "Check in"}
           </Button>
         ) : null}
 
@@ -148,7 +146,7 @@ export function AttendanceWidget({
             ) : (
               <LogOut data-icon="inline-start" />
             )}
-            {loading ? "Recording..." : "Check Out"}
+            {loading ? "Recording..." : "Check out"}
           </Button>
         ) : null}
 
@@ -156,7 +154,7 @@ export function AttendanceWidget({
           <Alert variant="success">
             <CheckCircle2 />
             <AlertDescription className="font-medium">
-              Day completed • {(todayRecord.workedMinutes / 60).toFixed(1)} hrs worked
+              Day complete · {(todayRecord.workedMinutes / 60).toFixed(1)} hours worked
             </AlertDescription>
           </Alert>
         ) : null}

@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Role } from "@prisma/client";
-import { UserMenu } from "./user-menu";
 import { NotificationBell } from "./notification-bell";
 import { ThemeToggle } from "./theme-toggle";
 import { SidebarTrigger } from "@/components/ui/sidebar";
@@ -77,8 +76,6 @@ export function Topbar({ user, unreadCount = 0 }: TopbarProps) {
       <div className="flex items-center gap-1">
         <ThemeToggle variant="ghost" size="icon-sm" />
         <NotificationBell initialUnreadCount={unreadCount} />
-        <Separator orientation="vertical" className="mx-1.5 h-5" />
-        <UserMenu user={user} />
       </div>
     </header>
   );

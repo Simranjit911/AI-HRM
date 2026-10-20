@@ -62,9 +62,9 @@ export function ChatMessages({
         <div className="flex size-12 items-center justify-center rounded-2xl bg-primary/10 text-primary mb-3">
           <Sparkles className="size-6" />
         </div>
-        <h3 className="text-base font-semibold text-foreground">Secure HR Assistant</h3>
+        <h3 className="text-base font-semibold text-foreground">HR Assistant</h3>
         <p className="text-xs max-w-sm text-muted-foreground mt-1">
-          Ask questions about company policies, check your leave balances, view attendance, or request HR operations.
+          Ask about company policies, leave, attendance, or HR requests.
         </p>
       </div>
     );

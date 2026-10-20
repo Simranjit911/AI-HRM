@@ -32,7 +32,7 @@ export function AcceptInviteForm({ token }: { token: string }) {
       )}
 
       <div className="grid gap-2">
-        <Label htmlFor="password">Create Password</Label>
+        <Label htmlFor="password">Create password</Label>
         <div className="relative">
           <Input
             id="password"
@@ -59,7 +59,7 @@ export function AcceptInviteForm({ token }: { token: string }) {
       </div>
 
       <div className="grid gap-2">
-        <Label htmlFor="confirmPassword">Confirm Password</Label>
+        <Label htmlFor="confirmPassword">Confirm password</Label>
         <Input
           id="confirmPassword"
           name="confirmPassword"
@@ -78,7 +78,7 @@ export function AcceptInviteForm({ token }: { token: string }) {
             Setting up your account...
           </>
         ) : (
-          "Activate Account"
+          "Activate account"
         )}
       </Button>
     </form>

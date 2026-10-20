@@ -91,7 +91,7 @@ const leaveTrendsChartConfig = {
 const ADMIN_SHORTCUTS: Array<{ href: string; label: string; icon: LucideIcon }> = [
   { href: "/employees", label: "Employees", icon: Users },
   { href: "/departments", label: "Departments", icon: Building2 },
-  { href: "/leaves/approvals", label: "Approval Queue", icon: CalendarClock },
+  { href: "/leaves/approvals", label: "Approval queue", icon: CalendarClock },
   { href: "/attendance", label: "Attendance", icon: Clock },
   { href: "/announcement", label: "Announcements", icon: Megaphone },
   { href: "/documents", label: "Documents", icon: FileText },
@@ -175,17 +175,12 @@ export function AdminHRAnalyticsDashboard({
         title="Administrator Dashboard"
         description={
           <>
-            Organization-wide workforce health for{" "}
+            Organization overview for{" "}
             <span className="font-medium text-foreground">
               {timeContext.formattedDate}
-            </span>{" "}
-            ({timeContext.timeZone}).
+            </span>
+            .
           </>
-        }
-        badge={
-          <Badge variant="outline" className="font-medium">
-            Administrator
-          </Badge>
         }
         pageKey="dashboard"
       />
@@ -194,7 +189,7 @@ export function AdminHRAnalyticsDashboard({
         <StatCard
           title="Total workforce"
           value={kpis.totalEmployees.active}
-          hint={`${kpis.totalEmployees.current} enrolled profiles`}
+          hint={`${kpis.totalEmployees.current} employees on record`}
           icon={Users}
           tone="primary"
           href="/employees"
@@ -253,7 +248,7 @@ export function AdminHRAnalyticsDashboard({
                   .slice(0, 2)
                   .map((item) => `${item.name}: ${item.count}`)
                   .join(" · ")
-              : "No requests awaiting a decision"
+              : "No pending requests"
           }
           icon={CalendarClock}
           tone="warning"
@@ -263,7 +258,9 @@ export function AdminHRAnalyticsDashboard({
         <StatCard
           title="Attendance exceptions"
           value={exceptions.length}
-          hint={`${lateExceptionCount} late · ${missingCheckoutCount} missing checkout`}
+          hint={`${lateExceptionCount} late · ${missingCheckoutCount} missing checkout${
+            missingCheckoutCount === 1 ? "" : "s"
+          }`}
           icon={AlertTriangle}
           tone={exceptions.length > 0 ? "warning" : "default"}
           href="/attendance"
@@ -284,7 +281,8 @@ export function AdminHRAnalyticsDashboard({
                 </CardDescription>
               </div>
               <Badge variant="secondary" className="tabular-nums">
-                {attendance7DayTotal} check-ins
+                {attendance7DayTotal}{" "}
+                {attendance7DayTotal === 1 ? "check-in" : "check-ins"}
               </Badge>
             </div>
           </CardHeader>
@@ -363,7 +361,7 @@ export function AdminHRAnalyticsDashboard({
                 </CardDescription>
               </div>
               <Badge variant="secondary" className="tabular-nums">
-                {leave30DayTotal} requests
+                {leave30DayTotal} {leave30DayTotal === 1 ? "request" : "requests"}
               </Badge>
             </div>
           </CardHeader>
@@ -451,7 +449,7 @@ export function AdminHRAnalyticsDashboard({
                 Approval queue
               </CardTitle>
               <CardDescription className="text-xs">
-                Leave requests awaiting a decision
+                Leave requests awaiting review.
               </CardDescription>
             </div>
             <Button asChild variant="ghost" size="sm" className="shrink-0">
@@ -468,9 +466,9 @@ export function AdminHRAnalyticsDashboard({
                     <EmptyMedia variant="icon">
                       <CheckCircle2 />
                     </EmptyMedia>
-                    <EmptyTitle>All caught up</EmptyTitle>
+                    <EmptyTitle>No pending requests</EmptyTitle>
                     <EmptyDescription>
-                      No leave requests are waiting for review.
+                      Leave requests will appear here when they need review.
                     </EmptyDescription>
                   </EmptyHeader>
                 </Empty>
@@ -630,7 +628,7 @@ export function AdminHRAnalyticsDashboard({
                 Quick actions
               </CardTitle>
               <CardDescription className="text-xs">
-                Common administrative workflows
+                Common administrative tasks
               </CardDescription>
             </CardHeader>
             <CardContent className="grid gap-2 sm:grid-cols-2">
@@ -665,7 +663,7 @@ export function AdminHRAnalyticsDashboard({
               Recent activity
             </CardTitle>
             <CardDescription className="text-xs">
-              Latest audited administrative actions
+              Recent administrative actions.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -718,18 +716,12 @@ export function AdminHRAnalyticsDashboard({
         monthParam="calMonth"
         yearParam="calYear"
         heading="Organization leave calendar"
-        description="Approved and pending (provisional) time off across all departments"
+        description="Approved and pending leave across all departments"
         todayIso={todayIso}
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-3 text-[11px] text-muted-foreground">
-        <span>
-          Signed in as {user.name} · {timeContext.timeZone}
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <CheckCircle2 className="size-3 text-emerald-500" aria-hidden="true" />
-          Server-verified data
-        </span>
+      <div className="flex justify-end border-t border-border/60 pt-3 text-[11px] text-muted-foreground">
+        <span>Signed in as {user.name}</span>
       </div>
     </div>
   );

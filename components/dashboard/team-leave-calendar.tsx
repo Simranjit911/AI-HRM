@@ -79,7 +79,7 @@ export function TeamCalendarCard({
   events,
   month,
   year,
-  heading = "Leave Schedule",
+  heading = "Leave schedule",
   description,
   monthParam = "month",
   yearParam = "year",
@@ -152,7 +152,7 @@ export function TeamCalendarCard({
             {heading}
           </CardTitle>
           <CardDescription className="text-xs">
-            {description ?? "Approved and pending (provisional) time-off"}
+            {description ?? "Approved and pending leave"}
           </CardDescription>
         </div>
 
@@ -230,7 +230,7 @@ export function TeamCalendarCard({
                         key={`${event.id}-${day}`}
                         title={`${event.employee.user.name} — ${event.leaveType.name}${
                           event.employee.department ? ` (${event.employee.department.name})` : ""
-                        }${isPendingEvent ? " · Pending (provisional)" : " · Approved"}`}
+                        }${isPendingEvent ? " · Pending" : " · Approved"}`}
                         className={cn(
                           "flex items-center gap-1 rounded border px-1 py-0.5",
                           isPendingEvent
@@ -285,7 +285,7 @@ export function TeamCalendarCard({
             )}
           </div>
           <span className="text-xs text-muted-foreground">
-            {approvedCount} approved · {pendingCount} pending (provisional)
+            {approvedCount} approved · {pendingCount} pending
           </span>
         </div>
       </CardContent>

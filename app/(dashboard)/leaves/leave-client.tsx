@@ -144,6 +144,8 @@ export function LeaveClient({
   const searchParams = useSearchParams();
 
   const isAdmin = role === Role.SYSTEM_ADMIN;
+  const formatDays = (value: number) =>
+    `${value.toFixed(1)} ${value === 1 ? "day" : "days"}`;
   const hasActiveFilters = Boolean(filters.status || filters.q);
 
   const updateQuery = (updates: Record<string, string | null>) => {
@@ -241,19 +243,18 @@ export function LeaveClient({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title={isAdmin ? "Leave Management" : "Leave & PTO Management"}
+        title={isAdmin ? "Leave Management" : "My Leave"}
         description={
           isAdmin
-            ? "Review organization-wide leave records, filter by status, and inspect request details."
-            : "Track your leave entitlements, view request statuses, and submit time-off applications."
+            ? "Review leave requests across the organization."
+            : "View leave balances, submit requests, and track approvals."
         }
-        badge="Leave & PTO"
         pageKey="leave"
       >
         {hasEmployeeProfile && (
           <Button onClick={() => setApplyOpen(true)}>
             <Plus data-icon="inline-start" />
-            Apply for Leave
+            Request leave
           </Button>
         )}
       </PageHeader>
@@ -272,9 +273,9 @@ export function LeaveClient({
           ))}
 
           <StatCard
-            title="Pending Approvals"
+            title="Pending days"
             value={totalPendingDays.toFixed(1)}
-            hint="Days currently awaiting review"
+            hint="Days awaiting approval"
             icon={Clock}
             tone="warning"
             coloredValue
@@ -287,12 +288,12 @@ export function LeaveClient({
         <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <CardTitle className="text-base font-semibold">
-              {isAdmin ? "Organization Leave Requests" : "My Leave Requests"}
+              {isAdmin ? "Organization leave requests" : "My leave requests"}
             </CardTitle>
             <CardDescription>
               {isAdmin
-                ? "All leave applications submitted across the organization"
-                : "All applications submitted for the current period"}
+                ? "Requests submitted across the organization."
+                : "Requests for the current period."}
             </CardDescription>
           </div>
 
@@ -324,7 +325,7 @@ export function LeaveClient({
                 <SelectValue placeholder="Filter status" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="ALL">All Statuses</SelectItem>
+                <SelectItem value="ALL">All statuses</SelectItem>
                 <SelectItem value={LeaveRequestStatus.PENDING}>Pending</SelectItem>
                 <SelectItem value={LeaveRequestStatus.APPROVED}>Approved</SelectItem>
                 <SelectItem value={LeaveRequestStatus.REJECTED}>Rejected</SelectItem>
@@ -351,21 +352,21 @@ export function LeaveClient({
                   <CalendarDays />
                 </EmptyMedia>
                 <EmptyTitle>
-                  {hasActiveFilters ? "No matching leave requests" : "No leave applications yet"}
+                  {hasActiveFilters ? "No matching leave requests" : "No leave requests yet"}
                 </EmptyTitle>
                 <EmptyDescription>
                   {hasActiveFilters
-                    ? "Try adjusting the search term or status filter."
+                    ? "Try a different search term or status."
                     : isAdmin
-                      ? "Leave requests submitted by employees will appear here."
-                      : "Submit an application to request vacation, sick days, or time off."}
+                      ? "Employee leave requests will appear here."
+                      : "Submit a request for vacation, sick leave, or time off."}
                 </EmptyDescription>
               </EmptyHeader>
               {!hasActiveFilters && hasEmployeeProfile && (
                 <EmptyContent>
                   <Button size="sm" onClick={() => setApplyOpen(true)}>
                     <Plus data-icon="inline-start" />
-                    Apply for Leave
+                    Request leave
                   </Button>
                 </EmptyContent>
               )}
@@ -473,7 +474,8 @@ export function LeaveClient({
               <span className="text-xs text-muted-foreground">
                 Showing {(pagination.page - 1) * pagination.pageSize + 1}–
                 {Math.min(pagination.page * pagination.pageSize, pagination.total)} of{" "}
-                {pagination.total} request(s)
+                {pagination.total}{" "}
+            {pagination.total === 1 ? "request" : "requests"}
               </span>
               {pagination.totalPages > 1 && (
                 <div className="flex items-center gap-2">
@@ -516,15 +518,16 @@ export function LeaveClient({
         <DialogContent className="sm:max-w-md">
           <form onSubmit={handleApply}>
             <DialogHeader>
-              <DialogTitle>Apply for Leave</DialogTitle>
+              <DialogTitle>Request leave</DialogTitle>
               <DialogDescription>
-                Submit a leave request. Working days and holidays will be calculated automatically.
+                Choose your dates and leave type. Working days and holidays are calculated
+                automatically.
               </DialogDescription>
             </DialogHeader>
 
             <div className="flex flex-col gap-4 py-4">
               <div className="flex flex-col gap-2">
-                <Label htmlFor="leaveTypeId">Leave Type</Label>
+                <Label htmlFor="leaveTypeId">Leave type</Label>
                 <Select value={selectedType} onValueChange={setSelectedType}>
                   <SelectTrigger id="leaveTypeId" className="w-full">
                     <SelectValue placeholder="Select leave type" />
@@ -541,7 +544,7 @@ export function LeaveClient({
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="flex flex-col gap-2">
-                  <Label htmlFor="startDate">Start Date</Label>
+                  <Label htmlFor="startDate">Start date</Label>
                   <DatePicker
                     id="startDate"
                     value={startDate ? parseDateString(startDate) : null}
@@ -555,7 +558,7 @@ export function LeaveClient({
                   />
                 </div>
                 <div className="flex flex-col gap-2">
-                  <Label htmlFor="endDate">End Date</Label>
+                  <Label htmlFor="endDate">End date</Label>
                   <DatePicker
                     id="endDate"
                     value={endDate ? parseDateString(endDate) : null}
@@ -566,7 +569,7 @@ export function LeaveClient({
 
               {selectedTypeObj?.halfDaySupported && (
                 <div className="flex flex-col gap-2">
-                  <Label htmlFor="halfDay">Half Day Option</Label>
+                  <Label htmlFor="halfDay">Half-day option</Label>
                   <Select
                     value={halfDay}
                     onValueChange={(val) => {
@@ -578,12 +581,12 @@ export function LeaveClient({
                     }}
                   >
                     <SelectTrigger id="halfDay" className="w-full">
-                      <SelectValue placeholder="Full Day" />
+                      <SelectValue placeholder="Full day" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value={HalfDay.NONE}>Full Day</SelectItem>
-                      <SelectItem value={HalfDay.AM}>Half Day — Morning (AM)</SelectItem>
-                      <SelectItem value={HalfDay.PM}>Half Day — Afternoon (PM)</SelectItem>
+                      <SelectItem value={HalfDay.NONE}>Full day</SelectItem>
+                      <SelectItem value={HalfDay.AM}>Morning (AM)</SelectItem>
+                      <SelectItem value={HalfDay.PM}>Afternoon (PM)</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -594,23 +597,26 @@ export function LeaveClient({
                 <div className="flex items-center justify-between rounded-lg border border-border/60 bg-muted/20 p-3 text-xs">
                   <span className="flex items-center gap-1.5 text-muted-foreground">
                     <Calendar className="size-3.5" />
-                    Calculated Working Days:
+                    Calculated working days
                   </span>
                   <span className="text-sm font-bold text-foreground">
-                    {activePreviewDays.toFixed(1)} day(s)
+                    {formatDays(activePreviewDays)}
                   </span>
                 </div>
               )}
 
               <div className="flex flex-col gap-2">
                 <Label htmlFor="reason">
-                  Reason / Note {selectedTypeObj?.requiresNote && <span className="text-destructive">*</span>}
+                  Reason{" "}
+                  {selectedTypeObj?.requiresNote && (
+                    <span className="text-destructive">*</span>
+                  )}
                 </Label>
                 <Textarea
                   id="reason"
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
-                  placeholder="Reason for time off request..."
+                  placeholder="Add a note for your manager..."
                   required={selectedTypeObj?.requiresNote}
                   rows={3}
                 />
@@ -627,7 +633,7 @@ export function LeaveClient({
                 Cancel
               </Button>
               <Button type="submit" disabled={isSubmitting || activePreviewDays === 0}>
-                {isSubmitting ? "Submitting..." : "Submit Application"}
+                {isSubmitting ? "Submitting..." : "Submit request"}
               </Button>
             </DialogFooter>
           </form>
@@ -640,14 +646,15 @@ export function LeaveClient({
           {cancelTarget && (
             <div>
               <DialogHeader>
-                <DialogTitle>Cancel Leave Request</DialogTitle>
+                <DialogTitle>Cancel leave request</DialogTitle>
                 <DialogDescription>
-                  Are you sure you want to cancel this {cancelTarget.leaveType.name} request?
+                  Cancel this {cancelTarget.leaveType.name} request?
                 </DialogDescription>
               </DialogHeader>
               <div className="py-4 text-sm text-muted-foreground">
-                If this request was already approved, the {Number(cancelTarget.days).toFixed(1)} day(s)
-                will be restored to your leave balance automatically.
+                If the request was already approved,{" "}
+                {formatDays(Number(cancelTarget.days))} will be restored to your leave
+                balance.
               </div>
               <DialogFooter>
                 <Button
@@ -655,14 +662,14 @@ export function LeaveClient({
                   onClick={() => setCancelTarget(null)}
                   disabled={isSubmitting}
                 >
-                  Keep Request
+                  Keep request
                 </Button>
                 <Button
                   variant="destructive"
                   onClick={handleCancel}
                   disabled={isSubmitting}
                 >
-                  {isSubmitting ? "Cancelling..." : "Cancel Request"}
+                  {isSubmitting ? "Cancelling..." : "Cancel request"}
                 </Button>
               </DialogFooter>
             </div>

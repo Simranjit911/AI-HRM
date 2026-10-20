@@ -36,7 +36,7 @@ export function InviteForm({ actorRole, departments }: InviteFormProps) {
   const copyInviteLink = () => {
     if (state?.inviteUrl) {
       navigator.clipboard.writeText(state.inviteUrl);
-      toast.success("Invitation link copied to clipboard!");
+        toast.success("Invitation link copied");
     }
   };
 
@@ -52,10 +52,10 @@ export function InviteForm({ actorRole, departments }: InviteFormProps) {
       {state?.inviteUrl && (
         <Alert className="border-emerald-500/30 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200">
           <CheckCircle2 className="text-emerald-600 dark:text-emerald-400" />
-          <AlertTitle className="font-semibold">Invite link generated</AlertTitle>
+          <AlertTitle className="font-semibold">Invitation link ready</AlertTitle>
           <AlertDescription className="mt-1 grid gap-2">
             <p className="text-xs">
-              The recipient will receive an email. You can also manually copy the link:
+              The recipient will receive an email. You can also copy the link directly.
             </p>
             <div className="flex items-center gap-2">
               <Input
@@ -80,7 +80,7 @@ export function InviteForm({ actorRole, departments }: InviteFormProps) {
 
       <form ref={formRef} action={formAction} className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <div className="grid gap-2">
-          <Label htmlFor="name">Full Name</Label>
+          <Label htmlFor="name">Full name</Label>
           <Input
             id="name"
             name="name"
@@ -91,7 +91,7 @@ export function InviteForm({ actorRole, departments }: InviteFormProps) {
         </div>
 
         <div className="grid gap-2">
-          <Label htmlFor="email">Email Address</Label>
+          <Label htmlFor="email">Email address</Label>
           <Input
             id="email"
             name="email"
@@ -117,19 +117,19 @@ export function InviteForm({ actorRole, departments }: InviteFormProps) {
           ) : (
             <div>
               <input type="hidden" name="role" value={Role.EMPLOYEE} />
-              <Input value="Employee (Team Member)" disabled className="bg-muted text-muted-foreground" />
+              <Input value="Employee" disabled className="bg-muted text-muted-foreground" />
             </div>
           )}
         </div>
 
         <div className="grid gap-2">
-          <Label htmlFor="departmentId">Department (Optional)</Label>
+          <Label htmlFor="departmentId">Department (optional)</Label>
           <Select name="departmentId" defaultValue="none" disabled={isPending}>
             <SelectTrigger id="departmentId">
               <SelectValue placeholder="Select department" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="none">None / Unassigned</SelectItem>
+              <SelectItem value="none">Unassigned</SelectItem>
               {departments.map((dept) => (
                 <SelectItem key={dept.id} value={dept.id}>
                   {dept.name}
@@ -144,12 +144,12 @@ export function InviteForm({ actorRole, departments }: InviteFormProps) {
             {isPending ? (
               <>
                 <Loader2 data-icon="inline-start" className="animate-spin" />
-                Creating Invitation...
+                Sending invitation...
               </>
             ) : (
               <>
                 <UserPlus data-icon="inline-start" />
-                Dispatch Invitation
+                Send invitation
               </>
             )}
           </Button>

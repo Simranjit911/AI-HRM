@@ -117,8 +117,8 @@ export function DepartmentClient({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Department Management"
-        description="Configure organization units, functional teams, and organizational divisions."
+        title="Departments"
+        description="Manage departments and the employees assigned to them."
         pageKey="departments"
       >
         <Button size="lg" onClick={() => setCreateOpen(true)}>
@@ -131,10 +131,10 @@ export function DepartmentClient({
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base font-semibold">
             <Building2 className="size-4 text-primary" />
-            Departments ({departments.length})
+            All departments ({departments.length})
           </CardTitle>
           <CardDescription>
-            All active organizational departments and their assigned headcount.
+            Departments group employees for reporting and announcements.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -146,7 +146,7 @@ export function DepartmentClient({
                 </EmptyMedia>
                 <EmptyTitle>No departments yet</EmptyTitle>
                 <EmptyDescription>
-                  Create your first department to begin grouping employees into functional teams.
+                  Create a department to group employees by function or team.
                 </EmptyDescription>
               </EmptyHeader>
               <EmptyContent>
@@ -229,7 +229,7 @@ export function DepartmentClient({
             <DialogHeader>
               <DialogTitle>Create Department</DialogTitle>
               <DialogDescription>
-                Add a new department to group organizational roles and permissions.
+                Create a department to organize employees by function or team.
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-4 py-4">
@@ -335,13 +335,13 @@ export function DepartmentClient({
                   <CircleAlert />
                   <AlertDescription>
                     This department has <strong>{deleteDept._count.employees}</strong>{" "}
-                    employee(s) assigned. You must reassign or remove employees before this
-                    department can be deleted.
+                    {deleteDept._count.employees === 1 ? "employee" : "employees"} assigned.
+                    Reassign them before deleting the department.
                   </AlertDescription>
                 </Alert>
               ) : (
                 <p className="my-4 text-sm text-muted-foreground">
-                  This action cannot be undone. Any references will be cleared.
+                  This action cannot be undone.
                 </p>
               )}
 

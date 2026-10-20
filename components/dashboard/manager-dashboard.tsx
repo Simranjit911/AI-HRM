@@ -141,14 +141,9 @@ export function ManagerDashboard({
         description={
           <>
             Welcome back,{" "}
-            <span className="font-medium text-foreground">{user.name}</span>.
-            Here is your direct-report team overview.
+            <span className="font-medium text-foreground">{user.name}</span>. Here is
+            your team at a glance.
           </>
-        }
-        badge={
-          <Badge variant="outline" className="font-medium">
-            Manager
-          </Badge>
         }
         pageKey="dashboard"
       />
@@ -185,7 +180,9 @@ export function ManagerDashboard({
         <StatCard
           title="Attendance exceptions"
           value={exceptions.length}
-          hint={`${lateExceptionCount} late · ${missingCheckoutCount} missing checkout`}
+          hint={`${lateExceptionCount} late · ${missingCheckoutCount} missing checkout${
+            missingCheckoutCount === 1 ? "" : "s"
+          }`}
           icon={AlertTriangle}
           tone={exceptions.length > 0 ? "warning" : "default"}
           href="/attendance"
@@ -198,15 +195,15 @@ export function ManagerDashboard({
             <div>
               <CardTitle className="flex items-center gap-2 text-base font-semibold">
                 <Calendar className="size-4 text-primary" aria-hidden="true" />
-                Pending team approvals
+                Pending approvals
               </CardTitle>
               <CardDescription className="text-xs">
-                Leave applications requiring your decision
+                Leave requests awaiting your review.
               </CardDescription>
             </div>
             <Button asChild variant="ghost" size="sm" className="shrink-0">
               <Link href="/leaves/approvals">
-                Open queue <ArrowRight data-icon="inline-end" />
+                Review requests <ArrowRight data-icon="inline-end" />
               </Link>
             </Button>
           </CardHeader>
@@ -218,9 +215,9 @@ export function ManagerDashboard({
                     <EmptyMedia variant="icon">
                       <CheckCircle2 />
                     </EmptyMedia>
-                    <EmptyTitle>All caught up</EmptyTitle>
+                    <EmptyTitle>No pending approvals</EmptyTitle>
                     <EmptyDescription>
-                      No team requests are waiting for review.
+                      Team requests will appear here when they need review.
                     </EmptyDescription>
                   </EmptyHeader>
                 </Empty>
@@ -238,7 +235,8 @@ export function ManagerDashboard({
                       </p>
                       <p className="mt-0.5 text-xs text-muted-foreground">
                         {request.leaveType.name} · {Number(request.days).toFixed(1)}{" "}
-                        day(s) · {formatRange(request.startDate, request.endDate)}
+                        {Number(request.days) === 1 ? "day" : "days"} ·{" "}
+                        {formatRange(request.startDate, request.endDate)}
                       </p>
                     </div>
                     <Button
@@ -264,11 +262,11 @@ export function ManagerDashboard({
                 Team attendance
               </CardTitle>
               <CardDescription className="text-xs">
-                Today&apos;s direct-report status
+                Today&apos;s team status
               </CardDescription>
             </div>
             <Button asChild variant="ghost" size="sm" className="h-7 px-2 text-xs">
-              <Link href="/attendance">Open</Link>
+              <Link href="/attendance">View all</Link>
             </Button>
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
@@ -374,7 +372,7 @@ export function ManagerDashboard({
               Team shortcuts
             </CardTitle>
             <CardDescription className="text-xs">
-              Quick access to team workflows
+              Common team tasks
             </CardDescription>
           </CardHeader>
           <CardContent className="grid gap-2">
@@ -405,15 +403,14 @@ export function ManagerDashboard({
         monthParam="calMonth"
         yearParam="calYear"
         heading="Team leave calendar"
-        description="Approved and pending (provisional) time off for you and your direct reports"
+        description="Approved and pending leave for you and your team"
         todayIso={todayIso}
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-3 text-[11px] text-muted-foreground">
-        <span>Direct-report scope enforced by the server</span>
+      <div className="flex justify-end border-t border-border/60 pt-3 text-[11px] text-muted-foreground">
         <span className="inline-flex items-center gap-1.5">
           <CheckCircle2 className="size-3 text-emerald-500" aria-hidden="true" />
-          {attendanceOverview.date.slice(0, 10)} attendance snapshot
+          Attendance as of {attendanceOverview.date.slice(0, 10)}
         </span>
       </div>
     </div>

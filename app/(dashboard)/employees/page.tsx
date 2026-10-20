@@ -45,8 +45,8 @@ export default async function EmployeesPage(props: EmployeesPageProps) {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Employees Directory"
-        description="Manage organization members, reporting structures, role assignments, and account statuses."
+        title="Employees"
+        description="Manage employee records, reporting lines, roles, and account status."
         pageKey="employees"
       >
         <Button asChild size="sm">

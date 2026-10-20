@@ -73,8 +73,8 @@ export function ScheduleClient({ schedule }: { schedule: ScheduleItem | null }) 
   return (
     <div className="flex max-w-2xl flex-col gap-6">
       <PageHeader
-        title="Active Work Schedule"
-        description="Define standard organization working hours, grace periods, and weekly operating days."
+        title="Work Schedule"
+        description="Set working hours, break time, and operating days for the organization."
         pageKey="schedule"
       />
 
@@ -82,10 +82,10 @@ export function ScheduleClient({ schedule }: { schedule: ScheduleItem | null }) 
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base font-semibold">
             <Clock className="size-4 text-primary" />
-            Working Hours & Lateness Grace
+            Standard working hours
           </CardTitle>
           <CardDescription>
-            Used for automatic lateness detection, working day calculations, and early departure checks.
+            Used to calculate attendance, late arrivals, and leave days.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -126,7 +126,7 @@ export function ScheduleClient({ schedule }: { schedule: ScheduleItem | null }) 
 
             <div className="grid grid-cols-2 gap-4">
               <div className="flex flex-col gap-2">
-                <Label htmlFor="graceMinutes">Lateness Grace Period (Minutes)</Label>
+                <Label htmlFor="graceMinutes">Grace period (minutes)</Label>
                 <Input
                   id="graceMinutes"
                   type="number"
@@ -137,12 +137,12 @@ export function ScheduleClient({ schedule }: { schedule: ScheduleItem | null }) 
                   required
                 />
                 <span className="block text-xs text-muted-foreground">
-                  Arrivals after start + grace will be tagged as Late.
+                  Check-ins after the grace period are marked late.
                 </span>
               </div>
 
               <div className="flex flex-col gap-2">
-                <Label htmlFor="breakMinutes">Default Break (Minutes)</Label>
+                <Label htmlFor="breakMinutes">Default break (minutes)</Label>
                 <Input
                   id="breakMinutes"
                   type="number"
@@ -153,13 +153,13 @@ export function ScheduleClient({ schedule }: { schedule: ScheduleItem | null }) 
                   required
                 />
                 <span className="block text-xs text-muted-foreground">
-                  Deducted from elapsed check-in to check-out duration.
+                  Deducted from time between check-in and check-out.
                 </span>
               </div>
             </div>
 
             <div className="flex flex-col gap-2">
-              <Label>Working Operating Days</Label>
+              <Label>Working days</Label>
               <div className="flex gap-2">
                 {dayOptions.map((opt) => {
                   const isSelected = workingDays.includes(opt.value);
@@ -184,7 +184,7 @@ export function ScheduleClient({ schedule }: { schedule: ScheduleItem | null }) 
 
             <Button type="submit" disabled={isSubmitting} className="w-fit">
               <Save data-icon="inline-start" />
-              {isSubmitting ? "Saving..." : "Save Schedule Settings"}
+              {isSubmitting ? "Saving..." : "Save schedule"}
             </Button>
           </form>
         </CardContent>

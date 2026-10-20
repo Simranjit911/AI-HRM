@@ -139,15 +139,14 @@ export function AttendanceClient({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Attendance & Time Tracking"
+        title="Attendance"
         description={
           isSuperAdmin
-            ? "View organization-wide check-in logs and track daily attendance, work hours, and punctuality."
+            ? "Monitor organization attendance, work hours, and exceptions."
             : isManager
-              ? "View your direct reports' check-in logs and track team attendance, work hours, and punctuality."
-              : "View daily check-in logs, track cumulative work hours, and manage your personal attendance."
+              ? "Monitor your team's attendance, work hours, and exceptions."
+              : "Review your attendance history and record corrections."
         }
-        badge={isSuperAdmin ? "Organization Live Ledger" : isManager ? "Team Attendance" : "My Attendance"}
         pageKey="attendance"
       />
 
@@ -173,32 +172,32 @@ export function AttendanceClient({
             <CardHeader className="pb-2">
               <CardTitle className="flex items-center gap-2 text-sm font-semibold">
                 <Timer className="size-4 text-primary" />
-                Monthly Summary Metrics
+                This month
               </CardTitle>
               <CardDescription className="text-xs">
-                Performance indicators for current billing cycle
+                Attendance summary for the current month
               </CardDescription>
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-2 gap-3 text-center sm:grid-cols-4">
                 <div className="rounded-lg border border-border/60 bg-muted/20 p-3">
-                  <span className="block text-xs text-muted-foreground">Hours Worked</span>
+                  <span className="block text-xs text-muted-foreground">Hours worked</span>
                   <span className="text-xl font-bold text-foreground">
                     {summary.totalWorkedHours} hrs
                   </span>
                 </div>
                 <div className="rounded-lg border border-border/60 bg-muted/20 p-3">
-                  <span className="block text-xs text-muted-foreground">Days Present</span>
+                  <span className="block text-xs text-muted-foreground">Days present</span>
                   <span className="text-xl font-bold text-foreground">{summary.totalDays}</span>
                 </div>
                 <div className="rounded-lg border border-border/60 bg-muted/20 p-3">
-                  <span className="block text-xs text-muted-foreground">Late Arrivals</span>
+                  <span className="block text-xs text-muted-foreground">Late arrivals</span>
                   <span className={`text-xl font-bold ${summary.lateCount > 0 ? "text-amber-600 dark:text-amber-400" : "text-foreground"}`}>
                     {summary.lateCount}
                   </span>
                 </div>
                 <div className="rounded-lg border border-border/60 bg-muted/20 p-3">
-                  <span className="block text-xs text-muted-foreground">Missing Checkouts</span>
+                  <span className="block text-xs text-muted-foreground">Missing checkouts</span>
                   <span className={`text-xl font-bold ${summary.missingCheckoutCount > 0 ? "text-destructive" : "text-foreground"}`}>
                     {summary.missingCheckoutCount}
                   </span>
@@ -214,9 +213,9 @@ export function AttendanceClient({
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base font-semibold">
             <History className="size-4 text-primary" />
-            Attendance History Log
+            Attendance history
           </CardTitle>
-          <CardDescription>Comprehensive record of all recorded shifts and verified corrections</CardDescription>
+          <CardDescription>Daily records and correction status</CardDescription>
         </CardHeader>
         <CardContent>
           {records.length === 0 ? (
@@ -225,9 +224,9 @@ export function AttendanceClient({
                 <EmptyMedia variant="icon">
                   <Clock />
                 </EmptyMedia>
-                <EmptyTitle>No attendance records found</EmptyTitle>
+                <EmptyTitle>No attendance records</EmptyTitle>
                 <EmptyDescription>
-                  Use the Check In button above to log your first work shift for today.
+                  Check in to start recording your attendance.
                 </EmptyDescription>
               </EmptyHeader>
             </Empty>
@@ -239,9 +238,9 @@ export function AttendanceClient({
                     <TableHead>Date</TableHead>
                     <TableHead>Check-in</TableHead>
                     <TableHead>Check-out</TableHead>
-                    <TableHead>Worked Hours</TableHead>
-                    <TableHead>Shift Flags</TableHead>
-                    <TableHead>Source</TableHead>
+                    <TableHead>Hours</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Record type</TableHead>
                     <TableHead className="text-right">Correction</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -280,7 +279,7 @@ export function AttendanceClient({
                           ) : rec.missingCheckout ? (
                             <span className="text-destructive font-medium">Missing</span>
                           ) : (
-                            <span className="text-muted-foreground italic">Open shift</span>
+                            <span className="text-muted-foreground italic">Not checked out</span>
                           )}
                         </TableCell>
                         <TableCell className="text-xs font-semibold">
@@ -288,11 +287,11 @@ export function AttendanceClient({
                         </TableCell>
                         <TableCell>
                           <div className="flex flex-wrap items-center gap-1">
-                            {rec.isLate && <Badge variant="warning">Late</Badge>}
-                            {rec.isEarlyDeparture && <Badge variant="warning">Early Exit</Badge>}
-                            {rec.missingCheckout && <Badge variant="destructive">No Checkout</Badge>}
+                            {rec.isLate && <Badge variant="warning">Late arrival</Badge>}
+                            {rec.isEarlyDeparture && <Badge variant="warning">Early departure</Badge>}
+                            {rec.missingCheckout && <Badge variant="destructive">Missing checkout</Badge>}
                             {!rec.isLate && !rec.isEarlyDeparture && !rec.missingCheckout && (
-                              <span className="text-xs text-muted-foreground">Standard</span>
+                              <span className="text-xs text-muted-foreground">On time</span>
                             )}
                           </div>
                         </TableCell>
@@ -301,12 +300,14 @@ export function AttendanceClient({
                             variant={rec.source === AttendanceSource.CORRECTED ? "secondary" : "outline"}
                             className="font-normal"
                           >
-                            {rec.source}
+                            {rec.source === AttendanceSource.CORRECTED
+                              ? "Corrected"
+                              : "Original"}
                           </Badge>
                         </TableCell>
                         <TableCell className="text-right">
                           {hasPendingCorrection ? (
-                            <Badge variant="secondary">Reviewing</Badge>
+                            <Badge variant="secondary">Correction pending</Badge>
                           ) : (
                             <Button
                               variant="ghost"
@@ -314,7 +315,7 @@ export function AttendanceClient({
                               onClick={() => handleOpenCorrection(rec)}
                             >
                               <FileEdit data-icon="inline-start" />
-                              Correct
+                              Request correction
                             </Button>
                           )}
                         </TableCell>
@@ -334,17 +335,17 @@ export function AttendanceClient({
           {correctionTarget && (
             <form onSubmit={handleCorrectionSubmit}>
               <DialogHeader>
-                <DialogTitle>Request Attendance Correction</DialogTitle>
+                <DialogTitle>Request attendance correction</DialogTitle>
                 <DialogDescription>
-                  Submit adjusted timestamp corrections for{" "}
+                  Request a change to your recorded times for{" "}
                   <strong>{new Date(correctionTarget.date).toLocaleDateString()}</strong>.
-                  The original audit record is preserved upon approval.
+                  The original record is kept for audit.
                 </DialogDescription>
               </DialogHeader>
 
               <div className="flex flex-col gap-4 py-4">
                 <div className="flex flex-col gap-2">
-                  <Label htmlFor="requestedIn">Requested Check-in Time</Label>
+                  <Label htmlFor="requestedIn">Requested check-in time</Label>
                   <Input
                     id="requestedIn"
                     type="datetime-local"
@@ -354,7 +355,7 @@ export function AttendanceClient({
                 </div>
 
                 <div className="flex flex-col gap-2">
-                  <Label htmlFor="requestedOut">Requested Check-out Time</Label>
+                  <Label htmlFor="requestedOut">Requested check-out time</Label>
                   <Input
                     id="requestedOut"
                     type="datetime-local"
@@ -364,12 +365,12 @@ export function AttendanceClient({
                 </div>
 
                 <div className="flex flex-col gap-2">
-                  <Label htmlFor="corr-reason">Reason for Correction</Label>
+                  <Label htmlFor="corr-reason">Reason for correction</Label>
                   <Textarea
                     id="corr-reason"
                     value={reason}
                     onChange={(e) => setReason(e.target.value)}
-                    placeholder="e.g. Forgot to punch out due to client emergency meeting..."
+                    placeholder="e.g. Forgot to check out after a client meeting..."
                     rows={3}
                     required
                   />
@@ -386,7 +387,7 @@ export function AttendanceClient({
                   Cancel
                 </Button>
                 <Button type="submit" disabled={isSubmitting}>
-                  {isSubmitting ? "Submitting..." : "Submit Correction Request"}
+                  {isSubmitting ? "Submitting..." : "Submit request"}
                 </Button>
               </DialogFooter>
             </form>

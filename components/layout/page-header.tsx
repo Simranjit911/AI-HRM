@@ -60,7 +60,7 @@ export function PageHeader({
             size="sm"
             disabled={isRefreshing}
             onClick={handleRefresh}
-            title="Refresh data from server"
+            title="Refresh data"
           >
             <RefreshCw
               data-icon="inline-start"

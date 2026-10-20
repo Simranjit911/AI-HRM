@@ -6,7 +6,6 @@ import { LeaveRequestStatus } from "@prisma/client";
 import { toast } from "sonner";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
@@ -142,8 +141,8 @@ export function ApprovalsClient({ requests }: { requests: PendingRequestItem[] }
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Approval Queue"
-        description="Review and resolve pending team leave applications with atomic balance enforcement."
+        title="Approval queue"
+        description="Review pending leave requests and record approvals or rejections."
         pageKey="approvals"
       >
         {selectedIds.size > 0 && (
@@ -158,7 +157,7 @@ export function ApprovalsClient({ requests }: { requests: PendingRequestItem[] }
               onClick={() => handleBulkDecision(LeaveRequestStatus.APPROVED)}
             >
               <CheckCircle2 data-icon="inline-start" />
-              Approve All
+              Approve selected
             </Button>
             <Button
               size="sm"
@@ -167,7 +166,7 @@ export function ApprovalsClient({ requests }: { requests: PendingRequestItem[] }
               onClick={() => handleBulkDecision(LeaveRequestStatus.REJECTED)}
             >
               <XCircle data-icon="inline-start" />
-              Reject All
+              Reject selected
             </Button>
           </div>
         )}
@@ -175,17 +174,12 @@ export function ApprovalsClient({ requests }: { requests: PendingRequestItem[] }
 
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
-            <CardTitle className="flex items-center gap-2 text-base font-semibold">
-              <Clock className="size-4 text-amber-500" />
-              Pending Leave Applications ({visibleRequests.length})
-            </CardTitle>
-            <Badge variant="outline" className="font-normal">
-              Awaiting Action
-            </Badge>
-          </div>
+          <CardTitle className="flex items-center gap-2 text-base font-semibold">
+            <Clock className="size-4 text-amber-500" />
+            Pending requests ({visibleRequests.length})
+          </CardTitle>
           <CardDescription>
-            Applications requiring managerial or administrative review
+            Requests awaiting your review.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -195,9 +189,9 @@ export function ApprovalsClient({ requests }: { requests: PendingRequestItem[] }
                 <EmptyMedia variant="icon" className="text-emerald-600 dark:text-emerald-400">
                   <CheckCheck />
                 </EmptyMedia>
-                <EmptyTitle>All caught up!</EmptyTitle>
+                <EmptyTitle>No pending requests</EmptyTitle>
                 <EmptyDescription>
-                  There are no pending leave requests awaiting your review at this time.
+                  New leave requests will appear here when they need your review.
                 </EmptyDescription>
               </EmptyHeader>
             </Empty>
@@ -318,7 +312,8 @@ export function ApprovalsClient({ requests }: { requests: PendingRequestItem[] }
                   Leave Request
                 </DialogTitle>
                 <DialogDescription>
-                  Reviewing {Number(decisionModal.request.days).toFixed(1)} day(s) of{" "}
+                  Reviewing {Number(decisionModal.request.days).toFixed(1)}{" "}
+                  {Number(decisionModal.request.days) === 1 ? "day" : "days"} of{" "}
                   {decisionModal.request.leaveType.name} for{" "}
                   <strong>{decisionModal.request.employee.user.name}</strong>.
                 </DialogDescription>
@@ -326,12 +321,12 @@ export function ApprovalsClient({ requests }: { requests: PendingRequestItem[] }
 
               <div className="flex flex-col gap-4 py-4">
                 <div className="flex flex-col gap-2">
-                  <Label htmlFor="review-comment">Reviewer Comment (Optional)</Label>
+                  <Label htmlFor="review-comment">Reviewer comment (optional)</Label>
                   <Textarea
                     id="review-comment"
                     value={comment}
                     onChange={(e) => setComment(e.target.value)}
-                    placeholder="Provide feedback or justification..."
+                    placeholder="Add a note for the employee..."
                     rows={3}
                   />
                 </div>

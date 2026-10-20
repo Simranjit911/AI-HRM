@@ -267,8 +267,8 @@ export function DocumentsClient({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Document Management"
-        description="Access official company policies, templates, contracts, and HR materials securely."
+        title="Documents"
+        description="Access company policies, templates, contracts, and HR documents."
         pageKey="documents"
       >
         {canUpload && (
@@ -286,7 +286,7 @@ export function DocumentsClient({
             <Search />
           </InputGroupAddon>
           <InputGroupInput
-            placeholder="Search documents by title, tags..."
+            placeholder="Search documents..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -300,7 +300,7 @@ export function DocumentsClient({
             <SelectValue placeholder="All Categories" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All Categories ({documents.length})</SelectItem>
+            <SelectItem value="all">All categories ({documents.length})</SelectItem>
             {categories.map((cat) => (
               <SelectItem key={cat} value={cat}>
                 {cat}
@@ -315,14 +315,14 @@ export function DocumentsClient({
           <div className="flex items-center justify-between">
             <CardTitle className="flex items-center gap-2 text-base font-semibold">
               <FileText className="size-4 text-primary" />
-              Repository Documents ({filteredDocs.length})
+              Documents ({filteredDocs.length})
             </CardTitle>
             <Badge variant="outline" className="font-normal">
-              Encrypted Private Storage
+              Private storage
             </Badge>
           </div>
           <CardDescription>
-            Download links are short-lived and authorized server-side per request
+            Download links expire after 60 seconds.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -334,7 +334,7 @@ export function DocumentsClient({
                 </EmptyMedia>
                 <EmptyTitle>No documents found</EmptyTitle>
                 <EmptyDescription>
-                  Upload your first policy, guidelines, or employee handbook document.
+                  Upload a policy, template, contract, or employee handbook.
                 </EmptyDescription>
               </EmptyHeader>
               {canUpload && (
@@ -434,7 +434,7 @@ export function DocumentsClient({
                                     <span className="sr-only">Reindex</span>
                                   </Button>
                                 </TooltipTrigger>
-                                <TooltipContent>Reindex for AI Search</TooltipContent>
+                                <TooltipContent>Rebuild AI search index</TooltipContent>
                               </Tooltip>
                             )}
 
@@ -500,7 +500,7 @@ export function DocumentsClient({
             <DialogHeader>
               <DialogTitle>Upload Document</DialogTitle>
               <DialogDescription>
-                Add a new file to the document store. Supported formats: PDF, DOCX, TXT (Max 20MB).
+                Upload a PDF, DOCX, or TXT file up to 20 MB.
               </DialogDescription>
             </DialogHeader>
 
@@ -548,13 +548,13 @@ export function DocumentsClient({
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value={DocumentVisibility.ALL_EMPLOYEES}>
-                      All Employees (Entire Organization)
+                      All employees
                     </SelectItem>
                     <SelectItem value={DocumentVisibility.MANAGERS_ADMINS}>
-                      Managers and Administrators Only
+                      Managers and administrators
                     </SelectItem>
                     <SelectItem value={DocumentVisibility.RESTRICTED}>
-                      Restricted (Explicit Grants Only)
+                      Restricted access
                     </SelectItem>
                   </SelectContent>
                 </Select>
@@ -603,10 +603,10 @@ export function DocumentsClient({
           {replaceTarget && (
             <form onSubmit={handleReplace}>
               <DialogHeader>
-                <DialogTitle>Upload Replacement Version</DialogTitle>
+                <DialogTitle>Upload new version</DialogTitle>
                 <DialogDescription>
-                  Upload a new version for <strong>{replaceTarget.title}</strong>. Previous versions
-                  are preserved with immutable audit history.
+                  Replace the current file for <strong>{replaceTarget.title}</strong>.
+                  Previous versions are retained.
                 </DialogDescription>
               </DialogHeader>
 
@@ -649,12 +649,12 @@ export function DocumentsClient({
               <DialogHeader>
                 <DialogTitle>Delete Document</DialogTitle>
                 <DialogDescription>
-                  Are you sure you want to soft-delete <strong>{deleteTarget.title}</strong>?
+                  Delete <strong>{deleteTarget.title}</strong>?
                 </DialogDescription>
               </DialogHeader>
               <div className="py-4 text-sm text-muted-foreground">
-                The document will be removed from employee listings. File versions and download logs
-                are maintained for compliance and audit logs.
+                The document will be removed from employee view. File versions and download
+                history are retained for audit.
               </div>
               <DialogFooter>
                 <Button

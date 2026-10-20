@@ -40,12 +40,12 @@ export function LeaveStatusBadge({ status }: { status: string }) {
 }
 
 export const ATTENDANCE_STATUS_META: Record<string, { label: string; tone: StatusTone }> = {
-  PRESENT: { label: "Present (On Time)", tone: "success" },
-  LATE: { label: "Late Arrival", tone: "warning" },
-  CHECKED_OUT: { label: "Checked Out", tone: "info" },
-  MISSING_CHECKOUT: { label: "Missing Checkout", tone: "destructive" },
-  ON_LEAVE: { label: "On Leave", tone: "info" },
-  NOT_CHECKED_IN: { label: "Not Checked In", tone: "neutral" },
+  PRESENT: { label: "On time", tone: "success" },
+  LATE: { label: "Late arrival", tone: "warning" },
+  CHECKED_OUT: { label: "Checked out", tone: "info" },
+  MISSING_CHECKOUT: { label: "Missing checkout", tone: "destructive" },
+  ON_LEAVE: { label: "On leave", tone: "info" },
+  NOT_CHECKED_IN: { label: "Not checked in", tone: "neutral" },
 };
 
 export function AttendanceStatusBadge({ status }: { status: string }) {

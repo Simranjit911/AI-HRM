@@ -47,7 +47,7 @@ export function AnnouncementsCard({
   limit = 3,
   className,
   title = "Announcements",
-  description = "Company updates and department bulletins",
+  description = "Company and department updates",
 }: AnnouncementsCardProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -80,7 +80,7 @@ export function AnnouncementsCard({
         </div>
         <Button asChild variant="ghost" size="sm" className="shrink-0">
           <Link href="/announcement">
-            View All <ArrowRight data-icon="inline-end" />
+            View all <ArrowRight data-icon="inline-end" />
           </Link>
         </Button>
       </CardHeader>

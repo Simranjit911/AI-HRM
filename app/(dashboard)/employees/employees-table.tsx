@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { ROLE_LABELS } from "@/lib/authorization/rbac";
 import {
   InputGroup,
   InputGroupAddon,
@@ -327,11 +328,7 @@ export function EmployeesTable({
                             : "outline"
                         }
                       >
-                        {emp.user.role === Role.SYSTEM_ADMIN
-                          ? "Admin"
-                          : emp.user.role === Role.MANAGER
-                          ? "Manager"
-                          : "Employee"}
+                        {ROLE_LABELS[emp.user.role]}
                       </Badge>
                     </TableCell>
                     <TableCell>
@@ -449,9 +446,10 @@ export function EmployeesTable({
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Change Role: {roleModalUser?.user.name}</DialogTitle>
+            <DialogTitle>Change role: {roleModalUser?.user.name}</DialogTitle>
             <DialogDescription>
-              Assign a new system role. System Admin assignment cannot be made from this dialog.
+              Switch this employee between Employee and Manager access. Administrator
+              access cannot be assigned here.
             </DialogDescription>
           </DialogHeader>
 
@@ -495,11 +493,10 @@ export function EmployeesTable({
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Deactivate Employee</DialogTitle>
+            <DialogTitle>Deactivate employee</DialogTitle>
             <DialogDescription>
-              Are you sure you want to deactivate{" "}
-              <strong>{deactivateTarget?.user.name}</strong>? They will be unable to log in
-              or perform any actions.
+              Deactivate <strong>{deactivateTarget?.user.name}</strong>? They will lose
+              access immediately.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -528,10 +525,10 @@ export function EmployeesTable({
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Reactivate Employee</DialogTitle>
+            <DialogTitle>Reactivate employee</DialogTitle>
             <DialogDescription>
-              Reactivate <strong>{activateTarget?.user.name}</strong>? Their login access and
-              active employment status will be restored.
+              Reactivate <strong>{activateTarget?.user.name}</strong>? Their login access
+              and active status will be restored.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

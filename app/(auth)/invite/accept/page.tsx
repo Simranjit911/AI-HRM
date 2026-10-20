@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { AlertCircle, UserCheck } from "lucide-react";
 import { AcceptInviteForm } from "./accept-invite-form";
+import { ROLE_LABELS } from "@/lib/authorization/rbac";
 
 export default async function AcceptInvitePage({
   searchParams,
@@ -19,21 +20,21 @@ export default async function AcceptInvitePage({
     return (
       <Card className="shadow-lg border-muted">
         <CardHeader>
-          <CardTitle className="text-xl font-semibold">Invitation Required</CardTitle>
+          <CardTitle className="text-xl font-semibold">Invitation required</CardTitle>
           <CardDescription>
-            A valid invitation link is required to access account activation.
+            Use a valid invitation link to activate your account.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <Alert variant="destructive">
             <AlertCircle className="h-4 w-4" />
-            <AlertTitle>Missing Invitation Token</AlertTitle>
+            <AlertTitle>Missing invitation token</AlertTitle>
             <AlertDescription className="text-xs">
-              Please click the link directly from the invitation email sent to you.
+              Open the invitation link from the email we sent you.
             </AlertDescription>
           </Alert>
           <Button asChild className="w-full" variant="outline">
-            <Link href="/login">Return to Sign In</Link>
+            <Link href="/login">Return to sign in</Link>
           </Button>
         </CardContent>
       </Card>
@@ -46,19 +47,19 @@ export default async function AcceptInvitePage({
     return (
       <Card className="shadow-lg border-muted">
         <CardHeader>
-          <CardTitle className="text-xl font-semibold">Invalid Invitation</CardTitle>
+          <CardTitle className="text-xl font-semibold">Invalid invitation</CardTitle>
           <CardDescription>We could not process this invitation link.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <Alert variant="destructive">
             <AlertCircle className="h-4 w-4" />
-            <AlertTitle>Invitation Error</AlertTitle>
+            <AlertTitle>Invitation error</AlertTitle>
             <AlertDescription className="text-xs">
               {reason || "The invitation link is invalid or has expired."}
             </AlertDescription>
           </Alert>
           <Button asChild className="w-full" variant="outline">
-            <Link href="/login">Return to Sign In</Link>
+            <Link href="/login">Return to sign in</Link>
           </Button>
         </CardContent>
       </Card>
@@ -72,9 +73,9 @@ export default async function AcceptInvitePage({
           <UserCheck className="h-5 w-5" />
           <span className="text-xs font-semibold uppercase tracking-wider">Welcome</span>
         </div>
-        <CardTitle className="text-xl font-semibold">Accept Your Invitation</CardTitle>
+        <CardTitle className="text-xl font-semibold">Accept your invitation</CardTitle>
         <CardDescription>
-          Set up your password to activate your HR portal account
+          Set a password to activate your HR Portal account.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
@@ -82,12 +83,10 @@ export default async function AcceptInvitePage({
         <div className="rounded-lg border bg-muted/30 p-4 space-y-3">
           <div className="flex justify-between items-start">
             <div>
-              <p className="text-xs font-medium text-muted-foreground">Full Name</p>
+              <p className="text-xs font-medium text-muted-foreground">Full name</p>
               <p className="text-sm font-semibold">{invite.name}</p>
             </div>
-            <Badge variant="secondary" className="capitalize">
-              {invite.role.replace("_", " ").toLowerCase()}
-            </Badge>
+            <Badge variant="secondary">{ROLE_LABELS[invite.role]}</Badge>
           </div>
 
           <div className="border-t pt-2 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">

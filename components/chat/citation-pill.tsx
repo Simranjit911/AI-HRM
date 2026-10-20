@@ -27,7 +27,7 @@ export function CitationPill({ source }: { source: CitationItem }) {
       <TooltipContent side="top">
         <p className="font-semibold">{source.title}</p>
         {source.page !== null && <p className="text-xs text-muted-foreground">Page {source.page}</p>}
-        <p className="text-[10px] text-muted-foreground">Click to view in Documents</p>
+        <p className="text-[10px] text-muted-foreground">View in Documents</p>
       </TooltipContent>
     </Tooltip>
   );

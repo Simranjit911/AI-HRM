@@ -18,6 +18,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { ROLE_LABELS } from "@/lib/authorization/rbac";
 import {
   Dialog,
   DialogContent,
@@ -236,14 +237,14 @@ export function EmployeeDetailsClient({
               setEditProfileOpen(true);
             }}
           >
-            Edit Profile
+            Edit profile
           </Button>
           <Button variant="outline" size="sm" onClick={() => setManagerOpen(true)}>
-            Assign Manager
+            Assign manager
           </Button>
           {!isAdmin && !isSelf && (
             <Button variant="outline" size="sm" onClick={() => setRoleOpen(true)}>
-              Change Role
+              Change role
             </Button>
           )}
           {!isSelf && (
@@ -276,11 +277,11 @@ export function EmployeeDetailsClient({
             <div className="flex items-center justify-between">
               <CardTitle className="flex items-center gap-2 text-base font-semibold">
                 <User className="size-4 text-primary" />
-                Employee Profile Details
+                Employee details
               </CardTitle>
               <EmploymentStatusBadge status={employee.status} />
             </div>
-            <CardDescription>Official employment information and credentials</CardDescription>
+            <CardDescription>Employment information and account status</CardDescription>
           </CardHeader>
           <CardContent className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
             <div className="flex flex-col gap-1">
@@ -313,10 +314,10 @@ export function EmployeeDetailsClient({
 
             <div className="flex flex-col gap-1">
               <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                <Shield className="size-3.5" /> System Role
+                <Shield className="size-3.5" /> Role
               </span>
               <Badge variant="outline" className="w-fit font-medium">
-                {employee.user.role}
+                {ROLE_LABELS[employee.user.role]}
               </Badge>
             </div>
 
@@ -346,7 +347,7 @@ export function EmployeeDetailsClient({
               {employee.manager ? (
                 <div className="flex flex-col gap-1 rounded-lg border border-border/60 bg-muted/20 p-3">
                   <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                    Reports To
+                    Reports to
                   </div>
                   <div className="text-sm font-medium text-foreground">
                     {employee.manager.user.name}
@@ -355,7 +356,7 @@ export function EmployeeDetailsClient({
                     {employee.manager.user.email}
                   </div>
                   <Badge variant="secondary" className="mt-1 w-fit">
-                    {employee.manager.user.role}
+                    {ROLE_LABELS[employee.manager.user.role]}
                   </Badge>
                 </div>
               ) : (
@@ -370,7 +371,7 @@ export function EmployeeDetailsClient({
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-sm font-semibold">
                 <Users className="size-4 text-primary" />
-                Direct Reports ({employee.directReports.length})
+                Direct reports ({employee.directReports.length})
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -389,7 +390,7 @@ export function EmployeeDetailsClient({
                         <div className="font-medium text-foreground">{report.user.name}</div>
                         <div className="text-muted-foreground">{report.designation || report.employeeCode}</div>
                       </div>
-                      <Badge variant="outline">{report.user.role}</Badge>
+                      <Badge variant="outline">{ROLE_LABELS[report.user.role]}</Badge>
                     </div>
                   ))}
                 </div>
@@ -404,9 +405,9 @@ export function EmployeeDetailsClient({
         <DialogContent>
           <form onSubmit={handleUpdateProfile}>
             <DialogHeader>
-              <DialogTitle>Edit Profile Information</DialogTitle>
+              <DialogTitle>Edit employee details</DialogTitle>
               <DialogDescription>
-                Update organizational profile data for {employee.user.name}.
+                Update the employee record for {employee.user.name}.
               </DialogDescription>
             </DialogHeader>
 
@@ -484,9 +485,10 @@ export function EmployeeDetailsClient({
         <DialogContent>
           <form onSubmit={handleUpdateManager}>
             <DialogHeader>
-              <DialogTitle>Assign Reporting Manager</DialogTitle>
+              <DialogTitle>Assign manager</DialogTitle>
               <DialogDescription>
-                Assign or change reporting line for {employee.user.name}. Cycles and self-management are strictly guarded.
+                Set the manager for {employee.user.name}. Reporting lines cannot include
+                the employee or create a loop.
               </DialogDescription>
             </DialogHeader>
 
@@ -506,7 +508,7 @@ export function EmployeeDetailsClient({
                       .filter((m) => m.id !== employee.id)
                       .map((m) => (
                         <SelectItem key={m.id} value={m.id}>
-                          {m.name} ({m.role})
+                          {m.name} ({ROLE_LABELS[m.role]})
                         </SelectItem>
                       ))}
                   </SelectContent>
@@ -524,7 +526,7 @@ export function EmployeeDetailsClient({
                 Cancel
               </Button>
               <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting ? "Saving..." : "Update Manager"}
+                {isSubmitting ? "Saving..." : "Save manager"}
               </Button>
             </DialogFooter>
           </form>
@@ -536,20 +538,23 @@ export function EmployeeDetailsClient({
         <DialogContent>
           <div>
             <DialogHeader>
-              <DialogTitle>Change Role</DialogTitle>
+              <DialogTitle>Change role</DialogTitle>
               <DialogDescription>
-                Change permissions for {employee.user.name}. Only EMPLOYEE and MANAGER roles are changeable here.
+                Update access for {employee.user.name}. You can switch between Employee
+                and Manager roles; Administrator access cannot be assigned here.
               </DialogDescription>
             </DialogHeader>
 
             <div className="flex flex-col gap-4 py-4">
               <div className="flex flex-col gap-2">
-                <Label>Current Role</Label>
-                <p className="text-sm font-semibold">{employee.user.role}</p>
+                <Label>Current role</Label>
+                <p className="text-sm font-semibold">
+                  {ROLE_LABELS[employee.user.role]}
+                </p>
               </div>
 
               <div className="flex flex-col gap-2">
-                <Label htmlFor="new-role">New Role</Label>
+                <Label htmlFor="new-role">New role</Label>
                 <Select
                   value={selectedRole}
                   onValueChange={(value) => setSelectedRole(value as Role)}
@@ -558,8 +563,8 @@ export function EmployeeDetailsClient({
                     <SelectValue placeholder="Select role" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value={Role.EMPLOYEE}>EMPLOYEE (Standard)</SelectItem>
-                    <SelectItem value={Role.MANAGER}>MANAGER (Team Lead & Approvals)</SelectItem>
+                    <SelectItem value={Role.EMPLOYEE}>Employee (standard access)</SelectItem>
+                    <SelectItem value={Role.MANAGER}>Manager (team and approvals)</SelectItem>
                   </SelectContent>
                 </Select>
               </div>

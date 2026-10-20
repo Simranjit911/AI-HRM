@@ -216,14 +216,13 @@ export function AnnouncementClient({
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Announcements"
-        description="Organization updates, department notices, and important messages."
-        badge="Workspace"
+        description="Organization updates and department notices."
         pageKey="announcement"
       >
         {canManage && (
           <Button onClick={openCreateDialog}>
             <Plus data-icon="inline-start" />
-            New Announcement
+            Publish announcement
           </Button>
         )}
       </PageHeader>
@@ -232,12 +231,12 @@ export function AnnouncementClient({
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base font-semibold">
             <Megaphone className="size-4 text-primary" />
-            Latest Announcements
+            Recent announcements
           </CardTitle>
           <CardDescription>
             {isAdmin
-              ? "Announcements visible across the organization and by department."
-              : "Announcements published for you and your department."}
+              ? "Organization and department announcements."
+              : "Announcements for you and your department."}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -318,7 +317,7 @@ export function AnnouncementClient({
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base font-semibold">
               <Building2 className="size-4 text-primary" />
-              {isAdmin ? "Manage Announcements" : "Your Announcements"}
+              {isAdmin ? "Manage announcements" : "Your announcements"}
             </CardTitle>
             <CardDescription>
               Create, edit, archive, or restore announcements.
@@ -331,7 +330,7 @@ export function AnnouncementClient({
                   <EmptyMedia variant="icon">
                     <Megaphone />
                   </EmptyMedia>
-                  <EmptyTitle>Nothing to manage yet</EmptyTitle>
+                  <EmptyTitle>No announcements to manage</EmptyTitle>
                   <EmptyDescription>
                     Announcements you publish will appear here.
                   </EmptyDescription>
@@ -423,12 +422,12 @@ export function AnnouncementClient({
           <form onSubmit={handleSubmit}>
             <DialogHeader>
               <DialogTitle>
-                {editing ? "Edit Announcement" : "New Announcement"}
+                {editing ? "Edit announcement" : "Publish announcement"}
               </DialogTitle>
               <DialogDescription>
                 {editing
-                  ? "Update the announcement content and targeting."
-                  : "Publish an announcement to the selected audience."}
+                  ? "Update the announcement content and audience."
+                  : "Share an update with the selected audience."}
               </DialogDescription>
             </DialogHeader>
 
@@ -501,7 +500,7 @@ export function AnnouncementClient({
               )}
 
               <div className="flex flex-col gap-2">
-                <Label htmlFor="announcement-expires">Expires On (optional)</Label>
+                  <Label htmlFor="announcement-expires">Expires on (optional)</Label>
                 <Input
                   id="announcement-expires"
                   type="date"
@@ -524,8 +523,8 @@ export function AnnouncementClient({
                 {isSubmitting
                   ? "Saving..."
                   : editing
-                    ? "Save Changes"
-                    : "Publish Announcement"}
+                    ? "Save changes"
+                    : "Publish announcement"}
               </Button>
             </DialogFooter>
           </form>

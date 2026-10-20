@@ -74,7 +74,7 @@ export function ConversationSidebarContent({
             className="h-7 gap-1 px-2.5 text-xs font-medium shadow-2xs"
           >
             <Plus className="size-3.5" />
-            New Chat
+            New chat
           </Button>
         </div>
       </div>
@@ -108,7 +108,7 @@ export function ConversationSidebarContent({
               >
                 <div className="flex items-center gap-2 overflow-hidden pr-6">
                   <MessageSquare className="size-3.5 shrink-0 opacity-70" />
-                  <span className="truncate">{conv.title || "New Conversation"}</span>
+                  <span className="truncate">{conv.title || "New conversation"}</span>
                 </div>
 
                 <button
@@ -134,7 +134,7 @@ export function ConversationSidebarContent({
           <DialogHeader>
             <DialogTitle className="text-sm">Delete conversation?</DialogTitle>
             <DialogDescription className="text-xs">
-              This action cannot be undone. All messages and history in this conversation will be permanently removed.
+              This permanently removes the conversation and all its messages.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2 sm:gap-0">

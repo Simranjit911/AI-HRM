@@ -18,6 +18,7 @@ import { ArrowLeft, Trash2 } from "lucide-react";
 import { InviteForm } from "./invite-form";
 import { revokeInviteAction } from "./actions";
 import { PageHeader } from "@/components/layout/page-header";
+import { ROLE_LABELS } from "@/lib/authorization/rbac";
 
 export default async function InviteEmployeePage() {
   const user = await assertRole(Role.SYSTEM_ADMIN, Role.MANAGER);
@@ -34,22 +35,22 @@ export default async function InviteEmployeePage() {
     <div className="space-y-8">
       <PageHeader
         title="Invite Employee"
-        description="Send secure invitations to onboard new employees. Registration is strictly invite-only."
+        description="Invite employees to create their HR Portal account. Registration is invite-only."
         pageKey="invites"
       >
         <Button asChild variant="outline" size="sm">
           <Link href="/employees">
             <ArrowLeft data-icon="inline-start" />
-            Employees Directory
+            Employees
           </Link>
         </Button>
       </PageHeader>
 
       <Card className="border shadow-sm">
         <CardHeader>
-          <CardTitle className="text-base font-semibold">Send New Invitation</CardTitle>
+          <CardTitle className="text-base font-semibold">New invitation</CardTitle>
           <CardDescription>
-            The invite link will be emailed to the recipient and remains valid for 7 days.
+            The invitation email includes a secure link that expires in 7 days.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -59,16 +60,16 @@ export default async function InviteEmployeePage() {
 
       <Card className="border shadow-sm">
         <CardHeader>
-          <CardTitle className="text-base font-semibold">Sent Invitations</CardTitle>
+          <CardTitle className="text-base font-semibold">Sent invitations</CardTitle>
           <CardDescription>
-            Track status of pending, accepted, and expired invitations.
+            Track pending, accepted, and expired invitations.
           </CardDescription>
         </CardHeader>
         <CardContent>
           {invites.length === 0 ? (
             <div className="py-12 text-center">
               <p className="text-sm text-muted-foreground">
-                No pending invites — send your first one above.
+                No invitations yet. Send one above to get started.
               </p>
             </div>
           ) : (
@@ -99,8 +100,8 @@ export default async function InviteEmployeePage() {
                           </div>
                         </TableCell>
                         <TableCell>
-                          <Badge variant="outline" className="capitalize text-xs">
-                            {invite.role.replace("_", " ").toLowerCase()}
+                          <Badge variant="outline" className="text-xs">
+                            {ROLE_LABELS[invite.role]}
                           </Badge>
                         </TableCell>
                         <TableCell className="text-xs">

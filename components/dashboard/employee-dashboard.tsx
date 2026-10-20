@@ -158,14 +158,9 @@ export function EmployeeDashboard({
         description={
           <>
             Welcome back,{" "}
-            <span className="font-medium text-foreground">{user.name}</span>.
-            Here is your day at a glance.
+            <span className="font-medium text-foreground">{user.name}</span>. Here is
+            what is happening today.
           </>
-        }
-        badge={
-          <Badge variant="outline" className="font-medium">
-            Employee
-          </Badge>
         }
         pageKey="dashboard"
       />
@@ -191,13 +186,13 @@ export function EmployeeDashboard({
               <Card className="sm:col-span-3">
                 <CardContent className="flex flex-col items-start gap-2 p-4">
                   <p className="text-sm font-medium text-foreground">
-                    No leave balances provisioned yet
+                    No leave balances yet
                   </p>
                   <p className="text-xs text-muted-foreground">
                     Balances are created automatically for the current leave year.
                   </p>
                   <Button asChild variant="outline" size="sm">
-                    <Link href="/leaves">Open leave management</Link>
+                    <Link href="/leaves">View leave</Link>
                   </Button>
                 </CardContent>
               </Card>
@@ -207,7 +202,8 @@ export function EmployeeDashboard({
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-1 text-xs text-muted-foreground">
             <span className="inline-flex items-center gap-1.5">
               <CalendarClock className="size-3.5" aria-hidden="true" />
-              {leaveSummary.totalPendingDays.toFixed(1)} pending leave days
+              {leaveSummary.totalPendingDays.toFixed(1)} pending{" "}
+              {leaveSummary.totalPendingDays === 1 ? "day" : "days"}
             </span>
             <Link
               href="/leaves"
@@ -263,7 +259,8 @@ export function EmployeeDashboard({
                       </p>
                       <p className="text-xs text-muted-foreground">
                         {formatRange(leave.startDate, leave.endDate)} ·{" "}
-                        {Number(leave.days).toFixed(1)} day(s)
+                        {Number(leave.days).toFixed(1)}{" "}
+                        {Number(leave.days) === 1 ? "day" : "days"}
                       </p>
                     </div>
                     <LeaveStatusBadge status={leave.status} />
@@ -324,7 +321,7 @@ export function EmployeeDashboard({
                         </p>
                         <span className="text-[11px] text-muted-foreground tabular-nums">
                           {record.workedMinutes > 0
-                            ? `${(record.workedMinutes / 60).toFixed(1)} hrs`
+                             ? `${(record.workedMinutes / 60).toFixed(1)} h`
                             : "—"}
                         </span>
                       </div>

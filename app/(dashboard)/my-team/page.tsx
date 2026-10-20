@@ -37,23 +37,22 @@ export default async function MyTeamPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="My Team"
-        description="View direct reporting team members, designations, and contact channels."
-        badge="Manager Oversight"
+        title="My team"
+        description="View your direct reports and their contact details."
         pageKey="my-team"
       />
 
       <div className="grid gap-4 sm:grid-cols-2">
         <StatCard
-          title="Direct Reports"
+          title="Direct reports"
           value={teamData.total}
-          hint="Total reporting members"
+          hint="Total direct reports"
           icon={Users}
         />
         <StatCard
-          title="Active Members"
+          title="Active members"
           value={activeReportsCount}
-          hint="Currently active personnel"
+          hint="Active employees"
           icon={UserCheck}
           tone="success"
           coloredValue
@@ -62,10 +61,8 @@ export default async function MyTeamPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base font-semibold">Team Members</CardTitle>
-          <CardDescription>
-            Direct reports currently assigned under your management line.
-          </CardDescription>
+          <CardTitle className="text-base font-semibold">Team members</CardTitle>
+          <CardDescription>People who report directly to you.</CardDescription>
         </CardHeader>
         <CardContent>
           {teamData.items.length === 0 ? (
@@ -76,7 +73,7 @@ export default async function MyTeamPage() {
                 </EmptyMedia>
                 <EmptyTitle>No direct reports yet</EmptyTitle>
                 <EmptyDescription>
-                  When employees are invited or assigned to report to you, they will appear here.
+                  Direct reports will appear here once assigned.
                 </EmptyDescription>
               </EmptyHeader>
             </Empty>
@@ -86,7 +83,7 @@ export default async function MyTeamPage() {
                 <TableHeader>
                   <TableRow>
                     <TableHead>Employee</TableHead>
-                    <TableHead>Code</TableHead>
+                    <TableHead>Employee ID</TableHead>
                     <TableHead>Department</TableHead>
                     <TableHead>Designation</TableHead>
                     <TableHead>Phone</TableHead>

@@ -2,6 +2,12 @@ import { Role } from "@prisma/client";
 
 export const ROLES = Role;
 
+export const ROLE_LABELS: Record<Role, string> = {
+  [Role.SYSTEM_ADMIN]: "Administrator",
+  [Role.MANAGER]: "Manager",
+  [Role.EMPLOYEE]: "Employee",
+};
+
 export function hasRole(userRole: Role, allowedRoles: Role[]): boolean {
   return allowedRoles.includes(userRole);
 }

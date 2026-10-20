@@ -113,8 +113,8 @@ export function AdminAttendanceMonitor({
       <SectionErrorBox
         message={
           isTeam
-            ? "Failed to load team attendance records."
-            : "Failed to load live organization attendance records."
+            ? "Failed to load team attendance."
+            : "Failed to load organization attendance."
         }
         onRetry={refresh}
       />
@@ -168,13 +168,11 @@ export function AdminAttendanceMonitor({
           <div>
             <CardTitle className="text-base font-semibold flex items-center gap-2">
               <Clock className="h-4 w-4 text-primary" />
-              Real-Time {isTeam ? "Team" : "Organization"} Attendance Analytics & Punctuality
+              {isTeam ? "Team attendance" : "Organization attendance"}
             </CardTitle>
             <CardDescription>
-              {isTeam
-                ? "Direct-report attendance distribution, punctuality breakdown, and daily rates"
-                : "Organization-wide attendance distribution, punctuality breakdown, and daily rates"}{" "}
-              for {activeDateLabel}.
+              Attendance distribution, punctuality, and daily rates for{" "}
+              {activeDateLabel}.
             </CardDescription>
           </div>
           <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
@@ -195,7 +193,7 @@ export function AdminAttendanceMonitor({
                 data-icon="inline-start"
                 className={isRefreshing ? "animate-spin text-primary" : undefined}
               />
-              <span>{isRefreshing ? "Updating..." : "Update Live"}</span>
+              <span>{isRefreshing ? "Refreshing..." : "Refresh"}</span>
             </Button>
           </div>
         </CardHeader>
@@ -204,16 +202,16 @@ export function AdminAttendanceMonitor({
           {/* Key Metric Numbers */}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div className="rounded-lg border border-border/60 bg-muted/20 p-3">
-              <span className="text-xs font-medium text-muted-foreground">Attendance Rate</span>
+              <span className="text-xs font-medium text-muted-foreground">Attendance rate</span>
               <div className="mt-1 text-xl font-semibold tabular-nums text-foreground">{stats.attendanceRate}%</div>
               <span className="text-[11px] text-muted-foreground">
-                {stats.presentTotal} / {stats.totalEmployees}{" "}
+                {stats.presentTotal} of {stats.totalEmployees}{" "}
                 {isTeam ? "team members" : "employees"} active
               </span>
             </div>
 
             <div className="rounded-lg border border-border/60 bg-muted/20 p-3">
-              <span className="text-xs font-medium text-muted-foreground">On-Time Rate</span>
+              <span className="text-xs font-medium text-muted-foreground">On-time rate</span>
               <div className="mt-1 text-xl font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">{stats.onTimeRate}%</div>
               <span className="text-[11px] text-muted-foreground">
                 {stats.onTimeCount} on-time arrivals
@@ -221,18 +219,18 @@ export function AdminAttendanceMonitor({
             </div>
 
             <div className="rounded-lg border border-border/60 bg-muted/20 p-3">
-              <span className="text-xs font-medium text-muted-foreground">Late Arrivals</span>
+              <span className="text-xs font-medium text-muted-foreground">Late arrivals</span>
               <div className="mt-1 text-xl font-semibold tabular-nums text-amber-600 dark:text-amber-400">{stats.lateCount}</div>
               <span className="text-[11px] text-muted-foreground">
-                Exceeded grace period
+                Past the grace period
               </span>
             </div>
 
             <div className="rounded-lg border border-border/60 bg-muted/20 p-3">
-              <span className="text-xs font-medium text-muted-foreground">On Approved Leave</span>
+              <span className="text-xs font-medium text-muted-foreground">On leave</span>
               <div className="mt-1 text-xl font-semibold tabular-nums text-blue-600 dark:text-blue-400">{stats.onLeaveCount}</div>
               <span className="text-[11px] text-muted-foreground">
-                Official absence
+                Approved leave
               </span>
             </div>
           </div>
@@ -314,11 +312,11 @@ export function AdminAttendanceMonitor({
           <div>
             <CardTitle className="text-base font-semibold flex items-center gap-2">
               <Clock className="h-4 w-4 text-primary" />
-              {isTeam ? "Team" : "Employee"} Check-In Times & Attendance Ledger
+              {isTeam ? "Team" : "Employee"} attendance ledger
             </CardTitle>
             <CardDescription>
-              {isTeam ? "Direct-report" : "Real-time server"} check-in stamps, check-out
-              timestamps, worked duration, and current status for {activeDateLabel}.
+              Check-in and check-out times, worked time, and status for{" "}
+              {activeDateLabel}.
             </CardDescription>
           </div>
 
@@ -339,13 +337,13 @@ export function AdminAttendanceMonitor({
                 <SelectValue placeholder="Filter status" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="ALL">All Statuses ({records.length})</SelectItem>
-                <SelectItem value="PRESENT">Present (On Time)</SelectItem>
-                <SelectItem value="LATE">Late Arrival</SelectItem>
-                <SelectItem value="CHECKED_OUT">Checked Out</SelectItem>
-                <SelectItem value="MISSING_CHECKOUT">Missing Checkout</SelectItem>
-                <SelectItem value="ON_LEAVE">On Leave</SelectItem>
-                <SelectItem value="NOT_CHECKED_IN">Not Checked In</SelectItem>
+                <SelectItem value="ALL">All statuses ({records.length})</SelectItem>
+                <SelectItem value="PRESENT">Present (on time)</SelectItem>
+                <SelectItem value="LATE">Late arrival</SelectItem>
+                <SelectItem value="CHECKED_OUT">Checked out</SelectItem>
+                <SelectItem value="MISSING_CHECKOUT">Missing checkout</SelectItem>
+                <SelectItem value="ON_LEAVE">On leave</SelectItem>
+                <SelectItem value="NOT_CHECKED_IN">Not checked in</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -358,9 +356,9 @@ export function AdminAttendanceMonitor({
                 <TableRow>
                   <TableHead>Employee</TableHead>
                   <TableHead>Department</TableHead>
-                  <TableHead>Check-In Time</TableHead>
-                  <TableHead>Check-Out Time</TableHead>
-                  <TableHead>Worked Duration</TableHead>
+                  <TableHead>Check-in</TableHead>
+                  <TableHead>Check-out</TableHead>
+                  <TableHead>Worked time</TableHead>
                   <TableHead>Status</TableHead>
                 </TableRow>
               </TableHeader>
@@ -369,7 +367,7 @@ export function AdminAttendanceMonitor({
                 {filteredRecords.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={6} className="h-28 text-center text-xs text-muted-foreground">
-                      No employee attendance records found matching filters.
+                      No attendance records match these filters.
                     </TableCell>
                   </TableRow>
                 ) : (
@@ -394,7 +392,7 @@ export function AdminAttendanceMonitor({
                             <span className="font-semibold text-foreground">{formatTime(r.checkInAt)}</span>
                             {r.isLate && (
                               <span className="text-[10px] text-amber-600 dark:text-amber-400 font-sans font-medium">
-                                (Late)
+                                Late
                               </span>
                             )}
                           </div>
@@ -408,7 +406,7 @@ export function AdminAttendanceMonitor({
                           <span className="font-medium text-foreground">{formatTime(r.checkOutAt)}</span>
                         ) : r.checkInAt ? (
                           <span className="text-emerald-600 dark:text-emerald-400 text-[11px] font-sans font-medium">
-                            Active session
+                            In progress
                           </span>
                         ) : (
                           <span className="text-muted-foreground">—</span>
@@ -418,7 +416,7 @@ export function AdminAttendanceMonitor({
                       <TableCell className="text-xs">
                         {r.workedMinutes > 0 ? (
                           <span className="font-medium text-foreground">
-                            {r.workedHours} hrs ({r.workedMinutes}m)
+                            {r.workedHours} h ({r.workedMinutes} min)
                           </span>
                         ) : (
                           <span className="text-muted-foreground">—</span>

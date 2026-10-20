@@ -104,8 +104,8 @@ export function HolidaysClient({ holidays }: { holidays: HolidayItem[] }) {
   return (
     <div className="flex max-w-4xl flex-col gap-6">
       <PageHeader
-        title="Organization Holidays"
-        description="Configure statutory holidays, public closures, and annual non-working dates."
+        title="Holidays"
+        description="Manage public holidays and non-working days for the organization."
         pageKey="holidays"
       >
         <Button size="lg" onClick={() => setCreateOpen(true)}>
@@ -118,10 +118,10 @@ export function HolidaysClient({ holidays }: { holidays: HolidayItem[] }) {
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base font-semibold">
             <Calendar className="size-4 text-primary" />
-            Configured Holidays ({holidays.length})
+            Holidays ({holidays.length})
           </CardTitle>
           <CardDescription>
-            Dates excluded from leave balance day deductions and attendance schedules.
+            Holiday dates are excluded from attendance and leave calculations.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -131,10 +131,9 @@ export function HolidaysClient({ holidays }: { holidays: HolidayItem[] }) {
                 <EmptyMedia variant="icon">
                   <Calendar />
                 </EmptyMedia>
-                <EmptyTitle>No holidays defined</EmptyTitle>
+                <EmptyTitle>No holidays added</EmptyTitle>
                 <EmptyDescription>
-                  Add organization public holidays to automatically exclude them from PTO
-                  deductions.
+                  Add public holidays so they are excluded from leave calculations.
                 </EmptyDescription>
               </EmptyHeader>
               <EmptyContent>
@@ -204,7 +203,7 @@ export function HolidaysClient({ holidays }: { holidays: HolidayItem[] }) {
             <DialogHeader>
               <DialogTitle>Add Holiday</DialogTitle>
               <DialogDescription>
-                Add a new public or organization-wide holiday date.
+                Add a public holiday to the organization calendar.
               </DialogDescription>
             </DialogHeader>
 
@@ -232,7 +231,7 @@ export function HolidaysClient({ holidays }: { holidays: HolidayItem[] }) {
                   onCheckedChange={(checked) => setIsRecurring(checked === true)}
                 />
                 <Label htmlFor="h-recurring" className="cursor-pointer text-xs">
-                  Recurring yearly (repeats automatically each year on this month/day)
+                  Repeats every year on this date
                 </Label>
               </div>
             </div>

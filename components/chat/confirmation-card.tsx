@@ -54,7 +54,7 @@ export function ConfirmationCard({
 
       setResolvedState("confirmed");
       setResolvedOutput(data.output);
-      toast.success("Action confirmed and executed successfully");
+      toast.success("Action approved");
       onResolved?.({ success: true, output: data.output });
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Error executing confirmed action";
@@ -85,7 +85,7 @@ export function ConfirmationCard({
       }
 
       setResolvedState("denied");
-      toast.info("Action cancelled by user");
+      toast.info("Action denied");
       onResolved?.({ success: false, output: data.output });
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Error cancelling action";
@@ -104,7 +104,7 @@ export function ConfirmationCard({
         </ItemMedia>
         <ItemContent>
           <ItemTitle className="text-emerald-900 dark:text-emerald-300 font-semibold">
-            Action Approved & Executed
+            Action approved
           </ItemTitle>
           <ItemDescription className="text-xs text-muted-foreground">
             {resolvedOutput?.summary || resolvedOutput?.message || confirmation.summary}
@@ -122,7 +122,7 @@ export function ConfirmationCard({
         </ItemMedia>
         <ItemContent>
           <ItemTitle className="text-muted-foreground font-medium line-through">
-            Action Denied
+            Action denied
           </ItemTitle>
           <ItemDescription className="text-xs text-muted-foreground">
             {confirmation.summary}
@@ -141,7 +141,7 @@ export function ConfirmationCard({
         <ItemContent className="gap-1.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <ItemTitle className="text-amber-950 dark:text-amber-200 font-semibold">
-              Confirmation Required
+              Confirmation required
             </ItemTitle>
             <Badge variant="outline" className="font-mono text-[10px] uppercase tracking-wider">
               {confirmation.toolName}
