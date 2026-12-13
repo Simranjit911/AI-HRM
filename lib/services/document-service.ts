@@ -353,7 +353,7 @@ export async function softDeleteDocument(actor: DocumentActor, documentId: strin
   try {
     await Promise.race([
       deindexDocument(documentId),
-      new Promise((_, reject) => setTimeout(() => reject(new Error("Deindex timeout")), 300)),
+      new Promise((_, reject) => setTimeout(() => reject(new Error("Deindex timeout")), 5000)),
     ]);
   } catch (deindexErr) {
     console.warn(`Warning: Failed to deindex document ${documentId} on deletion: ${(deindexErr as Error)?.message || deindexErr}`);
