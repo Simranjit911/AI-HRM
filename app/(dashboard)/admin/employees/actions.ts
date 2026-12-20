@@ -35,6 +35,7 @@ export async function updateEmployeeAdminAction(
 
     revalidatePath("/admin/employees");
     revalidatePath(`/admin/employees/${employeeId}`);
+    revalidatePath("/dashboard");
     return ok(undefined, "Employee profile updated successfully");
   } catch (error: unknown) {
     return fail(error instanceof Error ? error.message : "Failed to update employee");
@@ -55,6 +56,7 @@ export async function setManagerAction(
     revalidatePath("/admin/employees");
     revalidatePath(`/admin/employees/${employeeId}`);
     revalidatePath("/my-team");
+    revalidatePath("/dashboard");
     return ok(undefined, "Manager updated successfully");
   } catch (error: unknown) {
     return fail(error instanceof Error ? error.message : "Failed to assign manager");
@@ -81,6 +83,7 @@ export async function assignRoleAction(
     if (employeeId) {
       revalidatePath(`/admin/employees/${employeeId}`);
     }
+    revalidatePath("/dashboard");
     return ok(undefined, `Role changed to ${newRole} successfully`);
   } catch (error: unknown) {
     return fail(error instanceof Error ? error.message : "Failed to change role");
@@ -96,6 +99,7 @@ export async function deactivateEmployeeAction(formData: FormData): Promise<Acti
 
     revalidatePath("/admin/employees");
     revalidatePath(`/admin/employees/${employeeId}`);
+    revalidatePath("/dashboard");
     return ok(undefined, "Employee deactivated successfully");
   } catch (error: unknown) {
     return fail(error instanceof Error ? error.message : "Failed to deactivate employee");
@@ -111,6 +115,7 @@ export async function activateEmployeeAction(formData: FormData): Promise<Action
 
     revalidatePath("/admin/employees");
     revalidatePath(`/admin/employees/${employeeId}`);
+    revalidatePath("/dashboard");
     return ok(undefined, "Employee activated successfully");
   } catch (error: unknown) {
     return fail(error instanceof Error ? error.message : "Failed to activate employee");

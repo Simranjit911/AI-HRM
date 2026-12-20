@@ -38,6 +38,7 @@ export async function updateEmployeeAdminAction(
     revalidatePath(`/employees/${employeeId}`)
     revalidatePath("/admin/employees")
     revalidatePath(`/admin/employees/${employeeId}`)
+    revalidatePath("/dashboard")
     return ok(undefined, "Employee profile updated")
   } catch (error: unknown) {
     return fail(
@@ -63,6 +64,7 @@ export async function setManagerAction(
     revalidatePath("/admin/employees")
     revalidatePath(`/admin/employees/${employeeId}`)
     revalidatePath("/my-team")
+    revalidatePath("/dashboard")
     return ok(undefined, "Manager updated")
   } catch (error: unknown) {
     return fail(
@@ -90,6 +92,7 @@ export async function assignRoleAction(
     revalidatePath(`/employees/${employeeId}`)
     revalidatePath("/admin/employees")
     revalidatePath(`/admin/employees/${employeeId}`)
+    revalidatePath("/dashboard")
     return ok(undefined, `Role updated to ${ROLE_LABELS[newRole]}`)
   } catch (error: unknown) {
     return fail(
@@ -112,6 +115,7 @@ export async function deactivateEmployeeAction(
     revalidatePath(`/employees/${employeeId}`)
     revalidatePath("/admin/employees")
     revalidatePath(`/admin/employees/${employeeId}`)
+    revalidatePath("/dashboard")
     return ok(undefined, "Employee deactivated")
   } catch (error: unknown) {
     return fail(
@@ -134,6 +138,7 @@ export async function activateEmployeeAction(
     revalidatePath(`/employees/${employeeId}`)
     revalidatePath("/admin/employees")
     revalidatePath(`/admin/employees/${employeeId}`)
+    revalidatePath("/dashboard")
     return ok(undefined, "Employee reactivated")
   } catch (error: unknown) {
     return fail(

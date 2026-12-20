@@ -163,5 +163,28 @@ export function isToolAllowedForRole(toolName: string, role: Role): boolean {
  * Retrieves a tool definition by name.
  */
 export function getToolByName(toolName: string): ToolDefinition | undefined {
-  return ALL_TOOLS[toolName];
+  const tool = ALL_TOOLS[toolName];
+  return tool?.name === toolName ? tool : undefined;
+}
+
+export function validateToolRegistry(): string[] {
+  const errors: string[] = [];
+  const names = new Set<string>();
+
+  for (const [key, tool] of Object.entries(ALL_TOOLS)) {
+    if (key !== tool.name) errors.push(`Registry key '${key}' does not match '${tool.name}'`);
+    if (names.has(tool.name)) errors.push(`Duplicate tool name '${tool.name}'`);
+    names.add(tool.name);
+    if (!tool.schema || typeof tool.schema.safeParse !== "function") errors.push(`Tool '${tool.name}' has no valid schema`);
+    if (typeof tool.execute !== "function") errors.push(`Tool '${tool.name}' has no execute function`);
+    if (tool.requiresConfirmation && typeof tool.preflight !== "function") errors.push(`Tool '${tool.name}' has no preflight function`);
+  }
+
+  for (const [role, namesForRole] of [["EMPLOYEE", EMPLOYEE_TOOL_NAMES], ["MANAGER", MANAGER_TOOL_NAMES], ["SYSTEM_ADMIN", ADMIN_TOOL_NAMES]] as const) {
+    for (const name of namesForRole) {
+      if (!ALL_TOOLS[name]) errors.push(`${role} references missing tool '${name}'`);
+    }
+  }
+
+  return errors;
 }

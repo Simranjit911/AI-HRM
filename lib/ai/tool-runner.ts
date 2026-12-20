@@ -1,6 +1,7 @@
 import "server-only";
 import { AuditOrigin, ToolStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { safeDatabaseErrorMessage } from "@/lib/db/read-retry";
 import { recordAudit } from "@/lib/services/audit-service";
 import { getToolByName, isToolAllowedForRole } from "./tool-registry";
 import type { ToolActor } from "./tools/rag";
@@ -192,6 +193,7 @@ export async function runTool(
         executionId: failedExecution.id,
         toolName,
         status: isDenied ? "DENIED" : "FAILED",
+        summary: msg,
         error: msg,
       };
     }
@@ -274,6 +276,7 @@ export async function runTool(
       executionId: failedExecution.id,
       toolName,
       status: isDenied ? "DENIED" : "FAILED",
+      summary: msg,
       error: msg,
     };
   }
@@ -430,7 +433,7 @@ export async function executeConfirmedOperation(
       success: false,
       status: isDenied ? "DENIED" : "FAILED",
       toolName: execution.toolName,
-      error: msg,
+      error: safeDatabaseErrorMessage(msg),
     };
   }
 
@@ -459,7 +462,7 @@ export async function executeConfirmedOperation(
         success: false,
         status: "FAILED",
         toolName: execution.toolName,
-        error: serviceError,
+        error: safeDatabaseErrorMessage(serviceError),
       };
     }
 
@@ -510,7 +513,7 @@ export async function executeConfirmedOperation(
       success: false,
       status: isDenied ? "DENIED" : "FAILED",
       toolName: execution.toolName,
-      error: msg,
+      error: safeDatabaseErrorMessage(msg),
     };
   }
 }

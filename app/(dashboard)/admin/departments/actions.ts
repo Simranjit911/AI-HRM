@@ -25,6 +25,7 @@ export async function createDepartmentAction(
 
     await createDepartment(actor, { name, description });
     revalidatePath("/admin/departments");
+    revalidatePath("/dashboard");
     return ok(undefined, "Department created successfully");
   } catch (error: unknown) {
     return fail(error instanceof Error ? error.message : "Failed to create department");
@@ -47,6 +48,7 @@ export async function updateDepartmentAction(
 
     await updateDepartment(actor, id, { name, description });
     revalidatePath("/admin/departments");
+    revalidatePath("/dashboard");
     return ok(undefined, "Department updated successfully");
   } catch (error: unknown) {
     return fail(error instanceof Error ? error.message : "Failed to update department");
@@ -63,6 +65,7 @@ export async function deleteDepartmentAction(formData: FormData): Promise<Action
 
     await deleteDepartment(actor, id);
     revalidatePath("/admin/departments");
+    revalidatePath("/dashboard");
     return ok(undefined, "Department deleted successfully");
   } catch (error: unknown) {
     return fail(error instanceof Error ? error.message : "Failed to delete department");

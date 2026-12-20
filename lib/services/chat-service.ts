@@ -33,12 +33,32 @@ export async function listConversations(userId: string) {
 export async function getConversation(userId: string, conversationId: string) {
   const conversation = await prisma.conversation.findUnique({
     where: { id: conversationId },
-    include: {
+    select: {
+      id: true,
+      userId: true,
+      title: true,
+      createdAt: true,
+      updatedAt: true,
       messages: {
         orderBy: { createdAt: "asc" },
+        select: {
+          id: true,
+          role: true,
+          content: true,
+          sources: true,
+          createdAt: true,
+        },
       },
       executions: {
         orderBy: { createdAt: "asc" },
+        select: {
+          id: true,
+          messageId: true,
+          toolName: true,
+          input: true,
+          output: true,
+          status: true,
+        },
       },
     },
   });

@@ -71,6 +71,8 @@ import {
   Lock,
   Globe,
   Users,
+  NewspaperIcon,
+  PlusIcon,
 } from "lucide-react"
 import { PageHeader } from "@/components/layout/page-header"
 import {
@@ -503,7 +505,7 @@ export function DocumentsClient({
                                       onClick={() => setReplaceTarget(doc)}
                                       aria-label="Upload new version"
                                     >
-                                      <RefreshCw />
+                                      <PlusIcon />
                                     </Button>
                                   </TooltipTrigger>
                                   <TooltipContent>

@@ -56,6 +56,7 @@ export function ChatClient({
   const activeConversationIdRef = useRef<string | null>(activeConversationId)
   const loadRequestIdRef = useRef<number>(0)
   const abortControllerRef = useRef<AbortController | null>(null)
+  const initialLoadConversationRef = useRef<string | null>(null)
 
   useEffect(() => {
     activeConversationIdRef.current = activeConversationId
@@ -130,38 +131,12 @@ export function ChatClient({
   // Initial load of the first conversation on mount
   useEffect(() => {
     const firstId = initialConversations[0]?.id
-    if (!firstId) {
+    if (!firstId || initialLoadConversationRef.current === firstId) {
       return
     }
-    let ignore = false
-
-    fetch(`/api/chat/conversations/${firstId}`)
-      .then((res) => {
-        if (!res.ok) throw new Error("Could not load conversation.")
-        return res.json()
-      })
-      .then((data) => {
-        if (ignore) return
-        const rawMessages = data.conversation?.messages || []
-        const executions = data.conversation?.executions || []
-        setMessages(mapToUiMessages(rawMessages, executions))
-      })
-      .catch((err: unknown) => {
-        if (ignore) return
-        const msg =
-          err instanceof Error ? err.message : "Error loading messages"
-        toast.error(msg)
-      })
-      .finally(() => {
-        if (!ignore) {
-          setIsLoadingMessages(false)
-        }
-      })
-
-    return () => {
-      ignore = true
-    }
-  }, [initialConversations])
+    initialLoadConversationRef.current = firstId
+    void loadConversationMessages(firstId)
+  }, [initialConversations, loadConversationMessages])
 
   const handleSelectConversation = (id: string) => {
     if (id === activeConversationId && messages.length > 0) return
@@ -510,9 +485,10 @@ export function ChatClient({
             : ("DENIED" as const)
           const resolvedSummary =
             result.output?.summary ||
+            result.output?.error ||
             (result.success
               ? "Operation approved & executed"
-              : "Operation denied")
+              : "Operation failed")
 
           const updatedTools = [...currentTools]
           if (existingIdx >= 0) {

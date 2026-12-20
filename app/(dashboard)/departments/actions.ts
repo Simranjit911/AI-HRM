@@ -26,6 +26,7 @@ export async function createDepartmentAction(
     await createDepartment(actor, { name, description })
     revalidatePath("/departments")
     revalidatePath("/admin/departments")
+    revalidatePath("/dashboard")
     return ok(undefined, "Department created")
   } catch (error: unknown) {
     return fail(
@@ -51,6 +52,7 @@ export async function updateDepartmentAction(
     await updateDepartment(actor, id, { name, description })
     revalidatePath("/departments")
     revalidatePath("/admin/departments")
+    revalidatePath("/dashboard")
     return ok(undefined, "Department updated")
   } catch (error: unknown) {
     return fail(
@@ -72,6 +74,7 @@ export async function deleteDepartmentAction(
     await deleteDepartment(actor, id)
     revalidatePath("/departments")
     revalidatePath("/admin/departments")
+    revalidatePath("/dashboard")
     return ok(undefined, "Department deleted")
   } catch (error: unknown) {
     return fail(

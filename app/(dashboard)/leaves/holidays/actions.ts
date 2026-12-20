@@ -42,6 +42,7 @@ export async function createHolidayAction(
 
     revalidatePath("/leaves/holidays")
     revalidatePath("/admin/holidays")
+    revalidatePath("/dashboard")
     return ok(undefined, "Holiday added")
   } catch (error: unknown) {
     return fail(
@@ -70,6 +71,7 @@ export async function deleteHolidayAction(
 
     revalidatePath("/leaves/holidays")
     revalidatePath("/admin/holidays")
+    revalidatePath("/dashboard")
     return ok(undefined, "Holiday removed")
   } catch (error: unknown) {
     return fail(

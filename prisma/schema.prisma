@@ -311,6 +311,7 @@ model AttendanceRecord {
   // with @@unique([employeeId, date]) — that would make corrections impossible.
 
   @@index([employeeId, date])
+  @@index([date, employeeId])
 }
 
 model AttendanceEvent {
@@ -371,6 +372,7 @@ model Document {
 
   @@index([category])
   @@index([ownerUserId])
+  @@index([isActive, updatedAt])
 }
 
 model DocumentVersion {
@@ -468,6 +470,7 @@ model AuditLog {
 
   @@index([actorUserId, createdAt])
   @@index([resourceType, resourceId])
+  @@index([createdAt])
 }
 
 // ─────────────── AI (Phase 3 — created now, wired later) ───────────────

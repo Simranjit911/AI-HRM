@@ -98,11 +98,6 @@ async function buildAttendanceOverview(
         date: dateOnly,
         employee: employeeScope,
       },
-      include: {
-        events: {
-          orderBy: { occurredAt: "asc" },
-        },
-      },
     }),
     prisma.leaveRequest.findMany({
       where: {

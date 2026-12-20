@@ -7,6 +7,7 @@ import React, {
   useCallback,
   useMemo,
   useTransition,
+  useRef,
 } from "react";
 import { useRouter } from "next/navigation";
 
@@ -83,9 +84,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   // ==================== PAGE-LEVEL REFRESH COORDINATOR ====================
   const [pageLoading, setPageLoading] = useState<Record<string, boolean>>({});
   const [pageErrors, setPageErrors] = useState<Record<string, string | null>>({});
+  const refreshInFlightRef = useRef<Set<string>>(new Set());
 
   const refreshPage = useCallback(
     async (pageKey: string, customFetcher?: () => Promise<void>) => {
+      if (refreshInFlightRef.current.has(pageKey)) return;
+      refreshInFlightRef.current.add(pageKey);
       setPageLoading((prev) => ({ ...prev, [pageKey]: true }));
       setPageErrors((prev) => ({ ...prev, [pageKey]: null }));
 
@@ -95,11 +99,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         }
 
         // Trigger Next.js Server Component re-render so server props are fresh
+        startTransition(() => {
+          router.refresh();
+        });
         await new Promise<void>((resolve) => {
-          startTransition(() => {
-            router.refresh();
-            resolve();
-          });
+          window.setTimeout(resolve, customFetcher ? 150 : 500);
         });
 
         if (pageKey === "notifications") {
@@ -111,6 +115,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         const message = err instanceof Error ? err.message : "Failed to refresh page data";
         setPageErrors((prev) => ({ ...prev, [pageKey]: message }));
       } finally {
+        refreshInFlightRef.current.delete(pageKey);
         setPageLoading((prev) => ({ ...prev, [pageKey]: false }));
       }
     },

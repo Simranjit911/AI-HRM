@@ -3,6 +3,7 @@ import { Sidebar } from "@/components/layout/sidebar"
 import { Topbar } from "@/components/layout/topbar"
 import { getUnreadCount } from "@/lib/services/notification-service"
 import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar"
+import { withReadRetry } from "@/lib/db/read-retry"
 
 export default async function DashboardLayout({
   children,
@@ -10,7 +11,12 @@ export default async function DashboardLayout({
   children: React.ReactNode
 }) {
   const user = await requireAuth()
-  const unreadCount = await getUnreadCount(user.id)
+  const unreadCount = await withReadRetry("layout:unread-count", () =>
+    getUnreadCount(user.id)
+  ).catch((error: unknown) => {
+    console.error("[layout] notification count unavailable", error)
+    return 0
+  })
 
   return (
     <SidebarProvider defaultOpen={true}>

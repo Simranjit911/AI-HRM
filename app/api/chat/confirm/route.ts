@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth/session";
 import { confirmRequestSchema } from "@/lib/validations/chat";
 import { executeConfirmedOperation } from "@/lib/ai/tool-runner";
+import { revalidatePath } from "next/cache";
 
 export async function POST(req: NextRequest) {
   try {
@@ -43,6 +44,15 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    if (result.status === "SUCCESS") {
+      revalidatePath("/dashboard");
+      revalidatePath("/leave");
+      revalidatePath("/leaves");
+      revalidatePath("/approvals");
+      revalidatePath("/leaves/approvals");
+      revalidatePath("/notifications");
+    }
+
     return NextResponse.json({
       success: true,
       status: result.status,
@@ -81,4 +91,3 @@ export async function POST(req: NextRequest) {
     );
   }
 }
-

@@ -24,6 +24,7 @@ import {
 import { EmployeeDashboard } from "@/components/dashboard/employee-dashboard"
 import { ManagerDashboard } from "@/components/dashboard/manager-dashboard"
 import { AdminHRAnalyticsDashboard } from "@/components/dashboard/admin-hr-analytics-dashboard"
+import { withReadRetry } from "@/lib/db/read-retry"
 
 interface DashboardPageProps {
   searchParams: Promise<{
@@ -56,13 +57,15 @@ export default async function DashboardPage(props: DashboardPageProps) {
       calEvents,
       announcements,
       auditActivity,
-    ] = await Promise.all([
-      getAdminHRAnalytics(user),
-      getAdminAttendanceOverview(user),
-      getTeamLeaveCalendar(user, calMonth, calYear),
-      listForUser(user),
-      getRecentAuditActivity(user),
-    ])
+    ] = await withReadRetry("dashboard:system-admin", () =>
+      Promise.all([
+        getAdminHRAnalytics(user),
+        getAdminAttendanceOverview(user),
+        getTeamLeaveCalendar(user, calMonth, calYear),
+        listForUser(user),
+        getRecentAuditActivity(user),
+      ])
+    )
 
     return (
       <AdminHRAnalyticsDashboard
@@ -80,15 +83,17 @@ export default async function DashboardPage(props: DashboardPageProps) {
 
   if (user.role === Role.MANAGER) {
     const [attendanceOverview, pendingApprovalsData, calEvents, announcements] =
-      await Promise.all([
-        getManagerAttendanceOverview(user),
-        listLeaveRequests(user, {
-          status: LeaveRequestStatus.PENDING,
-          pageSize: 10,
-        }),
-        getTeamLeaveCalendar(user, calMonth, calYear),
-        listForUser(user),
-      ])
+      await withReadRetry("dashboard:manager", () =>
+        Promise.all([
+          getManagerAttendanceOverview(user),
+          listLeaveRequests(user, {
+            status: LeaveRequestStatus.PENDING,
+            pageSize: 10,
+          }),
+          getTeamLeaveCalendar(user, calMonth, calYear),
+          listForUser(user),
+        ])
+      )
 
     const pendingApprovals = pendingApprovalsData.items.map((item) => ({
       id: item.id,
@@ -127,15 +132,17 @@ export default async function DashboardPage(props: DashboardPageProps) {
     announcements,
     notifications,
     unreadCount,
-  ] = await Promise.all([
-    getTodayAttendance(user),
-    getLeaveSummary(user),
-    listLeaveRequests(user, { pageSize: 5 }),
-    getMyAttendance(user, { pageSize: 5 }),
-    listForUser(user),
-    listNotifications(user.id, 5),
-    getUnreadCount(user.id),
-  ])
+  ] = await withReadRetry("dashboard:employee", () =>
+    Promise.all([
+      getTodayAttendance(user),
+      getLeaveSummary(user),
+      listLeaveRequests(user, { pageSize: 5 }),
+      getMyAttendance(user, { pageSize: 5 }),
+      listForUser(user),
+      listNotifications(user.id, 5),
+      getUnreadCount(user.id),
+    ])
+  )
 
   const recentLeaves = recentLeavesData.items.map((item) => ({
     id: item.id,

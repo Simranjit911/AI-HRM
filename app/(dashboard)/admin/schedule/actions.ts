@@ -58,6 +58,7 @@ export async function updateScheduleAction(
     });
 
     revalidatePath("/admin/schedule");
+    revalidatePath("/dashboard");
     return ok(undefined, "Work schedule updated successfully");
   } catch (error: unknown) {
     return fail(error instanceof Error ? error.message : "Failed to update work schedule");

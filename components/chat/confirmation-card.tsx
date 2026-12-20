@@ -69,6 +69,7 @@ export function ConfirmationCard({
       const msg =
         err instanceof Error ? err.message : "Error executing confirmed action"
       setErrorMessage(msg)
+      onResolved?.({ success: false, output: { error: msg } })
       toast.error(msg)
     } finally {
       setIsSubmitting(false)
@@ -100,6 +101,7 @@ export function ConfirmationCard({
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Error cancelling action"
       setErrorMessage(msg)
+      onResolved?.({ success: false, output: { error: msg } })
       toast.error(msg)
     } finally {
       setIsSubmitting(false)

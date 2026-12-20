@@ -33,12 +33,20 @@ export function mapToUiMessages(
   rawMessages: RawChatMessageRow[],
   executions: RawToolExecutionRow[]
 ): UiChatMessage[] {
+  const executionsByMessageId = new Map<string, RawToolExecutionRow[]>();
+  for (const execution of executions) {
+    if (!execution.messageId) continue;
+    const existing = executionsByMessageId.get(execution.messageId);
+    if (existing) existing.push(execution);
+    else executionsByMessageId.set(execution.messageId, [execution]);
+  }
+
   return rawMessages.map((m) => {
     const isUser = m.role === "USER";
 
     const relatedExecutions = isUser
       ? []
-      : executions.filter((e) => e.messageId === m.id);
+      : executionsByMessageId.get(m.id) || [];
 
     const tools: ToolStatusState[] = relatedExecutions
       .filter((e) => e.status !== "CONFIRMATION_REQUIRED")

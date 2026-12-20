@@ -1,4 +1,5 @@
 import { NotificationType, Prisma } from "@prisma/client";
+import { cache } from "react";
 import { prisma } from "@/lib/prisma";
 
 export interface NotifyParams {
@@ -63,14 +64,14 @@ export async function listNotifications(userId: string, limit = 50) {
   });
 }
 
-export async function getUnreadCount(userId: string) {
+export const getUnreadCount = cache(async function getUnreadCount(userId: string) {
   return prisma.notification.count({
     where: {
       recipientUserId: userId,
       isRead: false,
     },
   });
-}
+});
 
 export async function markAsRead(userId: string, notificationId: string) {
   return prisma.notification.updateMany({

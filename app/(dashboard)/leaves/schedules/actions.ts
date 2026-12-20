@@ -67,6 +67,7 @@ export async function updateScheduleAction(
 
     revalidatePath("/leaves/schedules")
     revalidatePath("/admin/schedule")
+    revalidatePath("/dashboard")
     return ok(undefined, "Work schedule updated")
   } catch (error: unknown) {
     return fail(
