@@ -14,6 +14,7 @@
   <img src="https://img.shields.io/badge/Pinecone-9.0-000000?style=flat-square" alt="Pinecone" />
   <img src="https://img.shields.io/badge/Tailwind_CSS-v4-38B2AC?style=flat-square&logo=tailwind-css&logoColor=white" alt="Tailwind CSS v4" />
   <img src="https://img.shields.io/badge/Vitest-5.0-6E9F18?style=flat-square&logo=vitest&logoColor=white" alt="Vitest" />
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square" alt="MIT License" /></a>
 </p>
 
 <p align="center">
@@ -287,4 +288,4 @@ Test coverage spans RBAC boundaries, invite schemas, department/employee rules, 
 
 ## License
 
-This project is shared for portfolio and educational purposes. Add a `LICENSE` file (e.g., MIT) if you wish to specify reuse terms.
+This project is open source and licensed under the [MIT License](./LICENSE).
